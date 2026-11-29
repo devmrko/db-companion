@@ -12,7 +12,7 @@ const references={
   credentials:{list:ref('USER_CREDENTIALS'),references:adb('dbms-cloud-ai-views')},
   feedback:{list:adb('select-ai-feedback')},
   agents:{list:agentViews,'task-definition':agentViews,'create-team':agentApi,'create-agent':agentApi,'create-task':agentApi,'create-tool':agentApi,edit:agentApi},
-  executions:{'saved-tests':app('app-records'),cache:ref('V-SQL'),awr:ref('DBA_HIST_SQLTEXT'),audit:ref('UNIFIED_AUDIT_TRAIL'),'agent-runs':adb('dbms-cloud-ai-agent-views-history')},
+  executions:{'saved-tests':app('app-records'),cache:ref('V-SQL'),awr:ref('DBA_HIST_SQLTEXT'),audit:ref('UNIFIED_AUDIT_TRAIL'),'agent-runs':adb('dbms-cloud-ai-agent-views-history'),'agent-tools':adb('dbms-cloud-ai-agent-views-history')},
   scheduler:{jobs:ref('ALL_SCHEDULER_JOBS'),runs:ref('ALL_SCHEDULER_JOB_RUN_DETAILS')},
   external:{tables:ref('ALL_EXTERNAL_TABLES'),links:ref('ALL_DB_LINKS'),acl:ref('USER_HOST_ACES')},
   security:{roles:ref('DBA_DATA_ROLES'),assignments:ref('DBA_DATA_ROLE_GRANTS'),grants:ref('DBA_DATA_GRANTS'),applications:ref('DBA_APPLICATION_IDENTITIES')},

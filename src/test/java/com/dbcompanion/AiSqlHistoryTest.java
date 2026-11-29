@@ -92,7 +92,9 @@ class AiSqlHistoryTest {
             var stmt = AiSqlHistoryRepository.detailStatement(new Selection(query(source,"","","",1),item(keys)),"AUDSYS.UNIFIED_AUDIT_TRAIL");
             var expected = new java.util.ArrayList<Object>(keys); expected.add(AiSqlHistoryRepository.GENERATE_PATTERN);
             assertThat(stmt.args()).containsExactlyElementsOf(expected);
-            assertThat(stmt.sql()).contains("FULL_SQL", "FETCH FIRST 2 ROWS ONLY").doesNotContain("SUBSTR", "SQL_BINDS");
+            assertThat(stmt.sql()).contains("FULL_SQL", "FETCH FIRST 2 ROWS ONLY").doesNotContain("SUBSTR");
+            if (source == Source.audit) assertThat(stmt.sql()).contains("a.SQL_BINDS", "a.CLIENT_IDENTIFIER");
+            else assertThat(stmt.sql()).doesNotContain("SQL_BINDS");
             assertThat(stmt.sql().chars().filter(c -> c == '?').count()).isEqualTo(stmt.args().size());
         }
     }
@@ -144,7 +146,7 @@ class AiSqlHistoryTest {
         String repo = Files.readString(Path.of("src/main/java/com/dbcompanion/repository/AiSqlHistoryRepository.java"));
         String service = Files.readString(Path.of("src/main/java/com/dbcompanion/service/AiSqlHistoryService.java"));
         String controller = Files.readString(Path.of("src/main/java/com/dbcompanion/controller/AiSqlHistoryController.java"));
-        assertThat(repo).doesNotContain("jdbc.execute", "jdbc.update", "SQL_BINDS", "prepareCall", "registerOutParameter", "CREATE AUDIT", "GRANT ");
+        assertThat(repo).doesNotContain("jdbc.execute", "jdbc.update", "prepareCall", "registerOutParameter", "CREATE AUDIT", "GRANT ");
         assertThat(service).contains("read.setReadOnly(true)", "read.setTimeout(10)", "source.bind(session.pool()", "source.clear()", "&& !awrAllowed");
         assertThat(controller).contains("if (load && available)", "boolean refresh", "return \"redirect:\"").doesNotContain("PostMapping");
         assertThat(AiSqlHistoryRepository.POLICY_SQL).contains("LEFT JOIN", "e.ENABLED_OPTION", "e.SUCCESS, e.FAILURE", "p.AUDIT_CONDITION", "p.AUDIT_ONLY_TOPLEVEL", "FETCH FIRST 201 ROWS ONLY");

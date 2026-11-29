@@ -14,11 +14,16 @@ DB Companion에서 SQL 실행 뒤 **결과 보관**을 선택하면 질문·SQL�
 
 ## 무엇이 남는가
 
+단독 SQL 문법·`GENERATE` 함수·Agent·Conversation의 차이는 [호출 방식별 네이티브 실행 이력](native-select-ai-history.md)을 참조한다. **Agent Tool 이력에는 실제 반환 행이 남을 수 있다.** 아래 저장 대화의 `RUNSQL` 관찰을 Agent 전체에 확대하지 않는다.
+
+이미 실행한 Agent의 출력은 **실행 이력 → Agent 실행 → 실행 선택 → Task → Tool 호출 조회 → 호출 선택**에서 연다. 네이티브 `OUTPUT`·`TOOL_OUTPUT`을 읽으며 행 JSON은 표로 미리 본다. 이 경로는 위의 **결과 보관** 버튼을 누르지 않았어도 DB의 Tool 이력이 남아 있으면 조회할 수 있다.
+
 | 원천 | 저장 정보 | 당시 조회 행 |
 |---|---|---|
 | 저장 대화의 `SHOWSQL` | 질문과 생성 SQL | 포함하지 않음 |
 | 저장 대화의 `RUNSQL` | 실제 교육용 ADB 시험에서 질문과 생성 SQL. 호출 반환값은 조회 행 JSON | 이력에는 포함하지 않았음 |
 | 저장 대화의 `NARRATE` | 숫자가 포함될 수 있는 AI 설명문 | 원본 결과 표와 구분 |
+| 실제 Tool을 호출한 Agent | Team·Task·Tool 입력·출력. 2026-11-28 사용자 정의·내장 SQL Tool의 새 연결 조회로 확인 | Tool `OUTPUT`에 이번 반환 행 JSON 포함 |
 | DB Companion 결과 보관 | 질문, 프로필명, 실행 SQL·해시, 신원·일시, 표시한 열·행·NULL·생략 표시 | 명시적으로 보관한 범위 포함 |
 
 Oracle 동작은 **2026-11-27 교육용 ADB에서 액션별 실제 호출 후 새 DB 연결로 이력을 읽은 범위**다. 모든 DB 버전·패치의 동일 동작을 보장하지 않는다. 관련 원천은 [DBMS_CLOUD_AI 뷰](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-views.html), [패키지](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-package.html), [저장 대화](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/select-ai-enable-conversations.html)를 참조한다.

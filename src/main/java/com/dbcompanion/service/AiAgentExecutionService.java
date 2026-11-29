@@ -38,6 +38,14 @@ public class AiAgentExecutionService {
         AiAgentExecution.requireRunId(id); AiAgentExecution.requireOrder(order); AiAgentExecution.requirePage(page);
         return query(session, schema, () -> repository.conversations(id, order, page));
     }
+    public Page<Tool> tools(PoolSession session, String schema, String id, long order, int page) {
+        AiAgentExecution.requireRunId(id); AiAgentExecution.requireOrder(order); AiAgentExecution.requirePage(page);
+        return query(session, schema, () -> repository.task(id, order) == null ? null : repository.tools(id, order, page));
+    }
+    public ToolDetail tool(PoolSession session, String schema, String id, long order, String invocation) {
+        AiAgentExecution.requireRunId(id); AiAgentExecution.requireOrder(order); AiAgentExecution.requireInvocation(invocation);
+        return query(session, schema, () -> repository.task(id, order) == null ? null : repository.tool(id, order, invocation));
+    }
     private <T> T query(PoolSession session, String schema, Supplier<T> work) {
         synchronized (session) {
             var metadata = session.metadata();

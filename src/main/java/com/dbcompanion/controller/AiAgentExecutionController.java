@@ -81,6 +81,18 @@ public class AiAgentExecutionController {
         var session = session(request);
         return json(session, () -> service.conversations(session, schema, runId, order, page));
     }
+    @GetMapping(PATH + "/tools") @ResponseBody
+    public ResponseEntity<?> tools(@RequestParam String schema, @RequestParam String runId, @RequestParam long order,
+                                  @RequestParam(defaultValue = "1") int page, HttpServletRequest request) {
+        var session = session(request);
+        return json(session, () -> service.tools(session, schema, runId, order, page));
+    }
+    @GetMapping(PATH + "/tool") @ResponseBody
+    public ResponseEntity<?> tool(@RequestParam String schema, @RequestParam String runId, @RequestParam long order,
+                                 @RequestParam String invocation, HttpServletRequest request) {
+        var session = session(request);
+        return json(session, () -> service.tool(session, schema, runId, order, invocation));
+    }
     private ResponseEntity<?> json(PoolSession session, Supplier<?> work) {
         if (session == null) return error(401, UiMessages.text("ui.9f0bb0f1f663", "다시 로그인해 주세요."));
         try {

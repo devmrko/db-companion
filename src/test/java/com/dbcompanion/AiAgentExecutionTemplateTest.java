@@ -43,7 +43,8 @@ class AiAgentExecutionTemplateTest {
         c.setVariable("detail", new RunDetail(new Run("run-1", "TEAM", "RUNNING", "start", null, "—"),
                 new Page<>(List.of(new Task(1,"TASK","AGENT","SUCCEEDED","start","end"), new Task(2,"TASK","AGENT","FAILED","start","end")), 2, true)));
         assertThat(render(c)).contains("← 실행 목록", "실행 중", "data-agent-task=\"1\"", "data-agent-task=\"2\"", "taskPage=3", "taskPage=1", "data-agent-input", "data-agent-result", "대화 조회", "다른 Task·실행의 메시지도 포함", "data-agent-prompt-detail hidden")
-                .doesNotContain("name=\"team\"", "th:", "<textarea", "재실행");
+                .contains("data-agent-tools", "data-agent-tool-detail hidden", "data-agent-tool-output", "AI·SQL 재실행 없음")
+                .doesNotContain("name=\"team\"", "th:", "<textarea");
     }
     @Test void missingAndErrorStatesNeverClaimEmptySuccess() {
         var c = context(false); c.setVariable("runs", new Page<>(List.of(),1,false));

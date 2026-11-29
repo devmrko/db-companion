@@ -2,7 +2,7 @@ import {t} from './i18n.mjs';
 /** Shared observed SQL results; values are text, including NULL and clipping markers. */
 export function renderQueryData(host,data,doc=host.ownerDocument||document){
   host.replaceChildren();let page=0;
-  const stamp=doc.createElement('p');stamp.className='app-filter-message';stamp.textContent=`${data.actor} · ${new Date(data.executedAt).toLocaleString()}`;host.append(stamp);
+  if(data.executedAt){const stamp=doc.createElement('p');stamp.className='app-filter-message';stamp.textContent=`${data.actor} · ${new Date(data.executedAt).toLocaleString()}`;host.append(stamp);}
   if(data.truncated){const note=doc.createElement('p');note.textContent=t('aitest.moreRows','200행까지만 표시합니다. 추가 행이 있습니다.');host.append(note);}
   const wrapper=doc.createElement('div');wrapper.className='table-responsive';const table=doc.createElement('table');table.className='app-table';
   const head=doc.createElement('thead'),header=doc.createElement('tr'),body=doc.createElement('tbody');

@@ -6,6 +6,7 @@ import {agentRequest, taskFields, createReadGate} from '../../main/resources/sta
 test('agent URLs include run scope, exact task order and bound page', () => {
   assert.equal(agentRequest('task','APP','run-1',0), '/ai-executions/agents/task?schema=APP&runId=run-1&order=0');
   assert.equal(agentRequest('conversations','A&B','run-1',2,3), '/ai-executions/agents/conversations?schema=A%26B&runId=run-1&order=2&page=3');
+  assert.equal(agentRequest('tools','APP','run-1',0,2), '/ai-executions/agents/tools?schema=APP&runId=run-1&order=0&page=2');
   assert.throws(() => agentRequest('execute','APP','r',0));
 });
 test('metadata retains absent values, unknown status and exact text', () => {

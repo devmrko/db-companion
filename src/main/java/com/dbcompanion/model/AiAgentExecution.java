@@ -87,4 +87,11 @@ public final class AiAgentExecution {
     public record TaskDetail(String runId, long order, String task, String agent, String state,
                              String started, String ended, String input, String result, String conversationId) {}
     public record Conversations(String conversationId, Page<AiExecutionHistory.Item> prompts) {}
+    public record Tool(String invocationId, String name, String started, String ended) {}
+    public record ToolDetail(String invocationId, String name, String started, String ended,
+                             String input, String output, String toolOutput) {}
+    public static String requireInvocation(String value) {
+        if (value == null || !value.matches("0|[1-9][0-9]{0,37}")) throw new IllegalArgumentException("Invalid tool invocation ID");
+        return value;
+    }
 }

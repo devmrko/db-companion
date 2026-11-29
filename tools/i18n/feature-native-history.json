@@ -1,0 +1,9 @@
+{
+  "nativeHistory.tools": ["Tool 호출·당시 출력", "Tool calls and stored outputs", "工具调用及当时输出", "Tool 呼び出し・保存済み出力"],
+  "nativeHistory.tools.note": ["선택한 실행·Task에 저장된 출력. 조회 시 AI·SQL 재실행 없음.", "Outputs stored for the selected run and task. Viewing does not rerun AI or SQL.", "所选运行及任务保存的输出。查看不会重新执行 AI 或 SQL。", "選択した実行・Task の保存済み出力。閲覧時の AI・SQL 再実行なし。"],
+  "nativeHistory.tools.load": ["Tool 호출 조회", "View tool calls", "查看工具调用", "Tool 呼び出しを表示"],
+  "nativeHistory.tools.output": ["저장된 출력", "Stored output", "保存的输出", "保存済み出力"],
+  "nativeHistory.tools.empty": ["이 Task에 저장된 Tool 호출 없음. Task 완료 상태만으로 실제 조회 실행을 판단할 수 없습니다.", "No stored tool calls for this task. Task completion alone does not prove a query ran.", "此任务无保存的工具调用。任务完成并不代表已执行查询。", "この Task に保存された Tool 呼び出しなし。Task の完了だけではクエリ実行を判断できません。"],
+  "nativeHistory.audit.binds": ["기록된 바인드 값", "Recorded bind values", "记录的绑定值", "記録されたバインド値"],
+  "nativeHistory.audit.note": ["감사 기록의 호출 SQL·바인드 값입니다. 바인드 값은 반환 결과 보관이 아니며, RETURN_CODE=0만으로 AI·Tool 실행 성공을 판단할 수 없습니다.", "Audited caller SQL and bind values. Binds are not stored query results; RETURN_CODE=0 alone does not prove AI or tool success.", "审计记录的调用 SQL 和绑定值。绑定值不是查询结果；RETURN_CODE=0 不能单独证明 AI 或工具执行成功。", "監査に記録された呼び出し SQL・バインド値。バインド値は結果の保存ではなく、RETURN_CODE=0 だけでは AI・Tool の成功を判断できません。"]
+}

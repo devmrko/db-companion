@@ -1,10 +1,12 @@
 import {t} from './i18n.mjs';
 import './execution-history.mjs';
+import {storedToolRows} from './stored-tool-result.mjs';
+import {renderQueryData} from './query-result-view.mjs';
 
 export function agentRequest(kind, schema, runId, order, page = 1) {
-  if (!['task', 'conversations'].includes(kind)) throw new Error('Invalid agent history request');
+  if (!['task', 'conversations', 'tools'].includes(kind)) throw new Error('Invalid agent history request');
   const params = new URLSearchParams({schema, runId, order});
-  if (kind === 'conversations') params.set('page', page);
+  if (kind === 'conversations' || kind === 'tools') params.set('page', page);
   return `/ai-executions/agents/${kind}?${params}`;
 }
 export function taskFields(detail) {
@@ -35,7 +37,17 @@ if (typeof document !== 'undefined') document.querySelectorAll('[data-agent-exec
   const element = name => root.querySelector(`[data-agent-${name}]`);
   const dialog = element('dialog'), content = element('detail'), message = element('message');
   const taskGate = createReadGate(), conversationGate = createReadGate(), promptGate = createReadGate();
-  let order, page = 1;
+  const toolGate = createReadGate(), toolDetailGate = createReadGate();
+  let order, page = 1, toolPage = 1;
+  function clearToolDetail() {
+    toolDetailGate.cancel(); element('tool-detail').hidden = true;
+    element('tool-table').replaceChildren(); element('tool-table').hidden = true;
+    for (const name of ['tool-detail-message','tool-title','tool-input','tool-output','tool-raw']) element(name).textContent = '';
+  }
+  function clearTools() {
+    toolGate.cancel(); clearToolDetail(); element('tool-list').replaceChildren();
+    element('tool-pages').hidden = true; element('tool-message').textContent = '';
+  }
   function clearPrompt() {
     promptGate.cancel(); element('prompt-detail').hidden = true; element('prompt-message').textContent = '';
     element('prompt').textContent = ''; element('response').textContent = '';
@@ -45,7 +57,7 @@ if (typeof document !== 'undefined') document.querySelectorAll('[data-agent-exec
     element('conversation-pages').hidden = true; element('conversation-message').textContent = '';
   }
   function clearTask() {
-    taskGate.cancel(); clearConversations(); content.hidden = true;
+    taskGate.cancel(); clearConversations(); clearTools(); content.hidden = true;
     element('summary').replaceChildren(); element('input').textContent = ''; element('result').textContent = '';
   }
   element('close').addEventListener('click', () => dialog.close());
@@ -110,4 +122,49 @@ if (typeof document !== 'undefined') document.querySelectorAll('[data-agent-exec
   element('conversations').addEventListener('click', () => showConversations(1));
   element('conversation-prev').addEventListener('click', () => showConversations(page - 1));
   element('conversation-next').addEventListener('click', () => showConversations(page + 1));
+  async function showTool(invocation, selected) {
+    clearToolDetail();
+    element('tool-list').querySelectorAll('button').forEach(button => button.removeAttribute('aria-current'));
+    selected.setAttribute('aria-current','true');
+    const request = toolDetailGate.begin(); element('tool-detail-message').textContent = t('ui.8bf609c884ca','불러오는 중…');
+    try {
+      const params = new URLSearchParams({schema:root.dataset.schema,runId:root.dataset.runId,order,invocation});
+      const data = await readJson(`/ai-executions/agents/tool?${params}`,request.signal);
+      if (!request.current() || !dialog.open) return;
+      element('tool-title').textContent = `${data.name} · #${data.invocationId} · ${data.started ?? '—'}`;
+      element('tool-input').textContent = data.input ?? '—';
+      element('tool-output').textContent = data.output ?? '—';
+      const rows=storedToolRows(data.output);
+      if(rows){renderQueryData(element('tool-table'),rows);element('tool-table').hidden=false;}
+      element('tool-raw').textContent = data.toolOutput ?? '—';
+      element('tool-detail').hidden = false; element('tool-detail-message').textContent = '';
+    } catch(error) {
+      if(error.name !== 'AbortError' && request.current() && dialog.open) element('tool-detail-message').textContent = error.message;
+    }
+  }
+  async function showTools(nextPage) {
+    clearTools();
+    const request = toolGate.begin(); element('tool-message').textContent = t('ui.8bf609c884ca','불러오는 중…');
+    try {
+      const data = await readJson(agentRequest('tools',root.dataset.schema,root.dataset.runId,order,nextPage),request.signal);
+      if(!request.current() || !dialog.open) return;
+      toolPage = data.number;
+      for(const item of data.items) {
+        const row = document.createElement('div'), button = document.createElement('button');
+        row.className = 'app-run-message'; button.type = 'button'; button.className = 'app-inline-link app-table-description';
+        button.textContent = `#${item.invocationId} · ${item.name} · ${item.started ?? '—'}`;
+        button.addEventListener('click',() => showTool(item.invocationId,button)); row.append(button); element('tool-list').append(row);
+      }
+      element('tool-message').textContent = data.items.length ? '' : t('nativeHistory.tools.empty','이 Task에 저장된 Tool 호출 없음. Task 완료 상태만으로 실제 조회 실행을 판단할 수 없습니다.');
+      element('tool-page').textContent = t('ui.25be58ceeac8','{0} 페이지',toolPage);
+      element('tool-prev').disabled = toolPage <= 1;
+      element('tool-next').disabled = !data.hasNext || toolPage >= 1000;
+      element('tool-pages').hidden = false;
+    } catch(error) {
+      if(error.name !== 'AbortError' && request.current() && dialog.open) element('tool-message').textContent = error.message;
+    }
+  }
+  element('tools').addEventListener('click',() => showTools(1));
+  element('tool-prev').addEventListener('click',() => showTools(toolPage - 1));
+  element('tool-next').addEventListener('click',() => showTools(toolPage + 1));
 });

@@ -68,6 +68,25 @@
           <dl class="app-detail-list" data-agent-summary></dl>
           <section class="app-execution-content"><h3 th:text="#{ui.ad83311ef94f}">입력</h3><pre data-agent-input></pre></section>
           <section class="app-execution-content"><h3 th:text="#{ui.baa914cf283d}">실행 결과</h3><pre data-agent-result></pre></section>
+          <section class="app-execution-content">
+            <h3><th:block th:text="#{nativeHistory.tools}">Tool 호출·당시 출력</th:block> <button th:replace="~{fragments/common :: sqlHelp('executions', 'agent-tools')}"></button></h3>
+            <p class="app-muted" th:text="#{nativeHistory.tools.note}">선택한 실행·Task에 저장된 출력. 조회 시 AI·SQL 재실행 없음.</p>
+            <button type="button" class="btn app-btn app-btn-secondary" data-agent-tools th:text="#{nativeHistory.tools.load}">Tool 호출 조회</button>
+            <p role="status" data-agent-tool-message></p><div data-agent-tool-list></div>
+            <nav class="app-run-message-pages" data-agent-tool-pages hidden>
+              <button type="button" class="btn app-btn app-btn-secondary" data-agent-tool-prev th:text="#{ui.da7e61c67cc5}">이전</button>
+              <span data-agent-tool-page></span>
+              <button type="button" class="btn app-btn app-btn-secondary" data-agent-tool-next th:text="#{ui.aef613c6612d}">다음</button>
+            </nav>
+            <p role="status" data-agent-tool-detail-message></p>
+            <div data-agent-tool-detail hidden>
+              <h4 data-agent-tool-title></h4>
+              <div data-agent-tool-table hidden></div>
+              <details><summary th:text="#{ui.ad83311ef94f}">입력</summary><pre data-agent-tool-input></pre></details>
+              <details><summary th:text="#{nativeHistory.tools.output}">저장된 출력</summary><pre data-agent-tool-output></pre></details>
+              <details><summary>TOOL_OUTPUT</summary><pre data-agent-tool-raw></pre></details>
+            </div>
+          </section>
           <section class="app-execution-content"><h3><th:block th:text="#{ui.b8febf28efd2}">연결된 대화</th:block><button type="button" class="app-help-button" data-execution-help popovertarget="agent-conversation-help" aria-controls="agent-conversation-help" aria-expanded="false" th:aria-label="#{ui.02b71a21b43a}">?</button></h3>
             <div id="agent-conversation-help" class="app-help-tooltip" popover="auto" role="tooltip" th:text="#{ui.b47fd3751403}">Task가 참조한 대화 ID의 질문·응답입니다. 같은 대화가 여러 실행에서 재사용되면 다른 Task·실행의 메시지도 포함될 수 있습니다. 해당 Task의 확정된 결과는 위의 실행 결과를 기준으로 확인하세요.</div>
             <button type="button" class="btn app-btn app-btn-secondary" data-agent-conversations th:text="#{ui.cd3223a9a0f5}">대화 조회</button>

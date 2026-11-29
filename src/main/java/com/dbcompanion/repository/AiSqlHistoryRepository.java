@@ -127,7 +127,7 @@ public class AiSqlHistoryRepository {
             case awr -> sql = "SELECT t.DBID, t.SQL_ID, t.CON_DBID, t.CON_ID, t.SQL_TEXT FULL_SQL FROM SYS.DBA_HIST_SQLTEXT t "
                     + "WHERE t.DBID=TO_NUMBER(?) AND t.SQL_ID=? AND NVL(TO_CHAR(t.CON_DBID),'-')=? AND NVL(TO_CHAR(t.CON_ID),'-')=? AND " + match(selected.query(), "t.SQL_TEXT", args);
             case audit -> sql = "SELECT a.DBID, a.INSTANCE_ID, a.SESSIONID, a.ENTRY_ID, a.STATEMENT_ID, a.EXECUTION_ID, a.SCN, "
-                    + "TO_CHAR(a.EVENT_TIMESTAMP_UTC,'YYYY-MM-DD HH24:MI:SS.FF6') EVENT_TIMESTAMP_UTC, a.DBUSERNAME, a.AUDIT_TYPE, a.ACTION_NAME, a.RETURN_CODE, a.OBJECT_SCHEMA, a.OBJECT_NAME, a.CLIENT_PROGRAM_NAME, a.UNIFIED_AUDIT_POLICIES, a.SQL_TEXT FULL_SQL "
+                    + "TO_CHAR(a.EVENT_TIMESTAMP_UTC,'YYYY-MM-DD HH24:MI:SS.FF6') EVENT_TIMESTAMP_UTC, a.DBUSERNAME, a.AUDIT_TYPE, a.ACTION_NAME, a.RETURN_CODE, a.OBJECT_SCHEMA, a.OBJECT_NAME, a.CLIENT_PROGRAM_NAME, a.CLIENT_IDENTIFIER, a.SQL_BINDS, a.UNIFIED_AUDIT_POLICIES, a.SQL_TEXT FULL_SQL "
                     + "FROM " + safeAuditView(auditView) + " a WHERE NVL(TO_CHAR(a.DBID),'-')=? AND NVL(TO_CHAR(a.INSTANCE_ID),'-')=? AND NVL(TO_CHAR(a.SESSIONID),'-')=? AND NVL(TO_CHAR(a.ENTRY_ID),'-')=? AND NVL(TO_CHAR(a.STATEMENT_ID),'-')=? "
                     + "AND a.EVENT_TIMESTAMP_UTC=TO_TIMESTAMP(?,'YYYY-MM-DD HH24:MI:SS.FF6') AND NVL(a.EXECUTION_ID,'-')=? AND NVL(TO_CHAR(a.SCN),'-')=? AND " + match(selected.query(), "a.SQL_TEXT", args);
             default -> throw new IllegalArgumentException("Invalid source");

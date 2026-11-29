@@ -16,6 +16,7 @@ import org.springframework.stereotype.Repository;
 public class AiAgentExecutionRepository {
     public static final String TEAMS = "USER_AI_AGENT_TEAM_HISTORY";
     public static final String TASKS = "USER_AI_AGENT_TASK_HISTORY";
+    public static final String TOOLS = "USER_AI_AGENT_TOOL_HISTORY";
     private static final String TIME = "YYYY-MM-DD HH24:MI:SS";
     private final JdbcTemplate jdbc;
     public AiAgentExecutionRepository(JdbcTemplate jdbc) {
@@ -168,5 +169,35 @@ public class AiAgentExecutionRepository {
                 + "DBMS_LOB.SUBSTR(PROMPT, 500, 1) FROM " + AiExecutionHistoryRepository.VIEW
                 + " WHERE CONVERSATION_ID = ? ORDER BY CREATED, CONVERSATION_PROMPT_ID OFFSET ? ROWS FETCH NEXT 11 ROWS ONLY",
                 List.of(conversation, (AiAgentExecution.requirePage(page) - 1) * 10));
+    }
+    /** Exact native run/task/invocation keys; never associate tools by timestamps or names. */
+    public static Statement toolsStatement(String id, long order, int page, String invocation) {
+        var args = new ArrayList<Object>();
+        args.add(AiAgentExecution.requireRunId(id)); args.add(AiAgentExecution.requireOrder(order));
+        String sql = "SELECT TO_CHAR(INVOCATION_ID), TOOL_NAME, " + time("START_DATE") + ", " + time("END_DATE")
+                + (invocation == null ? "" : ", INPUT, OUTPUT, TOOL_OUTPUT") + " FROM " + TOOLS
+                + " WHERE TEAM_EXEC_ID=? AND TASK_ORDER=?";
+        if (invocation != null) {
+            args.add(new java.math.BigDecimal(AiAgentExecution.requireInvocation(invocation)));
+            sql += " AND INVOCATION_ID=? FETCH FIRST 2 ROWS ONLY";
+        } else {
+            args.add((AiAgentExecution.requirePage(page) - 1) * 10);
+            sql += " ORDER BY START_DATE, INVOCATION_ID OFFSET ? ROWS FETCH NEXT 11 ROWS ONLY";
+        }
+        return new Statement(sql, List.copyOf(args));
+    }
+    public Page<Tool> tools(String id, long order, int page) {
+        return at(TOOLS, () -> {
+            var s = toolsStatement(id, order, page, null);
+            return Page.of(jdbc.query(s.sql(), (r, n) -> new Tool(r.getString(1), r.getString(2), r.getString(3), r.getString(4)),
+                    s.args().toArray()), page);
+        });
+    }
+    public ToolDetail tool(String id, long order, String invocation) {
+        return at(TOOLS, () -> {
+            var s = toolsStatement(id, order, 1, invocation);
+            return unique(jdbc.query(s.sql(), (r, n) -> new ToolDetail(r.getString(1), r.getString(2), r.getString(3),
+                    r.getString(4), r.getString(5), r.getString(6), r.getString(7)), s.args().toArray()));
+        });
     }
 }

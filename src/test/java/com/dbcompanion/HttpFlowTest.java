@@ -224,7 +224,8 @@ class HttpFlowTest {
 
     @Test void agentExecutionUsesAuthenticatedGetOnlyRoutes() throws Exception {
         for (String path : java.util.List.of("/ai-executions/agents", "/ai-executions/agents/run?schema=APP&runId=run-1",
-                "/ai-executions/agents/task?schema=APP&runId=run-1&order=1", "/ai-executions/agents/conversations?schema=APP&runId=run-1&order=1")) {
+                "/ai-executions/agents/task?schema=APP&runId=run-1&order=1", "/ai-executions/agents/conversations?schema=APP&runId=run-1&order=1",
+                "/ai-executions/agents/tools?schema=APP&runId=run-1&order=0", "/ai-executions/agents/tool?schema=APP&runId=run-1&order=0&invocation=1")) {
             assertThat(get(path).statusCode()).isEqualTo(302);
             assertThat(post(path, "").statusCode()).isEqualTo(403);
         }
@@ -232,7 +233,7 @@ class HttpFlowTest {
         var mapping = context.getBean("requestMappingHandlerMapping", org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping.class);
         var routes = mapping.getHandlerMethods().entrySet().stream()
                 .filter(e -> e.getValue().getBeanType().equals(com.dbcompanion.controller.AiAgentExecutionController.class)).toList();
-        assertThat(routes).hasSize(3);
+        assertThat(routes).hasSize(5);
         routes.forEach(route -> assertThat(route.getKey().getMethodsCondition().getMethods())
                 .containsExactly(org.springframework.web.bind.annotation.RequestMethod.GET));
     }

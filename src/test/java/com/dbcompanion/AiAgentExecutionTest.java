@@ -99,4 +99,15 @@ class AiAgentExecutionTest {
         String repository = Files.readString(Path.of("src/main/java/com/dbcompanion/repository/AiAgentExecutionRepository.java"));
         assertThat(repository).doesNotContain("jdbc.update", "jdbc.execute", "RUN_TEAM(", "GENERATE(", "GRANT ");
     }
+    @Test void toolReadsUseExactRunTaskAndNumericInvocationWithoutLoadingListBodies() {
+        var list = AiAgentExecutionRepository.toolsStatement("run-1", 0, 2, null);
+        assertThat(list.args()).containsExactly("run-1", 0L, 10);
+        assertThat(list.sql()).contains("USER_AI_AGENT_TOOL_HISTORY", "TEAM_EXEC_ID=? AND TASK_ORDER=?", "FETCH NEXT 11")
+                .doesNotContain("INPUT", "OUTPUT");
+        var detail = AiAgentExecutionRepository.toolsStatement("run-1", 0, 1, "123456789012345678901234567890");
+        assertThat(detail.args()).containsExactly("run-1", 0L, new java.math.BigDecimal("123456789012345678901234567890"));
+        assertThat(detail.sql()).contains("INPUT, OUTPUT, TOOL_OUTPUT", "INVOCATION_ID=?", "FETCH FIRST 2");
+        for (String bad : List.of("1 OR 1=1", "01", "-1", "1.2", "1e5"))
+            assertThatThrownBy(() -> AiAgentExecutionRepository.toolsStatement("run", 0, 1, bad)).isInstanceOf(IllegalArgumentException.class);
+    }
 }

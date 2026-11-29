@@ -385,17 +385,28 @@ WHERE DBID = <DBID> AND SQL_ID = '<SQL_ID>'
   AND NVL(CON_DBID, -1) = <CON_DBID_OR_MINUS_ONE>
   AND NVL(CON_ID, -1) = <CON_ID_OR_MINUS_ONE>;`,'repository/AiSqlHistoryRepository',{
       note:pair('AWR 조회 권한과 사용 계약·라이선스를 먼저 확인하세요. 목록에서 확인한 DB/container 식별자까지 지정합니다.','Confirm AWR access and applicable licensing first. Use the database/container identifiers from the selected list item.')}),
-    recipe('audit','Select AI 감사 로그 조회','Read Select AI audit events',`SELECT EVENT_TIMESTAMP_UTC, DBUSERNAME, ACTION_NAME, RETURN_CODE, SQL_TEXT
+    recipe('audit','Select AI 감사 로그 조회','Read Select AI audit events',`SELECT EVENT_TIMESTAMP_UTC, DBUSERNAME, ACTION_NAME, RETURN_CODE,
+       CLIENT_IDENTIFIER, CLIENT_PROGRAM_NAME, SQL_TEXT, SQL_BINDS
 FROM UNIFIED_AUDIT_TRAIL
 WHERE DBUSERNAME = '<SCHEMA>' AND OBJECT_NAME = 'DBMS_CLOUD_AI'
   AND EVENT_TIMESTAMP_UTC >= TO_TIMESTAMP('<FROM_DATE>', 'YYYY-MM-DD')
   AND EVENT_TIMESTAMP_UTC < TO_TIMESTAMP('<TO_EXCLUSIVE_DATE>', 'YYYY-MM-DD')
 ORDER BY EVENT_TIMESTAMP_UTC DESC FETCH FIRST 20 ROWS ONLY;`,'repository/AiSqlHistoryRepository',{
-      note:pair('이 예제는 패키지 감사 이벤트 조회입니다. 앱은 PUBLIC synonym이 SYS/AUDSYS의 로컬 감사 뷰인지 확인합니다. 감사 정책·보존 범위 밖의 실행은 나타나지 않습니다.','Package audit events only. The app resolves the local SYS/AUDSYS public synonym first. Events outside enabled audit policy/retention will not appear.')}),
+      note:pair('패키지 감사 이벤트와 바인드 값입니다. 바인드에 질문이 있을 수 있으나 반환 결과 저장은 아닙니다. RETURN_CODE=0은 내부 AI·조회 성공을 보장하지 않습니다. 앱은 PUBLIC synonym이 SYS/AUDSYS의 로컬 감사 뷰인지 확인합니다. 감사 정책·보존 범위 밖의 실행은 나타나지 않습니다.','Package audit events and bind values. Binds may contain questions but are not stored results. RETURN_CODE=0 does not prove internal AI/query success. The app resolves the local SYS/AUDSYS public synonym. Events outside enabled audit policy/retention will not appear.')}),
     recipe('agent-runs','Agent 실행·Task 이력 조회','Read Agent and Task runs',`SELECT * FROM USER_AI_AGENT_TEAM_HISTORY
 WHERE TEAM_EXEC_ID = '<TEAM_EXEC_ID>';
 SELECT * FROM USER_AI_AGENT_TASK_HISTORY
-WHERE TEAM_EXEC_ID = '<TEAM_EXEC_ID>';`,'repository/AiAgentExecutionRepository')
+WHERE TEAM_EXEC_ID = '<TEAM_EXEC_ID>';`,'repository/AiAgentExecutionRepository'),
+    recipe('agent-tools','Tool 호출·당시 출력 조회','Read tool calls and stored outputs',`SELECT INVOCATION_ID, TOOL_NAME, START_DATE, END_DATE
+FROM USER_AI_AGENT_TOOL_HISTORY
+WHERE TEAM_EXEC_ID = '<TEAM_EXEC_ID>' AND TASK_ORDER = <TASK_ORDER>
+ORDER BY START_DATE, INVOCATION_ID FETCH FIRST 20 ROWS ONLY;
+
+SELECT INPUT, OUTPUT, TOOL_OUTPUT
+FROM USER_AI_AGENT_TOOL_HISTORY
+WHERE TEAM_EXEC_ID = '<TEAM_EXEC_ID>'
+  AND TASK_ORDER = <TASK_ORDER> AND INVOCATION_ID = <INVOCATION_ID>;`,'repository/AiAgentExecutionRepository',{
+      note:pair('본인 계정에서 실행합니다. 실제 실행·Task·호출 ID로 치환합니다. TASK_ORDER는 0일 수 있습니다. OUTPUT은 저장된 Tool 출력이며 현재 데이터를 재조회하지 않습니다. 행 JSON은 표로 미리 보며 원문은 별도로 유지합니다.','Run as the owning account. Substitute exact run/task/invocation keys; TASK_ORDER can be 0. OUTPUT is stored tool output, not a rerun. Row JSON has a table preview with the original retained.')})
   ],
   scheduler:[
     recipe('jobs','Scheduler 작업·실행 일정 조회','Read Scheduler jobs and schedules',`SELECT JOB_NAME, ENABLED, STATE, JOB_TYPE, JOB_ACTION,
