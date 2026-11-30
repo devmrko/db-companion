@@ -15,7 +15,7 @@ public final class AdminHelpService {
             new Instruction("function","GRANT CREATE PROCEDURE TO "+target+";"),
             new Instruction("text","GRANT EXECUTE ON CTXSYS.CTX_DDL TO "+target+";"),
             new Instruction("credential","GRANT EXECUTE ON DBMS_CLOUD TO "+target+";"),
-            new Instruction("profile","GRANT EXECUTE ON DBMS_CLOUD_AI TO "+target+";"),
+            new Instruction("profile","GRANT EXECUTE ON DBMS_CLOUD_AI TO "+target+";\nGRANT CREATE SEQUENCE TO "+target+";"),
             new Instruction("agent","GRANT EXECUTE ON DBMS_CLOUD_AI_AGENT TO "+target+";"),
             new Instruction("job","GRANT CREATE JOB TO "+target+";"),
             new Instruction("graph","GRANT CREATE PROPERTY GRAPH, CREATE VIEW TO "+target+";"),
@@ -26,7 +26,7 @@ public final class AdminHelpService {
         if(target==null||!target.matches("[A-Z][A-Z0-9_$#]{0,124}"))throw new IllegalArgumentException("Invalid target");
         if(!login.equals("ADMIN")&&!login.equals(target))throw new SecurityException("Own account only");
         var requirements=Map.of("profile",List.of("profile"),"credential",List.of("credential"),"text",List.of("table","function","text"),
-                "semantic",List.<String>of(),"metadata-history",List.<String>of(),"profile-history",List.of("table"),
+                "semantic",List.<String>of(),"metadata-history",List.<String>of(),"profile-history",List.of("table","profile"),
                 "network",List.<String>of(),"dds",List.<String>of(),"agent",List.of("agent"),"table",List.of("table"));
         var keys=requirements.get(topic);if(keys==null)throw new IllegalArgumentException("Unknown help topic");
         String title=switch(topic){case "semantic"->"semanticTitle";case "metadata-history"->"historyTitle";case "profile-history"->"profileHistoryTitle";

@@ -23,6 +23,7 @@ class SelectAiResultArchiveTest {
     private String storage="READY";
     private int probes,writes;
     private boolean finish=true;
+    private int installs;
     private final Map<String,JsonNode> saved=new HashMap<>();
     private final JsonMapper json=new JsonMapper();
     private final SessionDataSource source=new SessionDataSource(){@Override public Connection getConnection(){
@@ -36,6 +37,7 @@ class SelectAiResultArchiveTest {
     }};
     private final AppRecordRepository records=new AppRecordRepository(new JdbcTemplate(source),json){
         @Override public String status(String schema,String login){probes++;assertThat(schema).isEqualTo(login);return storage;}
+        @Override public void install(String schema,String login){assertThat(schema).isEqualTo(login);installs++;if(storage.equals("MISSING"))storage="READY";}
         @Override public void begin(String schema,String id,String type,JsonNode payload){assertThat(type).isEqualTo(SelectAiResultArchive.TYPE);writes++;saved.put(id,payload);}
         @Override public boolean finish(String schema,String id,String state,JsonNode payload){return finish;}
         @Override public QueryArchive.Detail detail(String schema,String id,String type){var payload=saved.get(id);return payload==null?null:new QueryArchive.Detail(new QueryArchive.Item("1",id,"SUCCEEDED",schema,"now","now","q"),payload);}
@@ -78,6 +80,13 @@ class SelectAiResultArchiveTest {
         assertThat(controller.save(new SelectAiResultArchiveController.Save("generation",false),r).getStatusCode().value()).isEqualTo(400);assertThat(probes).isZero();
         for(String state:List.of("MISSING","MISMATCH","UNAVAILABLE")){storage=state;assertThat(controller.save(new SelectAiResultArchiveController.Save("generation",true),r).getStatusCode().value()).isEqualTo(409);}
         assertThat(writes).isZero();
+    }}
+    @Test void missingStorageCanBeCreatedInPlaceOnlyWithConsentThenTheSameResultSaves(){try(var s=session()){
+        execution(s,List.of());var r=request(s);storage="MISSING";
+        assertThat(controller.storage(r).getBody()).isEqualTo(java.util.Map.of("storage","MISSING"));
+        assertThat(controller.install(new SelectAiResultArchiveController.Install(false),r).getStatusCode().value()).isEqualTo(400);assertThat(installs).isZero();
+        assertThat(controller.install(new SelectAiResultArchiveController.Install(true),r).getBody()).isEqualTo(java.util.Map.of("storage","READY"));assertThat(installs).isOne();
+        assertThat(controller.save(new SelectAiResultArchiveController.Save("generation",true),r).getStatusCode().value()).isEqualTo(200);assertThat(writes).isOne();
     }}
     @Test void scopeAndAuthenticationAreEnforcedBeforeReads(){
         assertThat(controller.list("","","","","1",new MockHttpServletRequest()).getStatusCode().value()).isEqualTo(401);

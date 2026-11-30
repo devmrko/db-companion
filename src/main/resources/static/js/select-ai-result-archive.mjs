@@ -9,12 +9,24 @@ export function resultArchiveAction(host,resultId,csrf,doc=host.ownerDocument||d
   const button=doc.createElement('button');button.type='button';button.className='btn app-btn app-btn-secondary';button.textContent=t('resultArchive.save','결과 보관');
   const link=doc.createElement('a');link.className='btn app-btn app-btn-quiet';link.href='/ai-executions/results';link.textContent=t('resultArchive.title','보관한 조회 결과');
   const status=doc.createElement('p');status.setAttribute('role','status');
-  button.addEventListener('click',async()=>{
+  // First save in a new account: DBC_APP_RECORD may be missing. Offer creation here instead of sending users to another screen.
+  const install=doc.createElement('button');install.type='button';install.className='btn app-btn app-btn-primary';install.hidden=true;install.textContent=t('resultArchive.install','결과 저장 테이블 생성');
+  const save=async()=>{
     button.disabled=true;status.textContent=t('resultArchive.saving','보관 중…');
-    try{const saved=await assistantApi('/ai-test/results/save',assistantPost(csrf,{resultId,consent:true}));link.href='/ai-executions/results?id='+encodeURIComponent(saved.id);status.textContent=t('resultArchive.saved','보관 완료 · 이력에서 당시 결과를 다시 볼 수 있습니다.');}
+    try{const saved=await assistantApi('/ai-test/results/save',assistantPost(csrf,{resultId,consent:true}));link.href='/ai-executions/results?id='+encodeURIComponent(saved.id);install.hidden=true;status.textContent=t('resultArchive.saved','보관 완료 · 이력에서 당시 결과를 다시 볼 수 있습니다.');}
+    catch(error){
+      status.textContent=error.message;button.disabled=false;
+      if(error.status===409){try{const state=await assistantApi('/ai-test/results/storage');install.hidden=state.storage!=='MISSING';}catch{install.hidden=true;}}
+    }
+  };
+  button.addEventListener('click',save);
+  install.addEventListener('click',async()=>{
+    install.disabled=true;button.disabled=true;status.textContent=t('resultArchive.installing','결과 저장 테이블 생성 중…');
+    try{await assistantApi('/ai-test/results/storage',assistantPost(csrf,{consent:true}));install.hidden=true;await save();}
     catch(error){status.textContent=error.message;button.disabled=false;}
+    finally{install.disabled=false;}
   });
-  panel.append(note,button,link,status);host.append(panel);return panel;
+  panel.append(note,button,install,link,status);host.append(panel);return panel;
 }
 
 if(typeof document!=='undefined')document.querySelectorAll('[data-result-archive]').forEach(root=>{

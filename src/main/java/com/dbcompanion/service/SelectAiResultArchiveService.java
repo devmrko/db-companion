@@ -29,9 +29,31 @@ public class SelectAiResultArchiveService {
             source.bind(session.pool(),login);
             try{return (writing?write:read).execute(status->{
                 String storage=records.status(schema,login);
-                if(!storage.equals("READY"))throw new AiAssistant.Failure(409,"resultArchive.storage","조회 결과 저장소(DBC_APP_RECORD)가 준비되지 않았습니다. 문제 질문 화면에서 공통 저장소 상태를 확인하세요. 기존 테이블을 변경하지 않았습니다. ("+storage+")");
+                if(!storage.equals("READY"))throw new AiAssistant.Failure(409,"resultArchive.storage","조회 결과 저장소(DBC_APP_RECORD)가 준비되지 않았습니다. 아래 '결과 저장 테이블 생성'으로 준비한 뒤 다시 보관하세요. 기존 테이블을 변경하지 않았습니다. ("+storage+")");
                 return work.get();
             });}finally{source.clear();}
+        }
+    }
+    /** Storage state of the login-owned DBC_APP_RECORD: READY, MISSING or MISMATCH. Read-only. */
+    public String storage(PoolSession session){return bound(session,false,(schema,login)->records.status(schema,login));}
+    /** Creates the shared DBC_APP_RECORD table only when it is MISSING. Existing tables are never altered. */
+    public String install(PoolSession session,boolean consent){
+        if(!consent)throw new AiAssistant.Failure(400,"resultArchive.installConsent","결과 저장 테이블 생성에 동의해 주세요.");
+        try{return bound(session,true,(schema,login)->{records.install(schema,login);return records.status(schema,login);});}
+        catch(AiAssistant.Failure ex){throw ex;}
+        catch(RuntimeException ex){
+            int code=com.dbcompanion.common.db.OracleErrorDetails.firstCode(ex);
+            throw new AiAssistant.Failure(503,"resultArchive.installFailed","결과 저장 테이블(DBC_APP_RECORD)을 만들지 못했습니다. ADMIN에게 CREATE TABLE·CREATE SEQUENCE 권한과 DATA 할당량 확인을 요청하세요."
+                    +(code==0?"":" (ORA-"+String.format(java.util.Locale.ROOT,"%05d",code)+")"));
+        }
+    }
+    @FunctionalInterface private interface Work<T>{T run(String schema,String login);}
+    private <T>T bound(PoolSession session,boolean writing,Work<T> work){
+        synchronized(session){
+            var metadata=session.metadata();String schema=metadata.selectedSchema(),login=metadata.info().username();
+            AiExecutionHistoryService.requireScope(login,schema,schema);
+            source.bind(session.pool(),login);
+            try{return (writing?write:read).execute(status->work.run(schema,login));}finally{source.clear();}
         }
     }
     public String save(PoolSession session,String resultId,boolean consent){
