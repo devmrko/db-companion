@@ -14,6 +14,33 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import static org.assertj.core.api.Assertions.*;
 
 class AccountSetupTest {
+    @Test void targetListUsesOrdinaryLocalUsersAndFiltersUnsupportedNames()throws Exception{
+        String[] names={"ADMIN","SYS","APP_TEST","OTHER.SCHEMA","GUEST"};int[] row={-1},timeout={0};
+        var rows=jdbcProxy(java.sql.ResultSet.class,(p,m,a)->switch(m.getName()){
+            case "next"->++row[0]<names.length;
+            case "getString"->((Integer)a[0])==1?names[row[0]]:"OPEN";
+            default->null;
+        });
+        var query=jdbcProxy(java.sql.PreparedStatement.class,(p,m,a)->switch(m.getName()){
+            case "executeQuery"->rows;
+            case "setQueryTimeout"->{timeout[0]=(Integer)a[0];yield null;}
+            default->null;
+        });
+        var connection=jdbcProxy(java.sql.Connection.class,(p,m,a)->{
+            if(m.getName().equals("prepareStatement")){
+                assertThat((String)a[0]).contains("ORACLE_MAINTAINED='N' AND COMMON='NO'");return query;
+            }return null;
+        });
+        var pool=new HikariDataSource(){@Override public java.sql.Connection getConnection(){return connection;}};
+        try(var s=new PoolSession(pool,"LOW",()->{})){
+            s.initialize(new DatabaseSession(new DatabaseInfo("ADMIN","ADMIN","LOW","DB"),List.of("ADMIN")));
+            assertThat(new AccountSetupService().targets(s)).containsExactly(new AccountSetupService.TargetAccount("APP_TEST","OPEN"));
+            row[0]=-1;
+            assertThat(new AccountSetupService().targets(s,true)).containsExactly(new AccountSetupService.TargetAccount("ADMIN","OPEN"),new AccountSetupService.TargetAccount("APP_TEST","OPEN"));
+            assertThat(timeout[0]).isEqualTo(15);
+        }
+    }
+    private static <T>T jdbcProxy(Class<T> type,java.lang.reflect.InvocationHandler handler){return type.cast(java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(),new Class<?>[]{type},handler));}
     @Test void setupTemplatesRenderTranslatedAndHideAccountFormFromNonAdmins(){
         var resolver=new org.thymeleaf.templateresolver.ClassLoaderTemplateResolver();resolver.setPrefix("templates/");resolver.setSuffix(".html");resolver.setCharacterEncoding("UTF-8");
         var engine=new org.thymeleaf.spring6.SpringTemplateEngine();engine.setTemplateResolver(resolver);engine.setTemplateEngineMessageSource(com.dbcompanion.common.i18n.UiMessages.source());
@@ -22,11 +49,19 @@ class AccountSetupTest {
             var context=new org.thymeleaf.context.Context(locale);context.setVariable("info",new DatabaseInfo("ADMIN","ADMIN","LOW","DB<script>"));context.setVariable("accountAdmin",true);context.setVariable("activePage","accounts");context.setVariable("_csrf",new org.springframework.security.web.csrf.DefaultCsrfToken("X-CSRF-TOKEN","_csrf","synthetic"));
             context.setVariable("instructions",com.dbcompanion.controller.AdminHelpController.instructions("APP_TEST"));
             for(var page:List.of("account-setup","scott-demo","admin-help","function-repair","demo-data"))assertThat(engine.process(page,context)).contains("DB&lt;script&gt;").doesNotContain("??","th:","DB<script>");
-            context.setVariable("accountAdmin",false);assertThat(engine.process("account-setup",context)).doesNotContain("data-as-password","data-as-create");
+            assertThat(engine.process("account-setup",context)).contains("companion-grants","COMPANION_BASIC","data-ag-refresh");
+            context.setVariable("accountAdmin",false);assertThat(engine.process("account-setup",context)).doesNotContain("data-as-password","data-as-create","data-privilege-setup");
         }
     }
     PoolSession session(String user){var s=new PoolSession(new HikariDataSource(),"LOW",()->{});s.initialize(new DatabaseSession(new DatabaseInfo(user,user,"LOW","DB"),List.of(user)));return s;}
     @Test void fixedPresetsNeverGrantAdministrativeOrCrossSchemaPrivileges(){
+        var basic=AccountSetupService.privilegeSql("APP_TEST","COMPANION_BASIC");
+        var full=AccountSetupService.privilegeSql("APP_TEST","COMPANION_FULL");
+        assertThat(full).containsAll(basic).doesNotHaveDuplicates();
+        assertThat(basic).hasSize(6).contains("GRANT CREATE PROCEDURE TO \"APP_TEST\"","GRANT CREATE SEQUENCE TO \"APP_TEST\"","GRANT EXECUTE ON DBMS_CLOUD_AI TO \"APP_TEST\"");
+        assertThat(String.join("\n",full)).doesNotContain("ALTER USER"," ANY ","DBA","DATA GRANT","V_$SQL","RESOURCE_PRINCIPAL");
+        assertThat(full).containsAll(AccountSetupService.privilegeSql("APP_TEST","SELECT_AI"))
+            .containsAll(AccountSetupService.privilegeSql("APP_TEST","SEMANTIC"));
         assertThat(AccountSetupService.privilegeSql("APP_TEST","DDS")).containsExactly("GRANT CREATE DATA GRANT TO \"APP_TEST\"","GRANT SELECT ON SYS.DBA_DATA_ROLES TO \"APP_TEST\"");
         assertThat(AccountSetupService.privilegeSql("APP_TEST","DDS_POLICY")).containsExactly("GRANT ADMINISTER ANY DATA GRANT ON SCHEMA \"APP_TEST\" TO \"APP_TEST\"");
         assertThat(AccountSetupService.privilegeSql("APP_TEST","VPD")).containsExactly("GRANT EXECUTE ON SYS.DBMS_RLS TO \"APP_TEST\"");
@@ -50,6 +85,8 @@ class AccountSetupTest {
         try(var user=session("APP_TEST");var admin=session("ADMIN")){
             assertThatThrownBy(()->new AccountSetupService().preview(user,new Input("NEW_USER",Preset.LIMITED))).isInstanceOf(AiAssistant.Failure.class);
             assertThatThrownBy(()->new AccountSetupService().privilegePreview(user,"APP_TEST","TEXT")).isInstanceOf(AiAssistant.Failure.class);
+            assertThatThrownBy(()->new AccountSetupService().targets(user)).isInstanceOf(AiAssistant.Failure.class);
+            assertThatThrownBy(()->new AccountSetupService().targets(user,true)).isInstanceOf(AiAssistant.Failure.class);
             assertThatThrownBy(()->new ScottDemoService().status(admin)).isInstanceOf(AiAssistant.Failure.class);
             assertThat(ScottDemoService.owner(user)).isEqualTo("APP_TEST");
         }
