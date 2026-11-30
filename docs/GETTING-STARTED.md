@@ -12,7 +12,14 @@ Choose the correct Wallet and TNS service, then sign in with your Oracle account
 
 ## 2. Check readiness
 
-For an empty dedicated training schema, first open **Start → Prepare demo data** (`/db/demo-data`). Enter the scenario, questions, rules, reference date and row limit, then review the generated prompt. Ask Codex to propose DDL, synthetic data, verification SQL and business-rule files. Review them and verify the actual database and owner before using SQLcl. Save SQL as UTF-8 and use `SET ENCODING UTF-8` before loading files. This page only produces text; it does not call AI or change the database. Continue with the same objects after creating the data.
+For an empty dedicated training schema, open **Start → Prepare demo data** (`/db/demo-data`) as the ordinary data owner, not ADMIN. If the account is missing, use ADMIN's **Account creation & privileges**, select the required capabilities and review the code before creating it. Sign in again as the ordinary account and choose one path:
+
+- **Create through the screen:** enter the scenario, dates and prefix; configure tables, columns and row counts; review the generated code and samples; then explicitly run the reviewed plan. This creates new database tables and data. Check the actual-value comparison and execution history. After partial failure, inspect the current state before retrying. This path does not require an LLM or SQLcl.
+- **Generate a prompt:** enter the scenario, questions, rules, reference date and row limit, then download the prompt and configuration. Prompt generation itself does not call AI or change the database. Ask Codex to propose DDL, synthetic data, verification SQL and business-rule files. Review them and verify the actual database and owner before using SQLcl. Save SQL as UTF-8 and use `SET ENCODING UTF-8` before loading files.
+
+Continue with the same objects after creating the data. Do not create the same names again through the other path.
+
+**First run in an empty schema:** use the screen's history-storage preparation action, review its SQL, give consent and create the storage before generating data. This store (`DBC_APP_RECORD`) differs from the profile change-history store (`DBC_AI_HISTORY`). If profile creation reports missing history, use its history-table creation button and continue. Neither setup requires a SQLcl workaround.
 
 The dashboard shows **Complete / Missing / Unknown** per item. Open **Readiness details** and select the intended profile; the summary prefers the first enabled profile. Complete means configuration checked, not successful execution. Follow setup links for missing items; check access, connectivity and feature support for unknown items. See the [readiness guide](setup-readiness.md) for the inspection scope.
 
@@ -30,7 +37,7 @@ If Semantic Release storage exists without a deployed version, execution can be 
 
 The same **Prepare practice data** screen also offers registered Wallet/TNS selection,
 industry, dates and a prefix, plus prompt/configuration downloads for local Claude Code/Codex.
-The app does not write to the DB, and existing objects must never be altered or deleted.
+Generating these prompt/configuration downloads does not write to the DB; the separate reviewed screen-execution path does. Existing objects must never be altered or deleted by the data-generation workflow.
 Follow [account preparation and local execution](scenario-data.en.md) before running them.
 
 Request history and collection setup separately when needed. `ADMIN` is not universally required.

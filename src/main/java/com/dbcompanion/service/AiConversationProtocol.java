@@ -112,7 +112,7 @@ public final class AiConversationProtocol {
             executions.add(new AiSetupToolLoop.Execution(executions.size()+1,name,result));
             // Workspace Tools return directly: their actual rendered UI is the result. This avoids
             // another generation attempting a second operation instead of ending the current turn.
-            if(AiConversationWorkflows.ACTIONS.containsKey(name)&&json.readTree(result).path("prepared").asBoolean(false))return new Result(json.readTree(result).path("answer").asString("요청한 작업을 작업 영역에 표시합니다."),"",json.createObjectNode(),List.copyOf(executions),call);
+            if((AiConversationWorkflows.ACTIONS.containsKey(name)||SyntheticDataTools.matches(name)||DemoDataPromptTool.matches(name))&&json.readTree(result).path("prepared").asBoolean(false))return new Result(json.readTree(result).path("answer").asString("요청한 작업을 작업 영역에 표시합니다."),"",json.createObjectNode(),List.copyOf(executions),call);
             transcript.append("\nSERVER_TOOL_EXCHANGE ").append(json.writeValueAsString(Map.of("request",node,"result",json.readTree(result))));
             transcript.append("\nUse this actual service result to fulfill USER_MESSAGE. Return exactly one JSON tool_call, or {\"type\":\"final\",\"answer\":\"answer using actual evidence\"}. Do not put actions in a final answer; workspace changes require the registered workflow Tool. No simulated observations or repeated confirmation for an already requested draft edit.");
         }

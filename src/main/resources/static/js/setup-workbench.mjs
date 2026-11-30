@@ -6,6 +6,7 @@ import {navigationRequest,navigationItems} from './assistant-navigation.mjs';
 import {renderQueryData} from './query-result-view.mjs';
 import {resultArchiveAction} from './select-ai-result-archive.mjs';
 import {isCloneRequest,isConversationQuestion} from './conversation-turn.mjs';
+import {mountSyntheticData,flushSyntheticDrafts,publishSyntheticRecipe} from './synthetic-data.mjs';
 import {aiFailureSummary,renderAiFailure} from './ai-error-view.mjs';
 import {mountOciIamGuide} from './oci-iam-guide.mjs';
 
@@ -319,10 +320,15 @@ export function mountWorkbench(root,{api=assistantApi,doc=document}={}){
   async function applyDialogue(result){
     const args=result.arguments||{},action=result.action;
     if(!action||action==='suggest')return;
+    if(action==='demo-prompt'){
+      if(args.path!=='/db/demo-data')throw new Error('Unregistered practice-data route');
+      location.assign(args.path);return;
+    }
     // Invalidate pending Apply only when a new workspace action is actually requested.
     pending=null;for(const node of get('body').querySelectorAll('[data-wb-confirm-action]'))node.disabled=true;
     if(['create','clone','draft','tables','models','review','resume'].includes(action)){reply=null;await creation.operate(action,args);return;}
     if(action==='cancel'){cancel();return;}
+    if(action==='demo-data'){publishSyntheticRecipe(args.recipe);const body=workspace(t('synthetic.title','가상 데이터 생성'),'select');mountSyntheticData(body,{csrf:get('csrf'),recipe:args.recipe,showTitle:false});return;}
     if(action==='input'){
       const handler=reply;if(!handler||creation.ownsReply(handler)||typeof args.value!=='string')throw new Error(t('dialogue.noInput','현재 값을 받을 입력 단계가 없습니다. 요청을 구체적으로 입력하세요.'));
       reply=null;await handler(args.value);return;
@@ -337,6 +343,7 @@ export function mountWorkbench(root,{api=assistantApi,doc=document}={}){
     await withTarget(async()=>{switch(action){case 'history':page=1;await history();break;case 'sources':await attachSources();break;case 'attribute':await editAttribute(args.attribute,args.value??null);break;case 'query':await startQuery(target);break;default:throw new Error('Unknown AI action');}});
   }
   async function converse(question){
+    await flushSyntheticDrafts();
     const context={target,workspace:get('title').textContent,creation:creation.context(),lastAssistant,expectedInput:reply?expectedInput:''};
     let result;try{result=await post('/ai-setup/conversation/message',{question,...dialogue,context});}
     catch(error){if(error.status===409)dialogue=null;throw error;}
