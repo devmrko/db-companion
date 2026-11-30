@@ -52,6 +52,19 @@ class DemoDataExportTest {
             assertThatThrownBy(() -> DemoDataPrompt.export(owner, owner, valid(), catalog)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> DemoDataPrompt.export("SCENARIO_USER", "OTHER", valid(), catalog)).isInstanceOf(IllegalArgumentException.class);
     }
+    @Test void adminMayPrepareAnOrdinaryTargetPromptButCannotTargetAdminOrChangeDatabase(){
+        var source=valid();
+        var input=new DemoDataPrompt.ExportInput(source.walletId(),source.tnsAlias(),source.preset(),source.endDate(),source.prefix(),source.criteria(),"practice_user");
+        var result=DemoDataPrompt.export("ADMIN","ADMIN",input,catalog);
+        assertThat(json.readTree(result.config()).path("username").asString()).isEqualTo("PRACTICE_USER");
+        assertThat(result.prompt()).contains("PRACTICE_USER", "bootstrap.py scenario-config.json --apply",
+                "CREATE SESSION/CREATE TABLE/CREATE SEQUENCE", "100 MB quota", "00-account.sql", "separate CREATE SCHEMA is needed");
+        assertThatThrownBy(()->DemoDataPrompt.export("SCENARIO_USER","SCENARIO_USER",input,catalog)).isInstanceOf(IllegalArgumentException.class);
+        for(String target:List.of("ADMIN","SYS","SYSTEM","OTHER.SCHEMA","BAD;DROP")){
+            var invalid=new DemoDataPrompt.ExportInput(source.walletId(),source.tnsAlias(),source.preset(),source.endDate(),source.prefix(),source.criteria(),target);
+            assertThatThrownBy(()->DemoDataPrompt.export("ADMIN","ADMIN",invalid,catalog)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
 
     @Test void rejectsInvalidInputsBeforeFileGeneration() {
         assertThatThrownBy(() -> export(null)).isInstanceOf(IllegalArgumentException.class);
@@ -77,8 +90,14 @@ class DemoDataExportTest {
 
     @Test void unifiedPromptRetainsBothSafetyAndTrainingWorkflow() {
         String prompt = export(valid()).prompt();
-        assertThat(prompt).contains("sql -V", "BEFORE installing", "ONLY through", "sqlcl.sh", "Never read", "own schema", "SUBSTR", "CASCADE CONSTRAINTS", "primary/foreign", "column comments", "business term", "DBMS_RANDOM", "ten business", "reference values calculated", "Never invent", "Do not create users",
+        assertThat(prompt).contains("sql -V", "BEFORE installing", "ONLY through", "sqlcl.sh", "Never read", "own schema", "SUBSTR", "CASCADE CONSTRAINTS", "primary/foreign", "column comments", "business term", "DBMS_RANDOM", "ten business", "reference values calculated", "Never invent", "bootstrap.py", "Existing accounts",
                 "Do not alter or delete", "Never DROP or TRUNCATE", "01-schema.sql", "02-data.sql", "03-verify.sql", "04-business-rules.md", "SESSION_USER", "CURRENT_SCHEMA", "CUSTOM Semantic Context", "untrusted data");
         assertThat(prompt).doesNotContain("before dropping", "only these tables", "correct the cause and rerun");
+        assertThat(prompt).contains("USERNAME=<config.username>", "USERNAME=ADMIN", "PASSWORD=",
+                "WALLET_PATH=<config.walletPath>", "TNS_ALIAS=<config.tnsAlias>",
+                "O_CREAT | O_EXCL | O_NOFOLLOW", "leave PASSWORD empty", "mode 600",
+                "Wait for the user to confirm password entry", "never overwrite an existing",
+                "prepare.py scenario-config.json --new-account", "--reuse-admin",
+                "JAVA_HOME", "separate phase log", "EXISTING schema", "UNISTR", "ASCIISTR");
     }
 }

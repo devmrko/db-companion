@@ -28,7 +28,7 @@ class DemoDataTemplateTest {
             context.setVariable("walletOptions", List.of(new WalletCatalogService.Option("id", "<test>")));
             context.setVariable("_csrf", new org.springframework.security.web.csrf.DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "fixture"));
             String html = engine.process("demo-data", context);
-            assertThat(html).contains("&lt;test&gt;", "scenario-config.json", "scenario-prompt.md", "CREATE SESSION", "QUOTA 100M", "data-demo-build", "data-copy=\"config\"", "data-download=\"prompt\"")
+            assertThat(html).contains("&lt;test&gt;", "scenario-config.json", "scenario-prompt.md", "href=\"/db/accounts\"", "data-synthetic-data", "data-demo-build", "data-copy=\"config\"", "data-download=\"prompt\"")
                     .doesNotContain("??", "th:", "name=\"password\"");
             assertThat(html).containsPattern("<a[^>]*href=\"/db/demo-data\"[^>]*aria-current=\"page\"");
             assertThat(html).doesNotContain("href=\"/db/scenario-data\"");

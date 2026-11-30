@@ -34,10 +34,23 @@ class AiConversationServiceTest {
     private final AiCreationService creation=new AiCreationService(source,null,null,json){
         @Override public ProfileOptions profileOptions(PoolSession s,String schema,String owner,String filter,String provider){return new ProfileOptions(List.of("APP"),new ProfileEdit.ObjectChoices(List.of(new ProfileEdit.ObjectChoice("ACTIVITY","TABLE")),false),List.of("MODEL"),List.of("REGION"));}
     };
-    private final AiConversationService service=new AiConversationService(source,ai,packages,creation,null,null,null,json);
-    private PoolSession session(){var s=new PoolSession(new HikariDataSource(),"LOW",()->{});s.initialize(new DatabaseSession(new DatabaseInfo("APP","APP","LOW","DB"),List.of("APP","OTHER")));s.metadata().assistant().select(new AiAssistant.Selection("APP","HELPER"));return s;}
+    private final AiConversationService service=new AiConversationService(source,ai,packages,creation,null,null,null,json,new com.dbcompanion.service.SyntheticDataService(source,null,json));
+    private PoolSession session(){return session("APP");}
+    private PoolSession session(String owner){var s=new PoolSession(new HikariDataSource(),"LOW",()->{});s.initialize(new DatabaseSession(new DatabaseInfo(owner,owner,"LOW","DB"),List.of(owner,"OTHER")));s.metadata().assistant().select(new AiAssistant.Selection(owner,"HELPER"));return s;}
     private AiConversationService.Input input(String question){return new AiConversationService.Input(question,"HELPER",version,true,json.readTree("{\"creation\":{\"stage\":\"name\",\"draft\":{\"name\":\"\"}}}"));}
     private void workflow(String tool,String args){replies.clear();replies.add("{\"type\":\"tool_call\",\"name\":\""+tool+"\",\"arguments\":"+args+"}");replies.add("{\"type\":\"final\",\"answer\":\"prepared\"}");}
+    @Test void adminLocalSyntheticRequestReturnsAccountSetupInsteadOfAnUnusableRecipe(){try(var s=session("ADMIN")){
+        workflow("demo_data_prepare","{\"recipe\":{}}");
+        var result=service.message(s,input("가상 데이터 좀 만들어보자"),Locale.KOREAN);
+        assertEquals("navigate",result.action());assertEquals("/db/accounts",result.arguments().path("path").asString());
+        assertFalse(json.readTree(result.executions().getFirst().result()).path("recipePrepared").asBoolean());assertEquals(1,calls);
+    }}
+    @Test void adminCanOpenPromptPreparationWithoutAnAccountOrRecipePrerequisite(){try(var s=session("ADMIN")){
+        workflow("demo_data_prompt","{}");
+        var result=service.message(s,input("가상 데이터 좀 만들어보자"),Locale.KOREAN);
+        assertEquals("demo-prompt",result.action());assertEquals("/db/demo-data",result.arguments().path("path").asString());
+        assertTrue(result.answer().contains("Codex"));assertFalse(result.answer().contains("생성할 수 없습니다"));assertEquals(1,calls);
+    }}
     @Test void phaseAndServerHeldHistoryReachTheNextActualModelCall(){try(var s=session()){
         service.message(s,input("뭘로 넣는 게 좋아?"),Locale.KOREAN);service.message(s,input("그걸로 해"),Locale.KOREAN);
         assertEquals(4,calls);assertTrue(prompts.getFirst().contains("\"stage\":\"name\""));assertTrue(prompts.get(2).contains("NEW_PROFILE"));assertTrue(prompts.get(2).contains("그걸로 해"));

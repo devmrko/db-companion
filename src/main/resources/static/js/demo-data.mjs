@@ -44,7 +44,7 @@ export function mountDemoData(root) {
       if (current !== revision) { status.textContent = message('changed'); return; }
       output = result;
       for (const key of ['prompt', 'config']) root.querySelector('[data-demo-' + key + ']').textContent = result[key];
-      section.hidden = false; inputSection.hidden = true; status.textContent = message('ready');
+      section.hidden = false; inputSection.hidden = true; status.textContent = message('ready');section.scrollIntoView({block:'start'});
     } catch (error) { status.textContent = error.message; }
     finally { busy = false; button.disabled = field('tnsAlias').disabled; }
   });

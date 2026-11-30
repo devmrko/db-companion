@@ -1,5 +1,7 @@
 # Prepare practice data with a local agent
 
+The default workflow is **business criteria → review/copy prompt → Codex user/schema setup → tables and synthetic data → verification**. Asking chat to prepare practice data opens this menu. [Bounded in-app generation](how-to/synthetic-data.en.md) is optional. No-execution statements below apply to prompt creation.
+
 Engineers can hand a chosen industry, date range and approximate size to a local agent
 to prepare fictional tables and data. The app generates a prompt and password-free
 configuration only. Your local Claude Code or Codex and SQLcl perform the execution;
@@ -9,14 +11,14 @@ this app feature makes no AI calls or database writes.
 
 ## Generate the files
 
-1. Sign in with a dedicated practice account, select its own schema and open **Start → Prepare practice data** (`/db/demo-data`). Old `/db/scenario-data` bookmarks redirect here.
+1. Sign in, select the login owner's schema and open **Start → Prepare practice data** (`/db/demo-data`). ADMIN can also prepare a prompt naming a new ordinary practice account before it exists. Old `/db/scenario-data` bookmarks redirect here.
 2. Select a wallet registered through `ORACLE_WALLET_PATH` or `ORACLE_WALLET_PATHS`
    and an alias from its `tnsnames.ora`. This reuses the login wallet catalog.
 3. Select e-commerce, logistics, hospital, school, public sector or a custom description.
    Enter the business scenario, questions, rules/edge cases, synthetic fact rows (1–10,000),
-   inclusive dates (1900–2100) and a table prefix. The target username is fixed to the
-   dedicated app login owner; administrative accounts and a different selected schema
-   are refused. Prefixes are 2–16 letters/digits/underscores, beginning with a
+   inclusive dates (1900–2100) and a table prefix. Ordinary users target their own account;
+   ADMIN must name a separate ordinary target. SYS, SYSTEM, ADMIN and PUBLIC cannot own the practice data.
+   Prefixes are 2–16 letters/digits/underscores, beginning with a
    letter and ending with an underscore; identifiers are converted to uppercase.
 4. Create the prompt, review and copy/download both files. Use **Edit criteria** to return;
    changing input invalidates the output. Stop on existing object names, even for the same
@@ -34,16 +36,16 @@ installation for the current OS and obtain confirmation first. See the
 [Oracle SQLcl guide](https://docs.oracle.com/en/database/oracle/sql-developer-command-line/25.4/sqcug/startup-sqlcl-settings.html).
 Do not let the agent install software automatically.
 
-Manually create the private file outside the repository; skip `cp` if it already exists:
+The helper creates private inputs under `~/.dbcompanion/scenarios/<connection-identity>/`, scoped by wallet, TNS alias and target username. It fills non-secret fields from the JSON, uses directory mode 700/file mode 600 and preserves existing files. It never reads the old global ordinary-user scenario.env.
 
 ```sh
-mkdir -p ~/.dbcompanion
-chmod 700 ~/.dbcompanion
-(umask 077; cp scripts/scenario/scenario.env.example ~/.dbcompanion/scenario.env)
-chmod 600 ~/.dbcompanion/scenario.env
+# NEW account: generate its password locally, never print it
+python3 scripts/scenario/prepare.py scenario-config.json --new-account
+# EXISTING account: user enters only the password in the returned ownerFile
+python3 scripts/scenario/prepare.py scenario-config.json
 ```
 
-Edit it yourself with `USERNAME`, `PASSWORD`, `WALLET_PATH`, `TNS_ALIAS`. Values use literal
+Choose one command according to account status. Inspect the returned adminFile/ownerFile paths and password-entry requirements. Repeated preparation preserves existing files and passwords. Values use literal
 `KEY=value` syntax without surrounding quotes or shell expansion. Double quotes/control
 characters in passwords are unsupported. Use an uppercase, unquoted scenario username;
 SYS, SYSTEM, ADMIN and PUBLIC are refused. Account, wallet path and alias must match the JSON.
@@ -76,19 +78,23 @@ Windows execution because Windows ACL validation is not implemented.
 
 ## Administrator preparation
 
-An administrator must provision a dedicated account separately and review this example
-for an existing account. Neither the app nor generated prompt creates users or grants:
+The prompt includes new account setup. Creating an Oracle user also establishes its same-named schema. Preview the fixed setup without reading credentials or connecting:
 
-```sql
-GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE TO SCENARIO_USER;
-ALTER USER SCENARIO_USER QUOTA 100M ON USERS;
+```sh
+python3 scripts/scenario/bootstrap.py scenario-config.json
 ```
 
-`CREATE SESSION` permits login; `CREATE TABLE` permits own tables. `CREATE VIEW` and
-`CREATE SEQUENCE` permit own views/sequences when needed; omit them for this table-only
-prompt. A bounded quota limits storage. Replace the username, tablespace and quota after
-review. Do not grant DBA, ANY privileges, UNLIMITED TABLESPACE or privileges to PUBLIC;
-do not reuse an account with excessive existing privileges.
+Review the new username, CREATE SESSION, CREATE TABLE, CREATE SEQUENCE (identity numbering for app history/result tables) and 100 MB DATA quota. Enter only the ADMIN password in the returned adminFile when required. If the user already prepared `~/.dbcompanion/scenario-admin.env` for this same connection, add `--reuse-admin` to the preparation command. Only the helper reads it, validates ADMIN/wallet/alias, and copies it into a missing scoped file; originals remain unchanged. A different connection is refused. The agent must not read or print secret contents.
+
+After review and authorization:
+
+```sh
+python3 scripts/scenario/bootstrap.py scenario-config.json --apply
+```
+
+The helper creates new users only. Existing users stop execution unchanged; ask the administrator to verify their privileges/quota. Partial DDL may remain after failure: inspect it instead of rerunning blindly. Retain the password-free preview as `00-account.sql` and the redacted `bootstrap-output.log`. Continue tables/data/validation as the ordinary target account through `sqlcl.sh`. Do not grant DBA, ANY, UNLIMITED TABLESPACE or privileges to PUBLIC.
+
+ADMIN handles account/security administration. For DDS exercises, separate the data owner, security administrator and end-user access tests. Administrator results do not prove end-user restrictions. See [Oracle DDS guidance](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/deep-data-security.html).
 
 ## Results and limits
 

@@ -21,10 +21,10 @@ public class AiConversationService {
     private final Map<PoolSession,Conversation> conversations=Collections.synchronizedMap(new WeakHashMap<>());
     private final SessionDataSource source;private final AiAssistantRepository ai;private final ProfileHistoryRepository packages;
     private final AiCreationService creation;private final DatabaseService database;private final SemanticContextService semantic;
-    private final BusinessGlossaryService glossary;private final JsonMapper json;private final TransactionTemplate read,generate;
+    private final BusinessGlossaryService glossary;private final SyntheticDataService synthetic;private final JsonMapper json;private final TransactionTemplate read,generate;
     public AiConversationService(SessionDataSource source,AiAssistantRepository ai,ProfileHistoryRepository packages,
-            AiCreationService creation,DatabaseService database,SemanticContextService semantic,BusinessGlossaryService glossary,JsonMapper json){
-        this.source=source;this.ai=ai;this.packages=packages;this.creation=creation;this.database=database;this.semantic=semantic;this.glossary=glossary;this.json=json;
+            AiCreationService creation,DatabaseService database,SemanticContextService semantic,BusinessGlossaryService glossary,JsonMapper json,SyntheticDataService synthetic){
+        this.source=source;this.ai=ai;this.packages=packages;this.creation=creation;this.database=database;this.semantic=semantic;this.glossary=glossary;this.json=json;this.synthetic=synthetic;
         var manager=new DataSourceTransactionManager(source);read=new TransactionTemplate(manager);read.setReadOnly(true);read.setTimeout(15);
         generate=new TransactionTemplate(manager);generate.setReadOnly(true);generate.setTimeout(100);
     }
@@ -45,7 +45,7 @@ public class AiConversationService {
             var turns=previous!=null&&previous.helper().equals(helper)?new ArrayList<>(previous.turns()):new ArrayList<Turn>();
             JsonNode suggestion=previous!=null&&previous.helper().equals(helper)?previous.suggestion():json.createObjectNode();
             String prompt=instructions(locale)+"\nLOGIN_SCHEMA "+json.writeValueAsString(owner)+"\nRECENT_DIALOGUE "+json.writeValueAsString(turns)
-                    +"\nLAST_DRAFT_SUGGESTION "+json.writeValueAsString(suggestion)+"\nCURRENT_UI_CONTEXT "+json.writeValueAsString(input.context())+"\nUSER_MESSAGE "+json.writeValueAsString(input.question());
+                    +"\nLAST_DRAFT_SUGGESTION "+json.writeValueAsString(suggestion)+"\nSYNTHETIC_DATA_DRAFT "+json.writeValueAsString(synthetic.draft(s))+"\nCURRENT_UI_CONTEXT "+json.writeValueAsString(input.context())+"\nUSER_MESSAGE "+json.writeValueAsString(input.question());
             var preview=state.prepare(owner,helper,"conversation",prompt,false,locale.getLanguage(),Instant.now(),"conversation");
             var draft=state.consume(preview.token(),input.consent(),owner,Instant.now(),"conversation");
             try{
@@ -53,6 +53,24 @@ public class AiConversationService {
                 var outcome=AiConversationProtocol.run(draft.preview().source(),json,new HashSet<>(tools().stream().map(Tool::name).toList()),
                         text->bound(s,true,()->ai.generate(packages.packageOwner(owner),selected.name(),text,SelectAiTest.Action.CHAT)),
                         (name,args)->{
+                            if(DemoDataPromptTool.matches(name)){
+                                if(prepared.get()!=null)throw new IllegalArgumentException("CONVERSATION_ONE_WORKFLOW_PER_TURN");
+                                var result=DemoDataPromptTool.invoke(args);
+                                prepared.set(new AiConversationProtocol.Result(result.path("answer").asString(),"demo-prompt",result.path("arguments"),List.of(),0));return result;
+                            }
+                            if(SyntheticDataTools.matches(name)){
+                                if(prepared.get()!=null)throw new IllegalArgumentException("CONVERSATION_ONE_WORKFLOW_PER_TURN");
+                                if(!SyntheticDataService.allowed(s)){
+                                    String answer=com.dbcompanion.common.i18n.UiMessages.text("synthetic.accountRequired","현재 계정에서는 가상 데이터를 생성할 수 없습니다. DB 계정·권한에서 AI 작업 계정을 준비한 뒤 해당 계정으로 로그인하고 자신의 스키마를 선택하세요.");
+                                    var arguments=json.createObjectNode().put("path","/db/accounts");
+                                    prepared.set(new AiConversationProtocol.Result(answer,"navigate",arguments,List.of(),0));
+                                    return Map.of("prepared",true,"recipePrepared",false,"databaseChanged",false,"action","navigate","arguments",Map.of("path","/db/accounts"),"answer",answer);
+                                }
+                                final JsonNode result;
+                                try{result=SyntheticDataTools.invoke(args,value->synthetic.prepare(s,value));}
+                                catch(IllegalArgumentException|org.springframework.ai.tool.execution.ToolExecutionException invalid){var cause=invalid.getCause() instanceof IllegalArgumentException original?original:invalid;return Map.of("error","INVALID_TOOL_ARGUMENTS","reason",Objects.toString(cause.getMessage(),"Check recipe fields"),"executed",false,"inputSchema",SyntheticDataTools.contract().inputSchema());}
+                                prepared.set(new AiConversationProtocol.Result(result.path("answer").asString(),"demo-data",result.path("arguments"),List.of(),0));return result;
+                            }
                             var tool=tools().stream().filter(t->t.name().equals(name)).findFirst().orElseThrow();
                             final JsonNode validated;
                             if(AiConversationWorkflows.ACTIONS.containsKey(name)){
@@ -68,6 +86,7 @@ public class AiConversationService {
                                 var operation=Objects.requireNonNull(validated);String message=inputArgs.path("message").asString("");
                                 if(prepared.get()!=null)throw new IllegalArgumentException("CONVERSATION_ONE_WORKFLOW_PER_TURN");
                                 String action=AiConversationWorkflows.ACTIONS.get(registered);
+                                if(action.equals("cancel"))synthetic.cancel(s);
                                 if(Set.of("draft","suggest","tables","models","review","resume").contains(action)&&!input.context().path("creation").isObject())throw new IllegalArgumentException("CONVERSATION_DRAFT_REQUIRED");
                                 var plan=canonicalTables(owner,new AiConversationProtocol.Result("",action,operation,List.of(),0));validateReferences(s,owner,plan);prepared.set(plan);
                                 return Map.of("prepared",true,"databaseChanged",false,"action",action,"arguments",plan.arguments(),"answer",message.isBlank()?"요청한 작업을 작업 영역에 표시합니다.":message);
@@ -149,7 +168,7 @@ public class AiConversationService {
         Map.entry("/ontology-query","온톨로지 검색"),Map.entry("/semantic-versions","시멘틱 정보 변경 이력"),Map.entry("/vector-search","벡터 의미 검색"),
         Map.entry("/db/accounts","계정·권한·AI 네트워크 ACL"),Map.entry("/db/security","DDS 정책·IAM 사용자·접근 제어"),Map.entry("/db/vpd","행 접근 VPD 정책"),
         Map.entry("/db/credentials","Credential 참조 관리"),Map.entry("/db/external-sources","외부 데이터 소스"),Map.entry("/db/ords","ORDS API 관리"),
-        Map.entry("/db/scheduler","스케줄 작업"),Map.entry("/db/functions","함수·프로시저·AI 설명"),Map.entry("/db/demo-data","가상 데이터용 프롬프트·SQL 안내"),
+        Map.entry("/db/scheduler","스케줄 작업"),Map.entry("/db/functions","함수·프로시저·AI 설명"),Map.entry("/db/demo-data","가상 데이터 프롬프트 준비: 조건 입력·프롬프트 확인·복사·Codex 사용 안내. 앱 내부 생성은 선택 기능"),
         Map.entry("/db/scott-demo","EMP·DEPT 예제 설치"),Map.entry("/db/admin-help","ADMIN 권한 조치 SQL·검증 SQL"),Map.entry("/db/audit","감사 이력"),Map.entry("/ai-test/problems","질문 평가·문제 분석"));}
     public static Set<String> menuPaths(){return menus().keySet();}
     public record Tool(String name,String description,Map<String,Object> inputSchema,String output) {}
@@ -162,7 +181,7 @@ public class AiConversationService {
         new Tool("semantic.sources","Read actual semantic source readiness, names and status.",schema(Map.of(),List.of()),"{supported,editable,sources:[{name,status,...}],...}"),
         new Tool("glossary.status","Read glossary and history storage readiness, not business row data.",schema(Map.of(),List.of()),"{storage,history}"),
         new Tool("admin.advice","Read actual existing ADMIN instruction SQL and verification SQL. MUST call for privilege/setup questions instead of guessing. Use vector topic for DBMS_VECTOR credential creation, credential topic for DBMS_CLOUD. Ordinary login target fixed to self; ADMIN can specify an account. Never grants or checks actual privileges.",schema(Map.of("topic",Map.of("type","string","enum",List.of("profile","credential","vector","text","semantic","metadata-history","profile-history","network","dds","agent","table")),"target",Map.of("type","string","description","Optional target account. Ordinary login may use self only.")),List.of("topic")),"{target,actor,privilegeStatus:NOT_CHECKED,purpose,steps,instructions:[{key,sql}],verification:[sql],link}")));
-        result.addAll(AiConversationWorkflows.tools());return List.copyOf(result);}
+        result.addAll(AiConversationWorkflows.tools());result.add(DemoDataPromptTool.contract());result.add(SyntheticDataTools.contract());return List.copyOf(result);}
     private static Map<String,Object> schema(Map<String,Object> properties,List<String> required){return Map.of("type","object","properties",properties,"required",required,"additionalProperties",false);}
     private String instructions(Locale locale){return """
         You are DB Companion's conversational operator. EVERY free-text message is yours to understand; do not demand fixed commands.
@@ -196,6 +215,7 @@ public class AiConversationService {
         Business definitions can mean glossary terms/aggregation rules, ontology concepts/relations, or a profile's semantic-source connection. If the intended kind/target is unclear, ask one brief clarification. A request to CHANGE an existing business definition should open/search existing definitions with workspace.glossaryList, not start NEW registration with workspace.glossary. Use new registration only for an explicit add/register request. A tentative question ('업무정의를 좀 바꿀까 하는데?') never authorizes a save.
         For a tentative/ambiguous definition-change request, ask WHICH kind or existing definition needs changing. Do not merely say you can help or offer to open a workspace at a future time; ask the missing question or open the appropriate existing-definition selection.
         Profile creation procedure: creation.start OR creation.clone -> name -> tables -> model/auth -> creation.preview -> separate user Apply -> actual DB readback/history.
+        For a general request to create practice/sample/fake data, FIRST call demo_data_prompt (Spring AI @Tool). It opens /db/demo-data and explains scenario inputs -> build/review/copy the prompt -> use that prompt in Codex. This is a prompt preparation workflow, not table execution, and does NOT require leaving ADMIN first. Do not divert this default request to account setup or the in-app generator. Use demo_data_prepare ONLY when the user explicitly chooses the optional bounded in-app generator or is continuing its existing recipe. For that optional flow preserve SYNTHETIC_DATA_DRAFT and ask missing conditions. Never claim data creation or verification from merely preparing a prompt or recipe. Never execute SQLcl as a substitute for the user's workflow.
         For ANY menu-location question ('실행 내역은 어디서 봐?' etc.) you MUST call workspace.navigate with the exact registered path, so the user gets a clickable menu link. Do NOT answer a menu-location question with plain text alone. Menu reference knowledge does NOT mean every menu has an autonomous executor.
         DDS verification checks policies via user-specific MCP/APEX queries; describe prerequisites and use admin.advice, not an invented grant Tool.
         Ask one brief clarification when a reference is ambiguous. Preserve unrelated draft fields. Never ask permission to perform a read the user already requested.

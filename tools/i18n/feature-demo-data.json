@@ -1,4 +1,34 @@
 {
+  "demoData.promptRoute": [
+    "프롬프트로 가상 데이터 준비",
+    "Prepare synthetic data using a prompt",
+    "使用提示词准备模拟数据",
+    "プロンプトで仮想データを準備"
+  ],
+  "demoData.localOptional": [
+    "앱 내부에서 생성·검증 (선택)",
+    "Generate and verify within the app (optional)",
+    "在应用中生成并验证（可选）",
+    "アプリ内で生成・検証（任意）"
+  ],
+  "demoData.promptHandoff": [
+    "실습 데이터 준비 메뉴에서 업무 조건을 입력하고 ‘프롬프트 만들기’를 선택하세요. 프롬프트를 검토·복사해 Codex에 전달하면 별도 사용자·스키마 준비, 최소 권한·용량 설정, 테이블·가상 데이터 생성과 검증을 순서대로 진행하도록 안내합니다.",
+    "In Prepare practice data, enter the criteria and select Create prompt. Review and copy it into Codex for dedicated user/schema setup, minimal privileges and quota, tables, synthetic data and verification in order.",
+    "在准备练习数据页面输入条件并生成提示词，审阅后复制到Codex，依次准备专用用户和模式、最小权限和配额、表、模拟数据及验证。",
+    "実習データの準備で条件を入力し、プロンプトを作成・確認してCodexに渡します。専用ユーザー・スキーマ、最小権限・容量、表・仮想データ、検証の順に進めます。"
+  ],
+  "demoData.export.targetOwner": [
+    "데이터 생성 대상 계정 (전용 실습 계정)",
+    "Target account for data generation (dedicated practice account)",
+    "数据生成目标账户（专用练习账户）",
+    "データ生成先アカウント（実習専用）"
+  ],
+  "demoData.export.preparationHelp": [
+    "ADMIN에서도 새 실습 계정명을 지정해 프롬프트 준비 가능. 계정 준비는 ADMIN, 테이블·데이터 생성은 별도 스키마에서 진행. DDS 접근 제한은 최종 사용자 계정으로 확인.",
+    "ADMIN may prepare a prompt naming a new practice account. Use ADMIN for account setup and a dedicated schema for tables/data. Verify DDS access restrictions as end users.",
+    "ADMIN可为新的练习账户准备提示词。ADMIN用于账户设置，专用模式用于表和数据，最终用户账户用于验证DDS访问限制。",
+    "ADMINでも新しい実習アカウント名で準備できます。アカウント設定はADMIN、表・データは専用スキーマ、DDSのアクセス制限確認はエンドユーザーで実施します。"
+  ],
   "demoData.title": [
     "실습 데이터 준비",
     "Prepare practice data",
@@ -6,10 +36,10 @@
     "実習データの準備"
   ],
   "demoData.help": [
-    "업무 상황을 입력해 프롬프트를 받고 Codex·SQLcl로 테이블과 합성 데이터를 준비합니다. 이 화면은 DB 변경이나 AI 호출을 하지 않습니다.",
-    "Describe the scenario, copy the prompt, then use Codex and SQLcl to prepare tables and synthetic data. This page makes no database changes or AI calls.",
-    "输入业务场景并复制提示词，再用 Codex 和 SQLcl 准备表和合成数据。本页不会修改数据库或调用 AI。",
-    "業務状況からプロンプトを作り、Codex と SQLcl でテーブルと合成データを準備します。この画面は DB 変更や AI 呼出しを行いません。"
+    "업무 조건으로 프롬프트를 만들어 Codex에 전달합니다. 사용자·스키마 준비부터 테이블·가상 데이터 생성·검증까지 안내하며, 프롬프트 만들기 자체는 DB 변경이나 AI 호출 없이 진행됩니다.",
+    "Create a prompt from business criteria and pass it to Codex for user/schema setup, tables, synthetic data and verification. Creating the prompt itself makes no database changes or AI calls.",
+    "根据业务条件生成提示词并交给Codex，完成用户和模式准备、表和模拟数据生成及验证。生成提示词本身不修改数据库或调用AI。",
+    "業務条件からプロンプトを作り、Codexでユーザー・スキーマの準備、表・仮想データの生成と検証を進めます。プロンプト作成自体はDB変更やAI呼出しを行いません。"
   ],
   "demoData.ownerRequired": [
     "전용 실습 계정으로 로그인하고 같은 스키마를 선택하세요.",
@@ -204,10 +234,10 @@
     "英字で始まり下線で終わる2～16文字の英数字・下線。大文字に変換します。"
   ],
   "demoData.export.run": [
-    "두 파일을 DB Companion 저장소 루트에 저장하고 Claude Code 또는 Codex에 읽고 실행하도록 요청하세요. 전용 로그인 계정과 비밀 파일을 먼저 준비하세요. 기존 객체가 있으면 수정·삭제하지 않고 중단합니다. 상세: docs/scenario-data.md",
-    "Save both files in the DB Companion checkout root and ask Claude Code or Codex to read and execute them. Prepare the dedicated login account and private file first. Stop on existing objects; never alter or delete them. Details: docs/scenario-data.en.md",
-    "将两个文件保存到 DB Companion 仓库根目录，请 Claude Code 或 Codex 读取执行。先准备专用登录账户和私密文件。遇到已有对象即停止，不得修改或删除。详情：docs/scenario-data.en.md",
-    "両ファイルを DB Companion のルートに保存し、Claude Code または Codex に実行を依頼します。専用ログインアカウントと秘密ファイルを先に準備します。既存オブジェクトは変更・削除せず停止します。詳細：docs/scenario-data.en.md"
+    "두 파일을 저장소 루트에 저장하고 Codex에 전달하세요. 새 계정이 필요하면 ADMIN용 준비 절차를 먼저 검토·승인하고, 이후 테이블·데이터는 대상 계정으로 생성합니다. 비밀번호는 로컬 비밀 파일에만 입력합니다. 상세: docs/scenario-data.md",
+    "Save both files in the checkout root and pass them to Codex. If a new account is needed, review and authorize the ADMIN bootstrap first; create tables/data as the target account. Enter passwords only in local private files. Details: docs/scenario-data.en.md",
+    "将两个文件保存到仓库根目录并交给Codex。需要新账户时，先审阅并批准ADMIN准备步骤，再以目标账户创建表和数据。密码仅写入本地私密文件。详情：docs/scenario-data.en.md",
+    "両ファイルをルートに保存してCodexに渡します。新規アカウントが必要ならADMINの準備手順を確認・承認し、その後は対象アカウントで表・データを作成します。パスワードはローカル秘密ファイルのみ。詳細：docs/scenario-data.en.md"
   ],
   "demoData.export.copy": [
     "복사",
@@ -228,16 +258,16 @@
     "管理者向けアカウント準備"
   ],
   "demoData.export.adminHelp": [
-    "기존 전용 계정에 관리자가 검토 후 적용할 예시입니다. 이 화면은 실행하지 않습니다. DBA·ANY 권한과 PUBLIC 부여는 금지합니다.",
-    "An administrator must review this example for an existing dedicated account. This screen never executes it. Do not grant DBA, ANY privileges or privileges to PUBLIC.",
-    "管理员须审核此现有专用账户示例。本页面不会执行。禁止授予 DBA、ANY 权限或向 PUBLIC 授权。",
-    "既存の専用アカウント向けに管理者が確認する例です。この画面では実行しません。DBA・ANY 権限や PUBLIC への付与は禁止です。"
+    "프롬프트에 새 사용자·스키마 준비 절차 포함. bootstrap.py로 변경안을 확인하고 승인 후 적용합니다. 기존 사용자는 변경하지 않고 중단합니다. 아래 SQL은 기존 계정의 권한 검토용 예시입니다.",
+    "The prompt includes new user/schema setup. Preview bootstrap.py and apply only after authorization; existing users stop execution unchanged. The SQL below is an example for reviewing an existing account's privileges.",
+    "提示词包含新用户和模式准备步骤。先预览bootstrap.py，批准后应用；遇到已有用户即停止。下方SQL用于审阅已有账户权限。",
+    "プロンプトに新規ユーザー・スキーマ準備を含みます。bootstrap.pyを確認し承認後に適用します。既存ユーザーは変更せず停止します。下のSQLは既存アカウントの権限確認例です。"
   ],
   "demoData.export.adminReason": [
-    "CREATE SESSION은 접속, CREATE TABLE은 자기 테이블, CREATE VIEW·CREATE SEQUENCE는 필요 시 자기 뷰·시퀀스용입니다. quota는 자기 스키마의 저장 공간을 제한합니다. 이번 프롬프트는 테이블만 생성합니다.",
-    "CREATE SESSION permits login; CREATE TABLE permits own tables. CREATE VIEW and CREATE SEQUENCE permit own views/sequences when needed. Quota limits schema storage. This prompt creates tables only.",
-    "CREATE SESSION 用于连接，CREATE TABLE 用于本账户的表，CREATE VIEW 和 CREATE SEQUENCE 按需用于本账户的视图和序列。quota 限制存储。本提示仅创建表。",
-    "CREATE SESSION は接続、CREATE TABLE は自分の表、CREATE VIEW・CREATE SEQUENCE は必要時の自分のビュー・シーケンス用です。quota は保存容量を制限します。このプロンプトは表のみを作成します。"
+    "계정 준비 도구는 CREATE SESSION(접속), CREATE TABLE(자기 테이블), CREATE SEQUENCE(앱 이력·결과 보관 표의 자동 번호), DATA 100MB quota만 설정합니다. CREATE VIEW는 추가 실습에 필요한 경우 별도 검토합니다. DBA·ANY·PUBLIC 권한은 부여하지 않습니다.",
+    "Bootstrap grants only CREATE SESSION, CREATE TABLE, CREATE SEQUENCE (identity numbering of app history/result tables) and a 100 MB DATA quota. Review CREATE VIEW separately if later needed. It grants no DBA, ANY or PUBLIC privileges.",
+    "准备工具仅授予CREATE SESSION、CREATE TABLE、CREATE SEQUENCE（应用历史/结果表编号）及DATA上100MB配额。后续需要视图时另行审核。不授予DBA、ANY或PUBLIC权限。",
+    "準備ツールはCREATE SESSION、CREATE TABLE、CREATE SEQUENCE(アプリ履歴・結果表の採番)、DATAの100MB quotaのみ設定します。ビューは必要時に別途確認します。DBA・ANY・PUBLICへの権限付与は行いません。"
   ],
   "demoData.export.invalid": [
     "입력값과 접두어 형식을 확인해 주세요.",
