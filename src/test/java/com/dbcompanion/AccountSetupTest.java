@@ -49,8 +49,8 @@ class AccountSetupTest {
             var context=new org.thymeleaf.context.Context(locale);context.setVariable("info",new DatabaseInfo("ADMIN","ADMIN","LOW","DB<script>"));context.setVariable("accountAdmin",true);context.setVariable("activePage","accounts");context.setVariable("_csrf",new org.springframework.security.web.csrf.DefaultCsrfToken("X-CSRF-TOKEN","_csrf","synthetic"));
             context.setVariable("instructions",com.dbcompanion.controller.AdminHelpController.instructions("APP_TEST"));
             for(var page:List.of("account-setup","scott-demo","admin-help","function-repair","demo-data"))assertThat(engine.process(page,context)).contains("DB&lt;script&gt;").doesNotContain("??","th:","DB<script>");
-            assertThat(engine.process("account-setup",context)).contains("companion-grants","COMPANION_BASIC","data-ag-refresh");
-            context.setVariable("accountAdmin",false);assertThat(engine.process("account-setup",context)).doesNotContain("data-as-password","data-as-create","data-privilege-setup");
+            assertThat(engine.process("account-setup",context)).contains("data-resource-principal","data-rp-operation","data-rp-name");
+            context.setVariable("accountAdmin",false);assertThat(engine.process("account-setup",context)).doesNotContain("data-as-password","data-as-create","data-resource-principal");
         }
     }
     PoolSession session(String user){var s=new PoolSession(new HikariDataSource(),"LOW",()->{});s.initialize(new DatabaseSession(new DatabaseInfo(user,user,"LOW","DB"),List.of(user)));return s;}
@@ -122,7 +122,7 @@ class AccountSetupTest {
         assertThat(ScottDemoService.adminSql("APP_TEST",List.of("DATA quota"),500L*1048576)).containsExactly("ALTER USER \"APP_TEST\" QUOTA 601M ON DATA;");
         assertThat(ScottDemoService.adminSql("A\"B",List.of("CREATE TABLE"),0)).containsExactly("GRANT CREATE TABLE TO \"A\"\"B\";");
         var guide=com.dbcompanion.controller.AdminHelpController.instructions("APP_TEST");
-        assertThat(guide).hasSize(9);
+        assertThat(guide).hasSize(10);
         assertThat(guide.stream().map(com.dbcompanion.service.AdminHelpService.Instruction::sql)).allSatisfy(sql->assertThat(sql).endsWith("TO \"APP_TEST\";").doesNotContain(" ANY ","DBA","UNLIMITED","WITH GRANT"));
     }
     @Test void controllerConsumesCreationAndOnlyRecoversItsCreatedIdentity(){

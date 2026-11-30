@@ -12,6 +12,9 @@ class SelectAiSetupTemplateTest {
         var resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("templates/"); resolver.setSuffix(".html"); resolver.setCharacterEncoding("UTF-8");
         var engine = new SpringTemplateEngine(); engine.setTemplateEngineMessageSource(com.dbcompanion.common.i18n.UiMessages.source()); engine.setTemplateResolver(resolver);
+        engine.setLinkBuilder(new org.thymeleaf.linkbuilder.StandardLinkBuilder(){
+            @Override protected String computeContextPath(org.thymeleaf.context.IExpressionContext context,String base,java.util.Map<String,Object> parameters){return "";}
+        });
         for (var locale : java.util.List.of(Locale.KOREAN, Locale.ENGLISH, Locale.SIMPLIFIED_CHINESE, Locale.JAPANESE)) {
             String html = engine.process("fragments/select-ai-setup", new Context(locale));
             assertThat(html).contains("OCI$RESOURCE_PRINCIPAL", "ENABLE_RESOURCE_PRINCIPAL", "&lt;PRIVATE_KEY_PEM&gt;",

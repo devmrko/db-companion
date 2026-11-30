@@ -30,6 +30,26 @@ public final class OciEmbeddingModels {
         public Page {items=List.copyOf(items);nextPage=Objects.toString(nextPage,"");}
     }
     public record Result(Page page,boolean cached) {}
+    public static String uri(Request request){
+        var query=request.query();
+        String uri="https://generativeai."+query.region()+".oci.oraclecloud.com/20231130/models?compartmentId="
+            +java.net.URLEncoder.encode(query.compartment(),java.nio.charset.StandardCharsets.UTF_8)
+            +"&capability=TEXT_EMBEDDINGS&lifecycleState=ACTIVE&limit=100&sortBy=displayName&sortOrder=ASC";
+        if(!request.page().isEmpty())uri+="&page="+java.net.URLEncoder.encode(request.page(),java.nio.charset.StandardCharsets.UTF_8);
+        return uri;
+    }
+    public static Page parseRest(String body,String next,JsonMapper mapper){
+        var root=mapper.readTree(body);
+        if(!root.path("items").isArray()||root.path("items").size()>2000)
+            throw new Failure(502,UiMessages.text("vector.oci.responseInvalid","OCI 모델 목록 응답 형식을 확인할 수 없습니다."));
+        var normalized=mapper.createObjectNode();var items=normalized.putArray("items");
+        for(var row:root.path("items")){
+            var item=items.addObject();
+            for(var name:List.of("id","vendor","version","type","capabilities"))if(row.has(name))item.set(name,row.get(name));
+            item.set("name",row.path("displayName"));item.set("state",row.path("lifecycleState"));item.set("deprecatedAt",row.path("timeDeprecated"));
+        }
+        normalized.put("nextPage",next);return parse(mapper.writeValueAsString(normalized),mapper);
+    }
     public static Page parse(String json,JsonMapper mapper) {
         var root=mapper.readTree(json);
         // Some SDK deployments return the complete catalogue despite limit=100.

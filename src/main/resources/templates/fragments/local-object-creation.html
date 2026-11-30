@@ -1,16 +1,34 @@
 <!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body><th:block th:fragment="editor(kind)">
-<section th:if="${info.username == selectedSchema}" class="app-card" data-local-create th:attr="data-kind=${kind},data-schema=${selectedSchema},data-base=@{/db/objects/create}">
-  <details class="app-disclosure" data-lc-panel><summary th:text="${kind == 'CREDENTIAL'} ? #{localCreate.credential} : #{localCreate.function}">신규 생성</summary>
+<section th:if="${info.username == selectedSchema}" class="app-card" data-local-create th:attr="data-kind=${kind},data-schema=${selectedSchema},data-admin=${info.username == 'ADMIN'},data-base=@{/db/objects/create}">
+  <details class="app-disclosure" data-lc-panel th:id="${kind == 'CREDENTIAL' ? 'credential-create' : null}"><summary th:text="${kind == 'CREDENTIAL'} ? #{authSetup.title} : #{localCreate.function}">신규 생성</summary>
     <div class="app-disclosure-body">
-      <p class="app-muted" th:text="#{localCreate.help}"></p>
+      <p class="app-muted" th:text="${kind == 'CREDENTIAL'} ? #{authSetup.overview} : #{localCreate.help}"></p>
       <input type="hidden" data-lc-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
       <form data-lc-form class="app-editor-form">
         <fieldset data-lc-fields>
           <div class="app-creation-grid">
             <label><span th:text="#{localCreate.name}"></span><input class="form-control" data-lc-name required maxlength="125" pattern="[A-Z][A-Z0-9_$#]{0,124}" autocomplete="off"></label>
-            <label><span th:text="#{localCreate.template}"></span><select class="form-select" data-lc-template><option th:if="${kind == 'CREDENTIAL'}" value="BASIC" th:text="#{localCreate.basic}"></option><th:block th:if="${kind == 'FUNCTION'}"><option value="ECHO" th:text="#{localCreate.echo}"></option><option value="GLOSSARY" th:text="#{localCreate.glossary}"></option></th:block></select></label>
+            <label><span th:text="${kind == 'CREDENTIAL'} ? #{authSetup.method} : #{localCreate.template}"></span><select class="form-select" data-lc-template required><th:block th:if="${kind == 'CREDENTIAL'}"><option value="" th:text="#{authSetup.choose}"></option><optgroup th:label="#{authSetup.selectAiGroup}"><option value="BASIC" th:text="#{authSetup.basic}"></option><option value="OCI_CREDENTIAL" th:text="#{authSetup.signing}"></option><option value="RP_DATABASE" th:text="#{authSetup.database}"></option><option value="RP_USER" th:text="#{authSetup.user}"></option></optgroup><optgroup th:label="#{authSetup.vectorGroup}"><option value="VECTOR_OCI" th:text="#{authSetup.vectorOci}"></option><option value="VECTOR_TOKEN" th:text="#{authSetup.vectorToken}"></option></optgroup></th:block><th:block th:if="${kind == 'FUNCTION'}"><option value="ECHO" th:text="#{localCreate.echo}"></option><option value="GLOSSARY" th:text="#{localCreate.glossary}"></option></th:block></select></label>
           </div>
-          <label th:if="${kind == 'CREDENTIAL'}"><span th:text="#{localCreate.username}"></span><input class="form-control" data-lc-username required maxlength="256" autocomplete="off"></label>
+          <th:block th:if="${kind == 'CREDENTIAL'}">
+            <div class="app-field" data-lc-auth-guide><p class="app-muted" data-lc-auth-help></p><p class="app-alert" data-lc-admin-help hidden th:text="#{authSetup.admin}"></p></div>
+            <p class="app-muted" data-lc-vector-guide hidden><span th:text="#{authSetup.vectorPrivilege}"></span> <a class="app-inline-link" th:href="@{/db/accounts#companion-grants}" target="_blank" rel="noopener" th:text="#{adminHelp.vector}"></a></p>
+            <details class="app-disclosure" data-lc-iam hidden><summary th:text="#{authSetup.iam}"></summary><div class="app-disclosure-body">
+              <div data-lc-user-iam><ol><li th:text="#{authSetup.iam1}"></li><li th:text="#{authSetup.iam2}"></li><li th:text="#{authSetup.iam3}"></li></ol>
+              <pre class="app-preview-source" tabindex="0" data-lc-iam-code></pre>
+              <p th:text="#{authSetup.iamCheck}"></p>
+              <p><a href="https://cloud.oracle.com/identity/domains" target="_blank" rel="noopener noreferrer" th:text="#{authSetup.console}"></a> · <a data-lc-auth-doc target="_blank" rel="noopener noreferrer" th:text="#{authSetup.doc}"></a></p>
+              </div><div data-lc-principal-iam><th:block th:replace="~{fragments/oci-iam :: guide}"></th:block></div>
+            </div></details>
+            <label data-lc-username-field><span data-lc-username-label th:text="#{localCreate.username}"></span><input class="form-control" data-lc-username required maxlength="256" autocomplete="off"></label>
+            <div class="app-creation-grid" data-lc-signing hidden>
+              <label class="app-field"><span>User OCID</span><input class="form-control" data-lc-user-ocid autocomplete="off" maxlength="256" placeholder="ocid1.user.…"></label>
+              <label class="app-field"><span>Tenancy OCID</span><input class="form-control" data-lc-tenancy-ocid autocomplete="off" maxlength="256" placeholder="ocid1.tenancy.…"></label>
+              <label class="app-field"><span>Fingerprint</span><input class="form-control" data-lc-fingerprint autocomplete="off" maxlength="47" placeholder="aa:bb:…"></label>
+              <label class="app-field" data-lc-compartment-field hidden><span>Compartment OCID</span><input class="form-control" data-lc-compartment autocomplete="off" maxlength="256" placeholder="ocid1.compartment.…"><span class="app-muted app-field-help" th:text="#{authSetup.vectorCompartment}"></span></label>
+            </div>
+            <section class="app-card app-module-card" data-lc-oci-catalog hidden></section>
+          </th:block>
           <th:block th:if="${kind == 'FUNCTION'}"><p th:text="#{localCreate.signature}"></p><button type="button" class="btn app-btn app-btn-secondary" data-lc-template-apply th:text="#{localCreate.loadTemplate}"></button><label><span th:text="#{localCreate.body}"></span><textarea class="form-control app-editor-value" data-lc-body rows="10" required spellcheck="false" maxlength="60000"></textarea></label></th:block>
           <button type="submit" class="btn app-btn app-btn-secondary" data-lc-preview th:text="#{localCreate.preview}"></button>
         </fieldset>
@@ -18,8 +36,7 @@
       <p data-lc-message role="status" aria-live="polite"></p>
       <section data-lc-review hidden>
         <pre class="app-preview-source" data-code-language="sql" data-lc-sql></pre>
-        <p th:if="${kind == 'CREDENTIAL'}" th:text="#{localCreate.secretHelp}"></p>
-        <label th:if="${kind == 'CREDENTIAL'}"><span th:text="#{localCreate.secret}"></span><input class="form-control" type="password" data-lc-secret autocomplete="new-password" maxlength="4000"></label>
+        <div th:if="${kind == 'CREDENTIAL'}" data-lc-secret-fields><p data-lc-secret-help th:text="#{localCreate.secretHelp}"></p><label class="app-field"><span data-lc-secret-label th:text="#{localCreate.secret}"></span><input class="form-control" type="password" data-lc-secret autocomplete="new-password" maxlength="4000"></label></div>
         <label class="app-glossary-pick"><input type="checkbox" data-lc-consent><span th:text="#{localCreate.consent}"></span></label>
         <button type="button" class="btn app-btn app-btn-primary" data-lc-create disabled th:text="#{localCreate.create}"></button>
       </section>

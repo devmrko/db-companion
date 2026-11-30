@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {defaults,parseAttributes,creationAttributes,fieldValue,canCreate,copySequence,resultUrl} from '../../main/resources/static/js/ai-creation.mjs';
+import {defaults,defaultCreationStatus,parseAttributes,creationAttributes,fieldValue,canCreate,copySequence,resultUrl} from '../../main/resources/static/js/ai-creation.mjs';
+test('new profiles are enabled without enabling agent objects implicitly',()=>{assert.equal(defaultCreationStatus('PROFILE'),'ENABLED');for(const kind of ['TEAM','AGENT','TASK','TOOL'])assert.equal(defaultCreationStatus(kind),'DISABLED');});
 import {teamChanges} from '../../main/resources/static/js/team-history.mjs';
 test('creation history is compatible with existing Team comparison',()=>{const changes=teamChanges({exists:false,request:{}},{exists:true,object:{NAME:'T',STATUS:'DISABLED'},attributes:{agents:'[{"name":"A","task":"T"}]'}});assert.ok(changes.some(c=>c.name==='agents'));assert.ok(changes.some(c=>c.after==='true'));});
 test('profile creation requires cost consent even with no feedback',()=>{assert.equal(canCreate({input:{kind:'PROFILE'},feedback:[]},true,false,false,false),false);assert.equal(canCreate({input:{kind:'PROFILE'},feedback:[]},true,true,false,false),true);});

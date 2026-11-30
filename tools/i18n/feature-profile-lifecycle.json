@@ -1,0 +1,13 @@
+{
+ "profileObjects.schemaScope":["스키마 전체는 현재 목록에 보이지 않는 관리 객체와 나중에 추가하는 객체도 포함할 수 있습니다. 업무 테이블만 사용하려면 개별 객체를 선택하세요.","Whole schema may include management objects hidden from this list and objects added later. Select individual objects to use only business tables.","整个方案可能包括当前列表隐藏的管理对象和以后新增的对象。仅使用业务表时请选择单个对象。","スキーマ全体には一覧にない管理用オブジェクトや今後追加するオブジェクトも含まれる場合があります。業務表だけを使うには個別に選択してください。"],
+  "aiLifecycle.missing":["AI 객체 상태를 확인하지 못했습니다. 새로고침하세요.","AI object status is unavailable. Refresh the page.","无法确认AI对象状态。请刷新。","AIオブジェクトの状態を確認できません。再読み込みしてください。"],
+  "aiLifecycle.help":["ENABLED는 실행에 사용할 수 있는 상태, DISABLED는 비활성 상태입니다. 상태 변경은 전·후 이력으로 저장합니다. 실제 실행 성공 여부는 별도로 확인하세요.","ENABLED makes the object available for execution; DISABLED makes it inactive. Before/after history is retained. Verify actual execution separately.","ENABLED表示可执行，DISABLED表示停用。保存变更前后历史。实际执行结果需另行验证。","ENABLEDは実行に使用できる状態、DISABLEDは無効状態です。変更前後の履歴を保存します。実際の実行結果は別途確認してください。"],
+  "profileObjects.addSchema":["선택 스키마 전체 추가","Add entire selected schema","添加所选整个模式","選択スキーマ全体を追加"],
+  "profileLifecycle.change":["상태 변경","Change status","更改状态","状態変更"],
+  "profileLifecycle.invalidStatus":["ENABLED 또는 DISABLED를 선택하세요.","Choose ENABLED or DISABLED.","请选择 ENABLED 或 DISABLED。","ENABLED または DISABLED を選択してください。"],
+  "profileLifecycle.statusMissing":["프로필 상태를 확인하지 못했습니다. 새로고침하세요.","Profile status is unavailable. Refresh the page.","无法确认配置状态。请刷新。","プロファイル状態を確認できません。再読み込みしてください。"],
+  "profileLifecycle.statusHelp":["대화 모델 목록에는 ENABLED 프로필만 표시합니다. 상태 변경도 변경 전·후 이력으로 저장합니다.","Only ENABLED profiles appear in the conversation model list. Status changes retain before/after history.","对话模型列表仅显示 ENABLED 配置。状态变更会保存前后历史。","会話モデル一覧には ENABLED のみ表示します。状態変更も変更前後の履歴を保存します。"],
+  "profileLifecycle.enabledHelp":["ENABLED: 생성 후 대화 모델로 선택할 수 있습니다. 인증·모델 설정과 실제 호출 성공은 별도로 확인하세요.","ENABLED: available for conversation selection after creation. Verify authentication, model settings and an actual call separately.","ENABLED：创建后可选为对话模型。请另行验证认证、模型设置及实际调用。","ENABLED: 作成後に会話モデルとして選択できます。認証・モデル設定・実際の呼び出しは別途確認してください。"],
+  "profileLifecycle.disabledHelp":["DISABLED: 대화 모델 목록에 표시하지 않습니다. 대화에 사용하려면 상태를 ENABLED로 변경하세요.","DISABLED: hidden from the conversation model list. Change status to ENABLED to use it.","DISABLED：不显示在对话模型列表中。使用前请改为 ENABLED。","DISABLED: 会話モデル一覧に表示しません。使用するには ENABLED に変更してください。"],
+  "dialogue.selectModel":["대화용 프로필 선택","Select conversation profile","选择对话配置","会話プロファイルを選択"]
+}

@@ -1,57 +1,99 @@
 {
-  "accountGrant.title": [
-    "기존 계정의 기능별 권한 설정",
-    "Feature grants for existing accounts",
-    "现有账户功能权限设置",
-    "既存アカウントの機能別権限設定"
+  "rpSetup.definition": [
+    "DB가 별도 API Key를 저장하지 않고 자신의 OCI 신원으로 Generative AI·Object Storage 같은 OCI 서비스를 호출하는 인증 방식입니다.",
+    "An authentication method that lets the database call OCI services, such as Generative AI and Object Storage, using its OCI resource identity instead of storing a separate API key.",
+    "数据库无需保存单独的API密钥，即可使用自身的OCI资源身份调用Generative AI、Object Storage等OCI服务的认证方式。",
+    "DBが別途APIキーを保存せず、自身のOCIリソースIDを使ってGenerative AI・Object StorageなどのOCIサービスを呼び出す認証方式です。"
   ],
-  "accountGrant.help": [
-    "ADMIN이 기존 일반 계정에 선택한 기능의 고정 권한만 추가합니다. 대상 USER_ID를 다시 확인하며 계정·암호·역할·ACL·할당량은 변경하지 않습니다. 필요한 기능만 선택하고 SQL을 검토하세요. 적용 후 대상 계정은 다시 로그인해야 합니다.",
-    "ADMIN adds only the fixed grants for the selected feature to an existing ordinary account. The USER_ID is rechecked. Accounts, passwords, roles, ACLs and quotas are unchanged. Review the SQL for the needed feature only. Re-login after applying.",
-    "ADMIN仅向现有普通账户添加所选功能的固定权限，并重新核对USER_ID。不修改账户、密码、角色、ACL或配额。请仅选择必要功能并审核SQL，应用后重新登录。",
-    "ADMINが既存の一般アカウントに選択機能の固定権限だけ追加します。USER_IDを再確認し、アカウント・パスワード・ロール・ACL・割当量は変更しません。必要な機能のみ選びSQLを確認し、適用後は再ログインしてください。"
+  "rpSetup.generate": [
+    "실행 코드 생성",
+    "Generate execution code",
+    "生成执行代码",
+    "実行コードを生成"
   ],
-  "accountGrant.name": [
-    "권한을 추가할 기존 계정",
-    "Existing account receiving grants",
-    "授予权限的现有账户",
-    "権限を付与する既存アカウント"
+  "rpSetup.apply": [
+    "생성된 DB 설정 적용",
+    "Apply generated DB setup",
+    "应用生成的数据库设置",
+    "生成したDB設定を適用"
   ],
-  "accountGrant.operation": [
-    "필요한 기능",
-    "Required feature",
-    "所需功能",
-    "必要な機能"
+  "rpSetup.title": [
+    "OCI Resource Principal 사용 설정",
+    "OCI Resource Principal setup",
+    "OCI资源主体设置",
+    "OCI Resource Principal設定"
   ],
-  "accountGrant.preview": [
-    "권한 추가 SQL 미리보기",
-    "Preview grant SQL",
-    "预览授权SQL",
-    "権限付与SQLを確認"
+  "rpSetup.help": [
+    "ADMIN이 DB 활성화 또는 일반 계정의 사용 허용을 별도로 실행합니다. Full set·Subset의 패키지 실행 권한과 다른 설정이며 API Key·비밀번호는 입력하지 않습니다. OCI IAM 정책은 별도 준비가 필요합니다.",
+    "ADMIN enables Resource Principal for the DB or allows an ordinary user to use it. This is separate from Full set/subset package grants. No API key or password is entered. OCI IAM policies are prepared separately.",
+    "ADMIN可启用数据库资源主体或允许普通账户使用。此操作独立于完整集/子集的包执行权限，无需API密钥或密码。OCI IAM策略需单独准备。",
+    "ADMINでDBの有効化または一般ユーザーの利用許可を実行します。Full set/Subsetの実行権限とは別設定です。APIキー・パスワードは不要です。OCI IAMポリシーは別途準備します。"
   ],
-  "accountGrant.consent": [
-    "대상 계정과 추가되는 권한을 확인했으며 이 권한 부여에 동의합니다.",
-    "I reviewed the target account and additional privileges and approve these grants.",
-    "已确认目标账户和新增权限，并同意授权。",
-    "対象アカウントと追加権限を確認し、この付与に同意します。"
+  "rpSetup.operation": [
+    "설정 작업",
+    "Setup operation",
+    "设置操作",
+    "設定操作"
   ],
-  "accountGrant.apply": [
-    "선택 권한 추가",
-    "Apply selected grants",
-    "添加所选权限",
-    "選択した権限を付与"
+  "rpSetup.databaseHelp": [
+    "DB에서 처음 사용할 때 ADMIN의 Resource Principal을 활성화합니다. 다음 단계에서 사용할 일반 계정의 사용을 허용합니다.",
+    "Enable the DB's ADMIN Resource Principal first, then allow each ordinary user that needs it.",
+    "先启用数据库ADMIN资源主体，再允许需要使用的普通账户。",
+    "最初にDBのADMIN Resource Principalを有効化し、次に必要な一般ユーザーを許可します。"
   ],
-  "accountGrant.working": [
-    "확인 중…",
-    "Working…",
-    "处理中…",
-    "確認中…"
+  "rpSetup.userHelp": [
+    "DB 활성화 후 대상 계정을 선택해 사용을 허용합니다. 완료 후 대상 계정으로 다시 로그인하고 인증 목록에서 OCI$RESOURCE_PRINCIPAL을 확인하세요.",
+    "After DB activation, select the target account and allow access. Re-login as that user and verify OCI$RESOURCE_PRINCIPAL in its credential list.",
+    "数据库启用后选择目标账户并允许使用。完成后以该账户重新登录，确认凭据列表中的OCI$RESOURCE_PRINCIPAL。",
+    "DB有効化後に対象を選択して利用を許可します。そのユーザーで再ログインし、認証一覧のOCI$RESOURCE_PRINCIPALを確認してください。"
   ],
-  "accountGrant.done": [
-    "권한 추가 요청을 실행하고 실제 계정 권한을 재조회했습니다. 대상 계정으로 다시 로그인한 뒤 설정을 재시도하세요.",
-    "Executed the grants and re-read actual account privileges. Sign in again with that account and retry setup.",
-    "已执行授权并重新查询实际权限。请以该账户重新登录后重试设置。",
-    "権限付与を実行し実際の権限を再取得しました。対象アカウントで再ログインし設定を再試行してください。"
+  "rpSetup.consent": [
+    "작업 종류·대상 계정·실행 코드를 확인했으며 설정 적용에 동의합니다.",
+    "I reviewed the operation, target and code and approve applying this setup.",
+    "已确认操作、目标账户及代码，并同意应用。",
+    "操作・対象・コードを確認し、この設定の適用に同意します。"
+  ],
+  "rpSetup.working": [
+    "설정 상태 확인 중…",
+    "Checking setup…",
+    "正在检查设置…",
+    "設定確認中…"
+  ],
+  "rpSetup.choose": [
+    "작업과 대상 계정을 선택한 뒤 실행 코드를 확인하세요.",
+    "Select an operation and target, then review the code.",
+    "请选择操作和目标账户，再查看代码。",
+    "操作と対象を選択し、コードを確認してください。"
+  ],
+  "rpSetup.binding": [
+    "실행 대상 계정:",
+    "Target account:",
+    "目标账户：",
+    "実行対象："
+  ],
+  "rpSetup.review": [
+    "미리보기만 준비했습니다. 대상과 코드를 확인하고 동의한 뒤 적용하세요.",
+    "Preview prepared only. Review the target/code and consent before applying.",
+    "仅准备预览。请确认目标和代码并同意后应用。",
+    "プレビューのみ準備しました。対象とコードを確認し、同意後に適用してください。"
+  ],
+  "rpSetup.done": [
+    "설정을 적용하고 DB 상태를 확인했습니다. 대상 계정으로 다시 로그인해 인증 목록을 새로고침하세요.",
+    "Applied setup and verified DB state. Re-login as the target user and refresh credentials.",
+    "已应用设置并确认数据库状态。请以目标账户重新登录并刷新凭据。",
+    "設定を適用してDB状態を確認しました。対象ユーザーで再ログインし認証一覧を更新してください。"
+  ],
+  "rpSetup.uncertain": [
+    "적용 후 상태를 확인하지 못했습니다. 실제 상태를 확인하고 새로 미리보기하세요. 자동 재실행하지 않습니다.",
+    "Post-apply state was not confirmed. Inspect actual state before a new preview. No automatic retry.",
+    "未能确认应用后状态。请检查实际状态后重新预览，不会自动重试。",
+    "適用後の状態を確認できませんでした。実際の状態を確認して再プレビューしてください。自動再実行はしません。"
+  ],
+  "aiNetwork.chooseAccount": [
+    "통신 권한을 설정할 계정을 선택하세요. ADMIN과 현재 DB의 일반 계정을 표시합니다.",
+    "Select the account for network access. ADMIN and ordinary accounts in the connected DB are listed.",
+    "请选择需配置网络权限的账户。列表包含ADMIN及当前数据库中的普通账户。",
+    "通信権限の対象を選択してください。ADMINと接続中のDBの一般アカウントを表示します。"
   ],
   "accountGrant.loading": [
     "계정 목록을 불러오는 중…",
@@ -118,5 +160,59 @@
     "Basics: CREATE SESSION, CREATE TABLE, CREATE PROCEDURE, CREATE SEQUENCE (history/result table numbering) and execution of DBMS_CLOUD/DBMS_CLOUD_AI. Full adds views, triggers, types, jobs, Property Graph and Agent/Oracle Text/VPD package execution. Select individual subsets as needed. Existing accounts, passwords and quotas are unchanged. DDS policy administration, shared SQL access, Resource Principal, OCI IAM/network setup and history storage installation remain separate. Re-login as the regular user, prepare storage/credentials/profiles and verify actual features. Exclude unsupported features using subsets.",
     "基础集包括CREATE SESSION、CREATE TABLE、CREATE PROCEDURE、CREATE SEQUENCE（历史/结果表编号）及DBMS_CLOUD/DBMS_CLOUD_AI执行权限。完整集增加视图、触发器、类型、作业、Property Graph及Agent/Oracle Text/VPD包执行权限。可按需选择子集，不更改现有账户、密码或配额。DDS策略管理、共享SQL查询、Resource Principal、OCI IAM和网络及历史存储安装需单独准备。重新以普通用户登录完成存储、凭据、配置文件并验证实际功能。不支持的功能请通过子集排除。",
     "基本はCREATE SESSION・CREATE TABLE・CREATE PROCEDURE・CREATE SEQUENCE(履歴・結果保管表の採番)とDBMS_CLOUD/DBMS_CLOUD_AIの実行権限です。Fullはビュー・トリガー・型・ジョブ・Property Graphの作成とAgent・Oracle Text・VPDパッケージ実行を追加します。Subsetで必要な範囲を選択できます。既存アカウント・パスワード・quotaは変更しません。DDSポリシー管理・共有SQL参照・Resource Principal・OCI IAM/ネットワーク・履歴保存領域の導入は別手順です。一般ユーザーで再ログインし設定と実際の動作を確認します。未対応機能はSubsetで除外してください。"
+  ],
+  "accountGrant.title": [
+    "기존 계정의 기능별 권한 설정",
+    "Feature grants for existing accounts",
+    "现有账户功能权限设置",
+    "既存アカウントの機能別権限設定"
+  ],
+  "accountGrant.help": [
+    "ADMIN이 기존 일반 계정에 선택한 기능의 고정 권한만 추가합니다. 대상 USER_ID를 다시 확인하며 계정·암호·역할·ACL·할당량은 변경하지 않습니다. 필요한 기능만 선택하고 SQL을 검토하세요. 적용 후 대상 계정은 다시 로그인해야 합니다.",
+    "ADMIN adds only the fixed grants for the selected feature to an existing ordinary account. The USER_ID is rechecked. Accounts, passwords, roles, ACLs and quotas are unchanged. Review the SQL for the needed feature only. Re-login after applying.",
+    "ADMIN仅向现有普通账户添加所选功能的固定权限，并重新核对USER_ID。不修改账户、密码、角色、ACL或配额。请仅选择必要功能并审核SQL，应用后重新登录。",
+    "ADMINが既存の一般アカウントに選択機能の固定権限だけ追加します。USER_IDを再確認し、アカウント・パスワード・ロール・ACL・割当量は変更しません。必要な機能のみ選びSQLを確認し、適用後は再ログインしてください。"
+  ],
+  "accountGrant.name": [
+    "권한을 추가할 기존 계정",
+    "Existing account receiving grants",
+    "授予权限的现有账户",
+    "権限を付与する既存アカウント"
+  ],
+  "accountGrant.operation": [
+    "필요한 기능",
+    "Required feature",
+    "所需功能",
+    "必要な機能"
+  ],
+  "accountGrant.preview": [
+    "권한 추가 SQL 미리보기",
+    "Preview grant SQL",
+    "预览授权SQL",
+    "権限付与SQLを確認"
+  ],
+  "accountGrant.consent": [
+    "대상 계정과 추가되는 권한을 확인했으며 이 권한 부여에 동의합니다.",
+    "I reviewed the target account and additional privileges and approve these grants.",
+    "已确认目标账户和新增权限，并同意授权。",
+    "対象アカウントと追加権限を確認し、この付与に同意します。"
+  ],
+  "accountGrant.apply": [
+    "선택 권한 추가",
+    "Apply selected grants",
+    "添加所选权限",
+    "選択した権限を付与"
+  ],
+  "accountGrant.working": [
+    "확인 중…",
+    "Working…",
+    "处理中…",
+    "確認中…"
+  ],
+  "accountGrant.done": [
+    "권한 추가 요청을 실행하고 실제 계정 권한을 재조회했습니다. 대상 계정으로 다시 로그인한 뒤 설정을 재시도하세요.",
+    "Executed the grants and re-read actual account privileges. Sign in again with that account and retry setup.",
+    "已执行授权并重新查询实际权限。请以该账户重新登录后重试设置。",
+    "権限付与を実行し実際の権限を再取得しました。対象アカウントで再ログインし設定を再試行してください。"
   ]
 }

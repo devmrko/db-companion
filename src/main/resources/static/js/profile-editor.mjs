@@ -5,6 +5,7 @@ import {validSources} from './semantic-context.mjs';
 import {semanticPicker} from './semantic-picker.mjs';
 import {linkChoices} from './memory-policy.mjs';
 import {embeddingPicker} from './embedding-picker.mjs';
+import {profileCatalogueField} from './profile-catalogue-field.mjs';
 export const profileBytes = value => new TextEncoder().encode(value).length;
 export function validateProfileValue(attribute,value,maxBytes=32767) {
   if(['memory_store_name','guardrail'].includes(attribute)&&value==='')return '';
@@ -47,7 +48,9 @@ function mount(dialog) {
     value.value=data.value??(type==='objects'?'[]':'');control=value;find('raw').hidden=!['multiline','objects'].includes(type);
     find('counter').hidden=!['multiline','objects'].includes(type);
     dialog.classList.toggle('app-profile-editor-compact',!['multiline','objects'].includes(type));
-    if(attr==='embedding_model') {
+    if(['model','region','oci_compartment_id'].includes(attr)){
+      dialog.classList.remove('app-profile-editor-compact');cleanup=profileCatalogueField(host,value,data,read,count);
+    }else if(attr==='embedding_model') {
       cleanup=embeddingPicker(host,value,data,read,count,find('csrf'));
     }else if(['memory_store_name','guardrail'].includes(attr)) {
       control=element('select',null,'form-select');host.append(control);
@@ -62,6 +65,11 @@ function mount(dialog) {
           host.append(element('p','생성된 Memory Store가 없습니다. 임베딩 모델 저장만으로는 저장소가 생성되지 않습니다. 아래 버튼에서 저장소를 만든 뒤 이 프로필에 연결하세요.','app-config-notice'));
           const create=element('button','Memory Store 생성으로 이동','btn app-btn app-btn-primary');create.type='button';
           create.addEventListener('click',()=>{reload=false;dialog.close();document.dispatchEvent(new CustomEvent('memory-store-create-requested'));});host.append(create);
+        }
+        if(attr==='guardrail'&&!names.length){
+          host.append(element('p','연결할 활성 Guardrail이 없습니다. 정책을 생성한 뒤 이 프로필에 연결하세요.','app-config-notice'));
+          const create=element('button','Guardrail 생성으로 이동','btn app-btn app-btn-primary');create.type='button';
+          create.addEventListener('click',()=>{reload=false;dialog.close();document.dispatchEvent(new CustomEvent('guardrail-create-requested'));});host.append(create);
         }
         if(data.value&&!names.includes(data.value)){const old=element('option',data.value+' (연결 불가)');old.value=data.value;old.disabled=true;select.append(old);}
         for(const name of names){const option=element('option',name);option.value=name;select.append(option);}

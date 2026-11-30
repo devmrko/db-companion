@@ -68,8 +68,9 @@ public class AiSetupService {
             var node = JsonMapper.builder().build().readTree(value);
             if (node == null || !node.isArray() || node.isEmpty()) return false;
             for (var item : node) {
-                if (!item.isObject() || !item.path("owner").isString() || item.path("owner").asString().isBlank()
-                        || !item.path("name").isString() || item.path("name").asString().isBlank()) return false;
+                if (!item.isObject() || !item.path("owner").isString() || item.path("owner").asString().isBlank()) return false;
+                // Oracle owner-only entries deliberately select the entire schema.
+                if(item.has("name")&&(!item.path("name").isString()||item.path("name").asString().isBlank()))return false;
             }
             return true;
         } catch (RuntimeException ex) { return false; }

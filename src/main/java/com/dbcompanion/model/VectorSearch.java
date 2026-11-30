@@ -42,6 +42,7 @@ public final class VectorSearch {
             else {
                 if (!externalConsent) throw invalid(UiMessages.text("ui.206340f59aad", "외부 임베딩 전송·비용 확인이 필요합니다."));
                 name(credential);
+                if("OCI$RESOURCE_PRINCIPAL".equals(credentialPart(credential)))throw invalid(UiMessages.text("vector.auth.principalRejected","벡터용 Credential을 생성·선택하세요. 이 DBMS_VECTOR 경로에서는 Select AI용 OCI$RESOURCE_PRINCIPAL을 사용하지 않습니다."));
                 if (model == null || !model.matches("[A-Za-z0-9][A-Za-z0-9._:/-]{0,254}")) throw invalid(UiMessages.text("ui.8485f065ef62", "임베딩 모델 이름을 확인해 주세요."));
                 if ("ocigenai".equals(provider) && !region.matches("[a-z]{2}-[a-z]+-[1-9][0-9]?")) throw invalid(UiMessages.text("ui.1b3dd86a1df6", "OCI 리전 이름을 확인해 주세요."));
                 if (!inputType.isEmpty() && (!Set.of("ocigenai","cohere").contains(provider)

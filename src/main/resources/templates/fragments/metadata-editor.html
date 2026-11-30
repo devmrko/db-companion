@@ -12,7 +12,7 @@
         <label for="metadata-column" th:text="#{ui.8c609debc12c}">대상</label><select class="form-select app-select" id="metadata-column" data-editor-column></select>
         <div data-editor-name-group><label for="metadata-name" th:text="#{ui.a7df29bb4996}">Annotation 이름</label><input class="form-control" id="metadata-name" data-editor-name autocomplete="off"><p class="app-muted app-editor-note" th:text="#{ui.8d5bdfae1655}">새 이름은 대문자로 저장됩니다. 대소문자를 유지하려면 큰따옴표로 감싸 주세요.</p></div>
         <div data-editor-current-group hidden><label for="metadata-current-value">현재 DB 값</label><textarea class="form-control app-editor-value" id="metadata-current-value" rows="4" data-editor-current-value readonly></textarea></div>
-        <label for="metadata-value">편집할 과거 값</label><textarea class="form-control app-editor-value" id="metadata-value" rows="8" data-editor-value></textarea>
+        <label for="metadata-value" data-editor-value-label th:text="#{ui.b19ddf94b4c9}">값</label><textarea class="form-control app-editor-value" id="metadata-value" rows="8" data-editor-value></textarea>
         <p class="app-muted app-editor-note"><span data-editor-bytes>0</span> <th:block th:text="#{ui.7c9aa16eef81}">/ 4000바이트 (UTF-8)</th:block></p>
         <p class="app-muted app-editor-note" data-editor-hint></p>
         <div class="app-editor-actions"><button class="btn app-btn app-btn-primary" type="submit" data-editor-save th:text="#{ui.5fb926229090}">저장</button></div>

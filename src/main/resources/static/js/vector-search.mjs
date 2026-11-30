@@ -1,12 +1,14 @@
 import {t} from './i18n.mjs';
 import {pageOf} from './table-list.mjs';
 import {internalObject} from './internal-objects.mjs';
+import {renderAiFailure} from './ai-error-view.mjs';
 import {publicCatalog,publicModelState,MANUAL_MODEL,publicRegions,publicRegionState,MANUAL_REGION} from './embedding-catalog.mjs';
 
 export function embeddingOptions(provider) {
   return {database:provider==='database',remote:['ocigenai','cohere','openai'].includes(provider),
     oci:provider==='ocigenai',input:['ocigenai','cohere'].includes(provider)};
 }
+export const vectorCredentials=names=>names.filter(name=>name!=='OCI$RESOURCE_PRINCIPAL');
 export function searchInput(selection,values) {
   if(!selection.vector)throw new Error(t('ui.d38f872a0008', "벡터 컬럼을 선택해 주세요."));
   if(!values.provider)throw new Error(t('ui.4de4330db3b4', "임베딩 방식을 선택해 주세요."));
@@ -92,7 +94,7 @@ if(typeof document!=='undefined') {
       find('public-model-source').hidden=provider!=='ocigenai'||!state.model;
       if(state.model)find('public-model-source').href=state.model.source;
     }
-    const message=text=>{find('error').textContent=text;find('error').hidden=!text;};
+    const message=text=>{const host=find('error');host.replaceChildren();host.hidden=!text;if(!text)return;if(text.includes('ORA-24247')){const provider=find('provider').value,region=find('region').value;const networkHost=provider==='ocigenai'&&/^[a-z]{2}-[a-z]+-[1-9][0-9]?$/.test(region)?`inference.generativeai.${region}.oci.oraclecloud.com`:provider==='openai'?'api.openai.com':provider==='cohere'?'api.cohere.ai':'';renderAiFailure(host,{error:text,networkHost});}else host.textContent=text;};
     const selection=()=>({schema:root.dataset.schema,table:root.dataset.table,vector:find('vector').value,content:find('content').value});
     const setBusy=value=>{busy=value;find('fields').disabled=value||!metadata;find('options-refresh').disabled=value;root.setAttribute('aria-busy',String(value));renderPager();};
     const api=async(path,params,body)=>{
@@ -118,9 +120,11 @@ if(typeof document!=='undefined') {
       find('model').placeholder=state.oci?t('vector.public.modelName','모델명'):(suggestions[0]??'');
       syncPublicModel();
       syncRegion();
+      find('credential-create').href='/db/credentials?'+new URLSearchParams({usage:'vector',provider:find('provider').value})+'#credential-create';
     };
     const fill=(select,items,empty)=>{const initial=node('option',empty);initial.value='';select.replaceChildren(initial,...items.map(([value,label])=>{const n=node('option',label);n.value=value;return n;}));};
     async function loadMetadata(refresh=false) {
+      const previous=metadata?selection():null,previousCredential=find('credential').value;
       setBusy(true);message('');find('status').textContent=t('ui.e8da75a51a4e', "컬럼·옵션 조회 중…");find('results').hidden=true;results=null;
       try {
         metadata=await api('/metadata',{schema:root.dataset.schema,table:root.dataset.table,refresh});
@@ -131,7 +135,9 @@ if(typeof document!=='undefined') {
         fill(find('content'),available.map(c=>[c.name,c.name]),t('ui.f1be19b8bab6', "선택 안 함"));
         find('content').value=(available.find(c=>/^(CLOB|VARCHAR2|NVARCHAR2|JSON)$/.test(c.type))??available[0])?.name??'';
         fill(find('db-model'),metadata.options.models.map((m,i)=>[String(i),`${m.owner}.${m.name}`]),t('ui.8d1a750c9351', "선택"));
-        fill(find('credential'),metadata.options.credentials.map(c=>[c,c]),t('ui.8d1a750c9351', "선택"));
+        fill(find('credential'),vectorCredentials(metadata.options.credentials).map(c=>[c,c]),t('ui.8d1a750c9351', "선택"));
+        if(previous)for(const key of ['vector','content'])if([...find(key).options].some(option=>option.value===previous[key]))find(key).value=previous[key];
+        if([...find('credential').options].some(option=>option.value===previousCredential))find('credential').value=previousCredential;
         options();find('status').textContent='';
       }catch(error){metadata=null;message(error.message);find('status').textContent='';}
       finally{setBusy(false);}
@@ -194,6 +200,7 @@ if(typeof document!=='undefined') {
     });
     for(const name of ['vector','content'])find(name).addEventListener('change',()=>{results=null;renderResults();});
     find('browse').addEventListener('click',()=>browse());find('options-refresh').addEventListener('click',()=>loadMetadata(true));
+    find('credential-refresh').addEventListener('click',()=>loadMetadata(true));
     find('result-prev').addEventListener('click',()=>{if(results?.search){localPage--;renderResults();}else if(results)browse(results.page-1);});
     find('result-next').addEventListener('click',()=>{if(results?.search){localPage++;renderResults();}else if(results)browse(results.page+1);});
     find('close').addEventListener('click',()=>find('detail').close());find('detail').addEventListener('close',()=>{++detailVersion;});

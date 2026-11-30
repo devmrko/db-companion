@@ -48,7 +48,8 @@ test('review consumes only server token and preserves generation separately',()=
   assert.match(source,/result.action==='PROMPT'\)renderPrompt\(result\);else render\(result\)/);
   assert.match(source,/review-consent'\).checked=false/);
   assert.match(source,/reviewDialog.addEventListener\('cancel'/);
-  assert.match(source,/if\(outcome.text\)/); // Rejected SQL text remains available as evidence.
+  assert.match(source,/if\(outcome.text&&!outcome.error\)/);
+  assert.match(fs.readFileSync('src/main/resources/static/js/ai-error-view.mjs','utf8'),/outcome\.phase,outcome\.text/); // Rejected SQL stays available in closed error details.
   assert.notEqual(modeLabel('PROMPT'),modeLabel('SQL'));
 });
 test('A/B selector contract mounts every comparison control through data-test names',()=>{

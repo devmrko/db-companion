@@ -112,9 +112,16 @@ class AiSetupTest {
     }
     @Test void malformedOrUnstructuredObjectListDoesNotCountAsConfigured() {
         for (String value : List.of("null", "{}", "[1]", "[{}]", "[null]", "broken", "[]",
-                "[{\"owner\":\"APP\",\"name\":\" \"}]"))
+                "[{\"owner\":\"APP\",\"name\":\" \"}]","[{\"owner\":\"APP\",\"name\":null}]","[{\"owner\":\" \"}]"))
             assertThat(AiSetupService.arrayConfigured(value)).as(value).isFalse();
         assertThat(AiSetupService.arrayConfigured("[{\"owner\":\"APP\",\"name\":\"SALES\"}]")).isTrue();
+    }
+    @Test void ownerOnlyAndMixedScopesAreConfiguredWithoutClaimingRuntimeAuthorization(){
+        for(String objectList:List.of("[{\"owner\":\"APP\"}]","[{\"owner\":\"APP\"},{\"owner\":\"OTHER_APP\",\"name\":\"SALES\"}]")){
+            assertThat(AiSetupService.arrayConfigured(objectList)).isTrue();
+            var check=AiSetupService.configuration(List.of(new AiProfileAttribute("object_list",objectList)),true).stream().filter(c->c.key().equals("objects")).findFirst().orElseThrow();
+            assertThat(check.state()).isEqualTo(AiSetupService.State.CONFIGURED);
+        }
     }
     @Test void configurationEvidenceDoesNotIncludeExecutionSuccess() {
         var checks = AiSetupService.configuration(List.of(new AiProfileAttribute("provider","oci"),

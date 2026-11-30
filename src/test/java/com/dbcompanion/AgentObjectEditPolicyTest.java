@@ -17,6 +17,17 @@ import static com.dbcompanion.common.db.AgentObjectEditPolicy.*;
 
 /** Pure policy and SQL contract checks, no database replacement or mocked package. */
 class AgentObjectEditPolicyTest {
+    @Test void lifecycleReadsStatusAndPreservesIdentityAndOtherAttributes(){
+        var before=object("1","same","[]");var after=new Component("OBJECT",new Item("1","OBJECT","description","DISABLED","created","later"),before.attributes());
+        for(var kind:List.of(Kind.AGENT,Kind.TASK,Kind.TOOL)){
+            var target=target(kind,"status");input(target,"DISABLED",json);
+            assertThat(value(before,"status")).isEqualTo("ENABLED");
+            assertThat(readbackMatches(target,before,after,"DISABLED",json)).isTrue();
+            assertThat(readbackMatches(target,before,before,"DISABLED",json)).isFalse();
+            var changed=new Component("OBJECT",after.info(),object("1","changed","[]").attributes());
+            assertThat(readbackMatches(target,before,changed,"DISABLED",json)).isFalse();
+        }
+    }
     private final JsonMapper json=JsonMapper.builder().build();
     private Target target(Kind kind,String attribute){return new Target("APP",kind,"OBJECT",attribute);}
     private Component object(String id,String instruction,String tools) {return new Component("OBJECT",new Item(id,"OBJECT","description","ENABLED","created","modified"),List.of(new Attribute("OBJECT","instruction",instruction,"time"),new Attribute("OBJECT","tools",tools,"time")));}

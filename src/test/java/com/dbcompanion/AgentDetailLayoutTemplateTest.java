@@ -59,7 +59,8 @@ class AgentDetailLayoutTemplateTest {
                 .doesNotContain("data-object-editor", "data-object-history", "data-edit-object-attribute", "data-ai-create=");
     }
     @Test void emptyAndFailedReadsRenderSafely() {
-        assertThat(render("ko", "empty")).contains("등록된 속성이 없습니다.").doesNotContain("data-edit-object-attribute");
+        assertThat(render("ko", "empty")).contains("등록된 속성이 없습니다.", "data-edit-object-attribute=\"status\"")
+                .doesNotContain("data-edit-object-attribute=\"role\"");
         assertThat(render("en", "error")).contains("Synthetic unavailable", "app-agent-detail-page").doesNotContain("data-object-editor", "data-object-history");
     }
     @ParameterizedTest @ValueSource(strings = {"task", "tool"})

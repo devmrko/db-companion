@@ -2,7 +2,6 @@ package com.dbcompanion;
 
 import com.dbcompanion.model.*;
 import com.dbcompanion.model.OciEmbeddingModels.*;
-import com.dbcompanion.repository.OciEmbeddingModelRepository;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -21,12 +20,12 @@ class OciEmbeddingModelsTest {
         assertThatThrownBy(()->new Request(query,"x\n",false)).isInstanceOf(VectorSearch.Failure.class);
         assertThat(new Query("C","ap-osaka-1","ocid1.tenancy.oc1..abc").region()).isEqualTo("ap-osaka-1");
     }
-    @Test void sdkUsesBoundArgumentsAndOnlyListModels(){
-        String sql=OciEmbeddingModelRepository.sql("\"SYS\".\"SDK\"","\"SYS\".\"RESPONSE\"","\"SYS\".\"CAPS\"");
-        assertThat(sql).contains("LIST_MODELS(compartment_id=>?,region=>?,credential_name=>?,page=>?",
-                "'TEXT_EMBEDDINGS'","lifecycle_state=>'ACTIVE',limit=>100","opc-next-page","? := result_json.to_clob()")
-                .doesNotContain("UTL_TO_EMBEDDING","CREATE_MODEL","SEND_REQUEST","GRANT","CREATE_CREDENTIAL",query.compartment());
-        assertThat(sql.chars().filter(c->c=='?').count()).isEqualTo(5);
+    @Test void restUsesFixedReadOnlyRouteAndEncodesContinuation(){
+        String uri=OciEmbeddingModels.uri(new Request(query,"next+/=",false));
+        assertThat(uri).startsWith("https://generativeai.us-chicago-1.oci.oraclecloud.com/20231130/models?")
+            .contains("capability=TEXT_EMBEDDINGS","lifecycleState=ACTIVE","page=next%2B%2F%3D");
+        var result=OciEmbeddingModels.parseRest("{\"items\":[{\"displayName\":\"cohere.embed-v4.0\",\"lifecycleState\":\"ACTIVE\",\"type\":\"BASE\",\"capabilities\":[\"TEXT_EMBEDDINGS\"]}]}","p2",new JsonMapper());
+        assertThat(result.items()).hasSize(1);assertThat(result.items().getFirst().name()).isEqualTo("cohere.embed-v4.0");assertThat(result.nextPage()).isEqualTo("p2");
     }
     @Test void responseSelectsActiveBaseEmbeddingsAndPreservesNames(){
         var result=OciEmbeddingModels.parse("""

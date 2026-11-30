@@ -8,25 +8,38 @@ import java.time.Instant;
 import java.util.*;
 import org.springframework.stereotype.Service;
 
-/** Explicit ADMIN-only outbound HTTP grants to fixed AI provider hosts. */
+/** Explicit ADMIN-only outbound HTTP grants to exact provider or reviewed custom DNS hosts. */
 @Service
 public class AiNetworkSetupService {
     private static final Map<String,String> HOSTS=Map.of("OPENAI","api.openai.com","COHERE","api.cohere.ai","ANTHROPIC","api.anthropic.com","GOOGLE","generativelanguage.googleapis.com");
-    public record Input(String name,String provider) {}
+    public record Input(String name,String provider,String customHost) {
+        public Input(String name,String provider){this(name,provider,null);}
+    }
     public record Ace(Integer lowerPort,Integer upperPort,int order,String grantType,String inverted,String principalType,String privilege,String start,String end) {}
     public record State(String name,String host,long userId,List<Ace> entries,boolean directGrant) {}
     public record Plan(String token,Input input,State before,String sql,Instant expires) {}
     public record Result(String status,State state) {}
     public static AiAssistant.Failure error(int status,String key){return new AiAssistant.Failure(status,"aiNetwork."+key,UiMessages.text("aiNetwork."+key,key));}
     public static String host(Input input){
-        if(input==null||input.name()==null||input.provider()==null||!HOSTS.containsKey(input.provider()))throw error(400,"invalid");
+        if(input==null||input.name()==null||input.provider()==null||(!HOSTS.containsKey(input.provider())&&!"CUSTOM".equals(input.provider())))throw error(400,"invalid");
         if(!input.name().matches("[A-Z][A-Z0-9_]{2,29}")||Set.of("SYS","SYSTEM","PUBLIC","GUEST","ANONYMOUS").contains(input.name()))throw error(400,"invalid");
-        return HOSTS.get(input.provider());
+        if(!"CUSTOM".equals(input.provider()))return HOSTS.get(input.provider());
+        String value=input.customHost();
+        if(value==null||value.length()>253||value.chars().anyMatch(c->Character.isISOControl(c)))throw error(400,"invalidHost");
+        try{
+            value=java.net.IDN.toASCII(value.strip(),java.net.IDN.USE_STD3_ASCII_RULES).toLowerCase(Locale.ROOT);
+        }catch(IllegalArgumentException ex){throw error(400,"invalidHost");}
+        if(value.endsWith("."))value=value.substring(0,value.length()-1);
+        if(value.length()>253||!value.contains("."))throw error(400,"invalidHost");
+        String[] labels=value.split("\\.",-1);
+        for(String label:labels)if(!label.matches("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"))throw error(400,"invalidHost");
+        if(labels[labels.length-1].matches("[0-9]+"))throw error(400,"invalidHost");
+        return value;
     }
     public static String sql(Input input){return "BEGIN\n  DBMS_NETWORK_ACL_ADMIN.APPEND_HOST_ACE(\n    host => '"+host(input)+"',\n    ace => XS$ACE_TYPE(privilege_list => XS$NAME_LIST('http'),\n      principal_name => '"+input.name()+"', principal_type => XS_ACL.PTYPE_DB));\nEND;";}
-    public static boolean directGrant(List<Ace> entries){return entries.stream().anyMatch(a->a.lowerPort()==null&&a.upperPort()==null&&"GRANT".equals(a.grantType())&&"NO".equals(a.inverted())&&"DB".equals(a.principalType())&&"http".equalsIgnoreCase(a.privilege())&&a.start()==null&&a.end()==null);}
+    public static boolean directGrant(List<Ace> entries){return entries.stream().anyMatch(a->a.lowerPort()==null&&a.upperPort()==null&&"GRANT".equals(a.grantType())&&"NO".equals(a.inverted())&&("DATABASE".equals(a.principalType())||"DATABASE USER".equals(a.principalType()))&&"http".equalsIgnoreCase(a.privilege())&&a.start()==null&&a.end()==null);}
     @FunctionalInterface private interface Work<T>{T run(Connection c)throws SQLException;}
-    private <T>T run(PoolSession s,Work<T> work){AccountSetupService.admin(s);synchronized(s){try(var c=s.pool().getConnection()){return work.run(c);}catch(SQLException ex){throw error(503,"failed");}}}
+    private <T>T run(PoolSession s,Work<T> work){AccountSetupService.admin(s);synchronized(s){try(var c=s.pool().getConnection()){return work.run(c);}catch(SQLException ex){throw new AiAssistant.Failure(503,"aiNetwork.failed",error(503,"failed").getMessage()+" · ORA-"+String.format(Locale.ROOT,"%05d",Math.abs(ex.getErrorCode())));}}}
     private State read(Connection c,Input input)throws SQLException{
         String host=host(input);long id;
         try(var q=c.prepareStatement("SELECT USER_ID FROM DBA_USERS WHERE USERNAME=? AND (USERNAME='ADMIN' OR (ORACLE_MAINTAINED='N' AND COMMON='NO'))")){

@@ -14,9 +14,9 @@ import tools.jackson.databind.json.JsonMapper;
 public final class AgentObjectEditPolicy {
     public static final int MAX_BYTES=32767;
     public static final Map<Kind,Set<String>> EDITABLE=Map.of(
-            Kind.AGENT,Set.of("role","profile_name","enable_human_tool","tools","short_term_memory_length"),
-            Kind.TASK,Set.of("instruction","tools","input","enable_human_tool"),
-            Kind.TOOL,Set.of("instruction","function","tool_type","tool_params","tool_inputs"));
+            Kind.AGENT,Set.of("status","role","profile_name","enable_human_tool","tools","short_term_memory_length"),
+            Kind.TASK,Set.of("status","instruction","tools","input","enable_human_tool"),
+            Kind.TOOL,Set.of("status","instruction","function","tool_type","tool_params","tool_inputs"));
     public static final Set<String> TOOL_TYPES=Set.of("SQL","RAG","WEBSEARCH","NOTIFICATION");
     private AgentObjectEditPolicy() {}
     public static MetadataEditException invalid(String message) { return new MetadataEditException(400,"Invalid object edit",message); }
@@ -37,6 +37,7 @@ public final class AgentObjectEditPolicy {
         attribute(target);text(value);
         if(value.isBlank())throw invalid(UiMessages.text("ui.db6144584361", "값을 입력해 주세요. 빈 값 저장이나 속성 삭제는 지원하지 않습니다."));
         switch(target.attribute()) {
+            case "status" -> AiLifecyclePolicy.validate(value);
             case "enable_human_tool" -> { if(!Set.of("true","false").contains(value.toLowerCase(Locale.ROOT)))throw invalid(UiMessages.text("ui.964b402bc714", "true 또는 false를 선택해 주세요.")); }
             case "short_term_memory_length" -> { if(!value.matches("[0-9]+")||new java.math.BigInteger(value).signum()<=0)throw invalid(UiMessages.text("ui.6a6788643058", "1 이상의 정수를 입력해 주세요.")); }
             case "profile_name","input" -> reference(value);
@@ -84,6 +85,7 @@ public final class AgentObjectEditPolicy {
     }
     public static String value(Component object,String name) {
         if(object==null||object.info()==null)throw new MetadataEditException(404,"Object not found",UiMessages.text("ui.5f35ec9e62d5", "객체가 더 이상 존재하지 않습니다."));
+        if("status".equals(name))return AiLifecyclePolicy.current(object.info().status());
         return object.attributes().stream().filter(a->a.name().equals(name)).findFirst()
                 .orElseThrow(()->new MetadataEditException(409,"Attribute missing",UiMessages.text("ui.4da5f8ca5e05", "속성이 변경되었습니다. 상세 화면을 다시 열어 주세요."))).value();
     }
@@ -121,7 +123,7 @@ public final class AgentObjectEditPolicy {
             if(!equivalent(target.attribute(),desired,value(after,target.attribute()),json))return false;
             var a=before.info();var b=after.info();
             if(!Objects.equals(a.id(),b.id())||!Objects.equals(a.name(),b.name())||!Objects.equals(a.description(),b.description())
-                    ||!Objects.equals(a.status(),b.status())||!Objects.equals(a.created(),b.created()))return false;
+                    ||!"status".equals(target.attribute())&&!Objects.equals(a.status(),b.status())||!Objects.equals(a.created(),b.created()))return false;
             return other(before,target.attribute()).equals(other(after,target.attribute()));
         }catch(MetadataEditException ex){return false;}
     }

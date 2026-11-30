@@ -30,6 +30,7 @@ export function jsonTree(source){
 
 export function mountJsonView(host,source){
   const tree=jsonTree(source);if(!tree)return false;
+  host.classList.add('app-json-view');
   const doc=host.ownerDocument;
   const el=(tag,value,css)=>{const node=doc.createElement(tag);if(value!==undefined)node.textContent=value;if(css)node.className=css;return node;};
   const toolbar=el('div',undefined,'app-json-toolbar'),status=el('span');status.setAttribute('role','status');

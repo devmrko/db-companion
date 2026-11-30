@@ -45,6 +45,8 @@ if (typeof document !== 'undefined') {
       name.value = data.name || ''; name.readOnly = data.mode !== 'add';
       value.value = data.value || ''; count();
       const hasCurrent = data.currentValue !== null && data.currentValue !== undefined;
+      dialog.querySelector('[data-editor-value-label]').textContent = hasCurrent
+        ? t('metadataRestore.pastValue', '복원할 과거 값') : t('ui.b19ddf94b4c9', '값');
       currentValue.value = hasCurrent ? data.currentValue : '';
       dialog.querySelector('[data-editor-current-group]').hidden = !hasCurrent;
       dialog.querySelector('[data-editor-hint]').textContent = data.currentValue !== null && data.currentValue !== undefined

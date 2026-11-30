@@ -17,6 +17,10 @@ public class SemanticReleaseRepository {
         if(value==null)throw SemanticRelease.invalid();try{if(value.length()>QueryArchive.MAX_JSON)throw SemanticRelease.invalid();return value.getSubString(1,(int)value.length());}finally{value.free();}
     }
     public record Row(String id,String actor,String recordedAt,String payload){}
+    /** Include incomplete records so a broken deployment cannot silently become live mode. */
+    public boolean hasDeploymentState(String owner){
+        return jdbc.queryForObject("SELECT COUNT(*) FROM "+AppRecordSql.table(owner)+" WHERE RECORD_TYPE IN (?,?)",Integer.class,SemanticRelease.POINTER,SemanticRelease.DEPLOY)>0;
+    }
     public void requireStoragePrivilege(){
         if(jdbc.queryForObject("SELECT COUNT(*) FROM SESSION_PRIVS WHERE PRIVILEGE IN ('CREATE TABLE','CREATE ANY TABLE')",Integer.class)==0)
             throw BusinessGlossary.failure(403,"저장소 생성에는 CREATE TABLE 권한과 기본 테이블스페이스 할당량이 필요합니다. 관리자에게 확인해 주세요.");

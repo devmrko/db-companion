@@ -62,7 +62,7 @@ function mount(dialog) {
       toggle.type='checkbox';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label',data.target.attribute);toggle.checked=data.value.toLowerCase()==='true';
       toggle.addEventListener('change',()=>{value.value=String(toggle.checked);text.textContent=value.value;count();});row.append(toggle,text);host.append(row);
     }else if(spec.type==='profile'||spec.type==='task') {control=select(spec.type==='profile'?data.profiles:data.tasks,data.value,data.target.attribute);host.append(control);}
-    else if(spec.type==='type'){control=select(['SQL','RAG','WEBSEARCH','NOTIFICATION'],data.value,data.target.attribute,false);host.append(control);}
+    else if(spec.type==='type'||spec.type==='status'){control=select(spec.type==='status'?['ENABLED','DISABLED']:['SQL','RAG','WEBSEARCH','NOTIFICATION'],data.value,data.target.attribute,false);host.append(control);}
     else if(spec.type!=='jsonArray') {
       control=element(spec.type==='text'?'textarea':'input','','form-control app-editor-value');control.value=data.value??'';
       if(spec.type==='text'){control.rows=12;control.spellcheck=false;}else{control.type='text';if(spec.type==='integer')control.inputMode='numeric';}

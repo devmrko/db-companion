@@ -20,7 +20,7 @@ test('workbench fields do not restore the old oversized controls',()=>{
   assert.doesNotMatch(workbench,/min-height: 42px/);
 });
 test('single-line controls share a minimum height without fixing textarea height',()=>{
-  assert.match(css,/--app-control-height: 38px/);
+  assert.match(css,/--app-control-height: 40px/);
   assert.match(css,/\.app-btn \{ min-height: var\(--app-control-height\)/);
   assert.match(css,/select\.form-select:not\(\[multiple\]\):not\(\[size\]\)/);
   assert.match(css,/textarea\.form-control \{ resize: vertical/);

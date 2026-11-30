@@ -25,7 +25,7 @@ public final class AiConversationWorkflows {
                 case "attribute"->Map.of("attribute",string("Registered profile attribute name"),"value",string("Optional requested value; boolean as true or false"));
                 case "input"->Map.of("value",string("Explicit answer to the pending NON-creation workspace prompt; never put a question about the field here"));
                 case "glossary-list"->Map.of("filter",Map.of("type","string","maxLength",256,"description","Optional existing business-term name to search; omit to list all"),"edit",Map.of("type","boolean","description","True (default) to choose an existing definition for editing; false for browsing"));
-                case "navigate"->Map.of("path",string("Exact path from menu catalogue"));case "permissions"->Map.of("topic",string("profile, credential, text, semantic, metadata-history, profile-history, network, dds, agent or table"));default->Map.of();};
+                case "navigate"->Map.of("path",string("Exact path from menu catalogue"));case "permissions"->Map.of("topic",string("profile, credential (DBMS_CLOUD), vector (DBMS_VECTOR), text, semantic, metadata-history, profile-history, network, dds, agent or table"));default->Map.of();};
             List<String> required=switch(action){case "target"->List.of("profile");case "attribute"->List.of("attribute");case "input"->List.of("value");case "navigate"->List.of("path");case "permissions"->List.of("topic");default->List.of();};
             String description=switch(action){
                 case "create"->"Start a NEW profile draft. Does not create in DB. Use only when user asks to start.";

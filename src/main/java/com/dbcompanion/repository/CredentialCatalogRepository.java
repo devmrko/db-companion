@@ -33,7 +33,13 @@ public class CredentialCatalogRepository {
     private Catalog catalog(String schema,boolean own,boolean visible){
         String source=own?"SYS.USER_CREDENTIALS":visible?"SYS.ALL_CREDENTIALS":"SYS.DBA_CREDENTIALS";
         try {
-            var items=rows(listSql(own,visible),(r,i)->new Entry(r.getString(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5)),own?new Object[]{}:new Object[]{schema});
+            var items=new ArrayList<>(rows(listSql(own,visible),(r,i)->new Entry(r.getString(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5)),own?new Object[]{}:new Object[]{schema}));
+            if(own&&items.stream().noneMatch(item->item.name().equals("OCI$RESOURCE_PRINCIPAL"))){
+                try{
+                    var principal=jdbc.queryForList("SELECT DISTINCT CREDENTIAL_NAME FROM SYS.ALL_CREDENTIALS WHERE CREDENTIAL_NAME='OCI$RESOURCE_PRINCIPAL' AND ENABLED='TRUE'",String.class);
+                    if(principal.size()==1){items.add(new Entry(schema,principal.getFirst(),"TRUE","EMPTY","EMPTY"));source+=" + SYS.ALL_CREDENTIALS (Resource Principal)";}
+                }catch(org.springframework.dao.DataAccessException ignored){/* The optional RP catalog must not hide regular credentials. */}
+            }
             return new Catalog(items,source,"AVAILABLE","",Instant.now().toString());
         }catch(RuntimeException ex){return new Catalog(List.of(),source,status(ex),error(ex),Instant.now().toString());}
     }
