@@ -52,5 +52,71 @@
     "Executed the grants and re-read actual account privileges. Sign in again with that account and retry setup.",
     "已执行授权并重新查询实际权限。请以该账户重新登录后重试设置。",
     "権限付与を実行し実際の権限を再取得しました。対象アカウントで再ログインし設定を再試行してください。"
+  ],
+  "accountGrant.loading": [
+    "계정 목록을 불러오는 중…",
+    "Loading accounts…",
+    "正在加载账户…",
+    "アカウント読込中…"
+  ],
+  "accountGrant.refresh": [
+    "계정 목록 새로고침",
+    "Refresh accounts",
+    "刷新账户列表",
+    "アカウント一覧を更新"
+  ],
+  "accountGrant.select": [
+    "계정을 선택하세요",
+    "Select an account",
+    "请选择账户",
+    "アカウントを選択"
+  ],
+  "accountGrant.choose": [
+    "권한을 추가할 일반 계정을 선택하세요. 목록은 현재 접속한 DB 기준입니다.",
+    "Select an ordinary account from the connected database.",
+    "请选择当前连接数据库中的普通账户。",
+    "接続中のDBから一般アカウントを選択してください。"
+  ],
+  "accountGrant.empty": [
+    "권한을 추가할 일반 계정이 없습니다. 먼저 계정 생성에서 준비한 뒤 목록을 새로고침하세요.",
+    "No eligible ordinary accounts. Create an account first, then refresh this list.",
+    "没有可授权的普通账户。请先创建账户，再刷新列表。",
+    "対象の一般アカウントがありません。作成後に一覧を更新してください。"
+  ],
+  "accountGrant.basic": [
+    "Subset · DB Companion 기본",
+    "Subset · DB Companion basics",
+    "子集 · DB Companion基础",
+    "Subset · DB Companion基本"
+  ],
+  "accountGrant.full": [
+    "Full set · 스키마 개발·운영",
+    "Full set · schema development and operations",
+    "完整集 · 模式开发与运维",
+    "Full set · スキーマ開発・運用"
+  ],
+  "accountGrant.selectAi": [
+    "Subset · Select AI·인증 정보",
+    "Subset · Select AI and credentials",
+    "子集 · Select AI及凭据",
+    "Subset · Select AI・認証情報"
+  ],
+  "accountGrant.semantic": [
+    "Subset · 시멘틱 도우미·저장소",
+    "Subset · semantic helpers and storage",
+    "子集 · 语义辅助及存储",
+    "Subset · セマンティック補助・保存領域"
+  ],
+  "accountGrant.setHelpTitle": [
+    "Full set·Subset 범위와 적용 후 단계",
+    "Full set/subset scope and next steps",
+    "完整集与子集范围及后续步骤",
+    "Full set・Subsetの範囲と次の手順"
+  ],
+  "accountGrant.setHelp": [
+    "기본 묶음: CREATE SESSION·CREATE TABLE·CREATE PROCEDURE·CREATE SEQUENCE(이력·결과 보관 표 번호), DBMS_CLOUD·DBMS_CLOUD_AI 실행. Full set은 기본에 뷰·트리거·타입·작업·Property Graph 생성과 Agent·Oracle Text·VPD 패키지 실행을 추가합니다. 각 Subset으로 필요한 부분만 선택할 수 있습니다. 계정·암호·기존 quota는 바꾸지 않습니다. Full set도 DDS 정책 관리·DB 공용 SQL 조회·Resource Principal·OCI IAM·네트워크 설정과 이력 저장소 설치는 별도입니다. 적용 후 일반 계정으로 다시 로그인해 저장소·인증·프로필을 준비하고 실제 기능을 확인하세요. DB가 지원하지 않는 기능은 해당 Subset을 제외하세요.",
+    "Basics: CREATE SESSION, CREATE TABLE, CREATE PROCEDURE, CREATE SEQUENCE (history/result table numbering) and execution of DBMS_CLOUD/DBMS_CLOUD_AI. Full adds views, triggers, types, jobs, Property Graph and Agent/Oracle Text/VPD package execution. Select individual subsets as needed. Existing accounts, passwords and quotas are unchanged. DDS policy administration, shared SQL access, Resource Principal, OCI IAM/network setup and history storage installation remain separate. Re-login as the regular user, prepare storage/credentials/profiles and verify actual features. Exclude unsupported features using subsets.",
+    "基础集包括CREATE SESSION、CREATE TABLE、CREATE PROCEDURE、CREATE SEQUENCE（历史/结果表编号）及DBMS_CLOUD/DBMS_CLOUD_AI执行权限。完整集增加视图、触发器、类型、作业、Property Graph及Agent/Oracle Text/VPD包执行权限。可按需选择子集，不更改现有账户、密码或配额。DDS策略管理、共享SQL查询、Resource Principal、OCI IAM和网络及历史存储安装需单独准备。重新以普通用户登录完成存储、凭据、配置文件并验证实际功能。不支持的功能请通过子集排除。",
+    "基本はCREATE SESSION・CREATE TABLE・CREATE PROCEDURE・CREATE SEQUENCE(履歴・結果保管表の採番)とDBMS_CLOUD/DBMS_CLOUD_AIの実行権限です。Fullはビュー・トリガー・型・ジョブ・Property Graphの作成とAgent・Oracle Text・VPDパッケージ実行を追加します。Subsetで必要な範囲を選択できます。既存アカウント・パスワード・quotaは変更しません。DDSポリシー管理・共有SQL参照・Resource Principal・OCI IAM/ネットワーク・履歴保存領域の導入は別手順です。一般ユーザーで再ログインし設定と実際の動作を確認します。未対応機能はSubsetで除外してください。"
   ]
 }

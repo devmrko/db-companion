@@ -11,12 +11,32 @@ import org.springframework.stereotype.Service;
 @Service
 public class AccountSetupService {
     public record PrivilegePlan(String token,String name,long userId,String operation,List<String> statements,java.time.Instant expires) {}
+    public record TargetAccount(String name,String accountStatus) {}
+    public List<TargetAccount> targets(PoolSession s){return targets(s,false);}
+    public List<TargetAccount> targets(PoolSession s,boolean includeAdmin){return run(s,c->{
+        var values=new ArrayList<TargetAccount>();
+        String condition=includeAdmin?"(USERNAME='ADMIN' OR (ORACLE_MAINTAINED='N' AND COMMON='NO'))":"ORACLE_MAINTAINED='N' AND COMMON='NO'";
+        try(var q=c.prepareStatement("SELECT USERNAME,ACCOUNT_STATUS FROM DBA_USERS WHERE "+condition+" ORDER BY USERNAME")){
+            q.setQueryTimeout(15);try(var r=q.executeQuery()){while(r.next()){
+                String name=r.getString(1);
+                try{if(!includeAdmin||!"ADMIN".equals(name))AccountSetup.validate(new Input(name,Preset.LIMITED));}
+                catch(com.dbcompanion.model.AiAssistant.Failure ex){continue;}
+                values.add(new TargetAccount(name,r.getString(2)));
+            }}
+        }return List.copyOf(values);
+    });}
     public static List<String> privilegeSql(String name,String operation){
         AccountSetup.validate(new Input(name,Preset.LIMITED));
         if(operation==null)throw AccountSetup.error(400,"invalid");
         // Profile creation prepares DBC_AI_HISTORY, whose identity column requires CREATE SEQUENCE.
         if(operation.equals("PROFILE"))return List.of("GRANT EXECUTE ON DBMS_CLOUD_AI TO \""+name+"\"","GRANT CREATE SEQUENCE TO \""+name+"\"");
+        if(operation.equals("COMPANION_BASIC")||operation.equals("COMPANION_FULL"))
+            return AccountSetup.privilegeGrants(new Input(name,Preset.valueOf(operation)));
+        // Profile history and result archive tables use identity columns, which require CREATE SEQUENCE.
+        if(operation.equals("SELECT_AI"))return List.of("GRANT EXECUTE ON DBMS_CLOUD TO \""+name+"\"","GRANT EXECUTE ON DBMS_CLOUD_AI TO \""+name+"\"","GRANT CREATE SEQUENCE TO \""+name+"\"");
+        if(operation.equals("SEMANTIC"))return List.of("GRANT CREATE TABLE TO \""+name+"\"","GRANT CREATE PROCEDURE TO \""+name+"\"");
         if(operation.equals("SQL_CACHE"))return List.of("GRANT SELECT ON SYS.V_$SQL TO \""+name+"\"");
+        if(operation.equals("VECTOR_CREDENTIAL"))return List.of("GRANT CREATE CREDENTIAL TO \""+name+"\"");
         if(operation.equals("DDS"))return List.of("GRANT CREATE DATA GRANT TO \""+name+"\"","GRANT SELECT ON SYS.DBA_DATA_ROLES TO \""+name+"\"");
         if(operation.equals("DDS_POLICY"))return List.of("GRANT ADMINISTER ANY DATA GRANT ON SCHEMA \""+name+"\" TO \""+name+"\"");
         String privilege=switch(operation){case "VPD"->"EXECUTE ON SYS.DBMS_RLS";case "TEXT"->"EXECUTE ON CTXSYS.CTX_DDL";case "FUNCTION"->"CREATE PROCEDURE";case "TABLE"->"CREATE TABLE";case "AGENT"->"EXECUTE ON DBMS_CLOUD_AI_AGENT";case "CREDENTIAL"->"EXECUTE ON DBMS_CLOUD";case "JOB"->"CREATE JOB";case "GRAPH"->"CREATE PROPERTY GRAPH, CREATE VIEW";case "RDF"->"CREATE TABLE, CREATE VIEW, CREATE PROCEDURE, CREATE SEQUENCE, CREATE TRIGGER, CREATE TYPE";default->throw AccountSetup.error(400,"invalid");};

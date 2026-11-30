@@ -1,5 +1,6 @@
 """Private credential transport for reviewed local SQL. Not a SQL sandbox."""
 import json
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -11,6 +12,21 @@ import tempfile
 
 class Refused(Exception):
     """Safe, non-secret diagnostic."""
+
+
+def credential_paths(config):
+    fields = [config.get(k) for k in ('walletPath', 'tnsAlias', 'username')]
+    if any(not isinstance(v, str) or not v or any(ord(c) < 32 or ord(c) == 127 for c in v) for v in fields):
+        raise Refused('Invalid connection identity in scenario configuration.')
+    wallet, alias, user = fields
+    if (not Path(wallet).is_absolute() or not re.fullmatch(r'[A-Za-z0-9_.-]+', alias)
+            or not re.fullmatch(r'[A-Z][A-Z0-9_]{2,29}', user)
+            or user in {'ADMIN', 'SYS', 'SYSTEM', 'PUBLIC'}):
+        raise Refused('Use an absolute wallet path, valid TNS alias and ordinary target account.')
+    identity = json.dumps([str(Path(wallet).resolve()), alias, user], separators=(',', ':'))
+    key = hashlib.sha256(identity.encode('utf-8')).hexdigest()[:24]
+    directory = Path.home() / '.dbcompanion' / 'scenarios' / key
+    return directory / 'scenario-admin.env', directory / 'scenario.env'
 
 
 def private_values(path):
@@ -58,7 +74,8 @@ def run(config_path, script_path):
     if not isinstance(config, dict) or any(not isinstance(config.get(key), str) for key in
             ("username", "tnsAlias", "walletPath", "prefix", "outputDirectory")):
         raise Refused("Invalid scenario configuration fields.")
-    secret = private_values(Path.home() / ".dbcompanion" / "scenario.env")
+    _, owner_file = credential_paths(config)
+    secret = private_values(owner_file)
     username, alias = secret["USERNAME"], secret["TNS_ALIAS"]
     if not Path(secret["WALLET_PATH"]).is_absolute():
         raise Refused("The private wallet path must be absolute.")

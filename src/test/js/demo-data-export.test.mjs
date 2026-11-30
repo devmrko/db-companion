@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {mountDemoData, demoDataInput} from '../../main/resources/static/js/demo-data.mjs';
 
 test('scenario inputs preserve dates and coerce only row count', () => {
@@ -26,7 +27,10 @@ function fixture(t) {
   const repo=path.join(root,'repo'), scripts=path.join(repo,'scripts/scenario'), home=path.join(root,'home'), bin=path.join(root,'bin');
   for (const folder of [scripts,path.join(home,'.dbcompanion'),bin,path.join(repo,'scenario-results/DEMO_')]) fs.mkdirSync(folder,{recursive:true});
   for (const name of ['sqlcl.sh','sqlcl.py']) fs.copyFileSync('scripts/scenario/'+name,path.join(scripts,name));
-  const secret=path.join(home,'.dbcompanion/scenario.env');
+  const identity=JSON.stringify([path.join(fs.realpathSync(root),'wallet'),'fixture_low','SCENARIO_USER']);
+  const scope=createHash('sha256').update(identity).digest('hex').slice(0,24);
+  const secret=path.join(home,'.dbcompanion/scenarios',scope,'scenario.env');
+  fs.mkdirSync(path.dirname(secret),{recursive:true,mode:0o700});
   const password='synthetic-only-$(never-execute)&pass';
   fs.writeFileSync(secret,`USERNAME=SCENARIO_USER\nPASSWORD=${password}\nWALLET_PATH=${root}/wallet\nTNS_ALIAS=fixture_low\n`,{mode:0o600});
   const config={version:1,username:'SCENARIO_USER',tnsAlias:'fixture_low',walletPath:root+'/wallet',prefix:'DEMO_',outputDirectory:'scenario-results/DEMO_'};
@@ -67,9 +71,10 @@ test('wrapper refuses non-private permissions, symlinks and mismatched targets b
     fs.chmodSync(f.secret,mode); const result=f.run(); assert.equal(result.status,2); assert.match(result.stderr,/mode 600 or 400/); assert.ok(!fs.existsSync(f.marker));
   }
   fs.chmodSync(f.secret,0o600);
-  fs.writeFileSync(f.configFile,JSON.stringify({...f.config,tnsAlias:'other_low'}));
+  const original=fs.readFileSync(f.secret,'utf8');
+  fs.writeFileSync(f.secret,original.replace('TNS_ALIAS=fixture_low','TNS_ALIAS=other_low'));
   assert.match(f.run().stderr,/does not match/); assert.ok(!fs.existsSync(f.marker));
-  fs.writeFileSync(f.configFile,JSON.stringify(f.config));
+  fs.writeFileSync(f.secret,original);
   fs.renameSync(f.secret,f.secret+'.actual'); fs.symlinkSync(f.secret+'.actual',f.secret);
   assert.match(f.run().stderr,/symlink/); assert.ok(!fs.existsSync(f.marker));
 });
