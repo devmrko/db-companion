@@ -70,7 +70,13 @@ public class AiHistoryRepository {
         String state=status(schema);if(MARKER.equals(state))return;
         var sources=LEGACY.stream().filter(name->legacy(schema,name)).toList();
         if(state==null) {
-            jdbc.execute(create(schema));
+            try { jdbc.execute(create(schema)); }
+            catch (RuntimeException ex) {
+                int code=com.dbcompanion.common.db.OracleErrorDetails.firstCode(ex);
+                throw new MetadataEditException(503,"History table creation failed",
+                        "[HISTORY_CREATE_TABLE] DBC_AI_HISTORY · "+UiMessages.text("history.createTableFailed","Could not create the history table. Ask ADMIN to check CREATE TABLE, CREATE SEQUENCE (identity numbering) and DATA quota, then inspect existing objects before retrying.")
+                        +(code==0?"":" (ORA-"+String.format(Locale.ROOT,"%05d",code)+")"));
+            }
             jdbc.execute("COMMENT ON TABLE "+table(schema)+" IS '"+PENDING+"'");
         }
         status(schema);

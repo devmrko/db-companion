@@ -15,6 +15,9 @@ Do not ask an AI service to access the database. Work locally in this DB Compani
    for Windows, Oracle's archive, Java runtime and adding its bin directory to PATH.
    Check the current Oracle SQLcl installation documentation for the supported Java version.
    The wrapper also requires Python 3. Do not install it without confirmation.
+   If SQLcl exists outside PATH, add its actual bin directory for these wrapper calls.
+   If it reports a missing Java runtime, set JAVA_HOME to an installed compatible JDK
+   and rerun sql -V; do not mistake a launcher's zero exit code for version-check success.
 3. Ask the user to prepare `~/.dbcompanion/scenario.env` manually from
    `scripts/scenario/scenario.env.example`, outside the repository, with owner-only
    access (POSIX mode 600). Never read, display, copy, search, attach or log this secret
@@ -66,6 +69,8 @@ do not automatically rerun the entire script or change existing objects. Stop fo
 help rather than dropping/replacing a partially created object. Use
 WHENEVER SQLERROR EXIT FAILURE ROLLBACK and WHENEVER OSERROR EXIT FAILURE.
 Oracle DDL commits implicitly; rollback does not undo table creation/deletion.
+The ordinary wrapper overwrites sqlcl-output.log on each invocation: copy each sanitized
+log to a separate phase log before the next call. Never copy private credential files.
 Do not report success on SQLcl exit code alone: also inspect output for SP2-/SQLcl
 errors and run validation SQL. Bound retries; stop for user help if repeated failures
 require a scope, privilege, installation or credential change.
@@ -75,6 +80,11 @@ checks, and date bounds. Write around ten business validation questions with ref
 SQL and computed result values (answer key). Explicitly label the answer key as
 reference values calculated by the reference SQL, not independently proven business truth.
 Never invent successful counts/results. Record failures and unverified checks honestly.
+Check non-ASCII labels by round trip too; exit codes and numeric row counts do not prove
+text correctness. Use UNISTR with ASCII Unicode escapes for portable generated SQL when
+SQLcl stdin encoding is uncertain, and verify the stored label with an expected UNISTR
+value or ASCIISTR. Correct only the reviewed fixture rows after diagnosing a mismatch;
+never drop/reload or automatically rerun the whole script to fix encoding.
 
 Leave schema/data/validation scripts, business term definitions, the answer key, a
 result summary and sanitized execution output in config.outputDirectory. Do not save

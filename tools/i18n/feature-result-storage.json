@@ -1,0 +1,20 @@
+{
+  "history.createTableFailed": [
+    "이력 테이블을 생성하지 못했습니다. ADMIN에서 CREATE TABLE·CREATE SEQUENCE(이력 번호 자동 생성) 권한과 DATA 할당량을 확인하고, 기존 객체 상태를 확인한 뒤 다시 진행하세요.",
+    "Could not create the history table. Ask ADMIN to check CREATE TABLE, CREATE SEQUENCE (identity numbering) and DATA quota, then inspect existing objects before retrying.",
+    "无法创建历史表。请让 ADMIN 检查 CREATE TABLE、CREATE SEQUENCE（自动编号）权限和 DATA 配额，并检查现有对象后再重试。",
+    "履歴テーブルを作成できませんでした。ADMINでCREATE TABLE・CREATE SEQUENCE(履歴番号の自動採番)権限とDATA割当量を確認し、既存オブジェクトの状態を確認してから再試行してください。"
+  ],
+  "resultArchive.install": [
+    "결과 저장 테이블 생성",
+    "Create result storage table",
+    "创建结果存储表",
+    "結果保存テーブルを作成"
+  ],
+  "resultArchive.installing": [
+    "결과 저장 테이블 생성 중…",
+    "Creating result storage table…",
+    "正在创建结果存储表…",
+    "結果保存テーブルを作成中…"
+  ]
+}

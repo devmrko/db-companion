@@ -31,6 +31,13 @@ public class SelectAiResultArchiveController {
     }
     @PostMapping("/ai-test/results/save") @ResponseBody
     public ResponseEntity<?> save(@RequestBody Save value,HttpServletRequest request){return respond(request,()->Map.of("id",service.save(session(request),value.resultId(),value.consent())));}
+    public record Install(boolean consent){
+        @com.fasterxml.jackson.annotation.JsonAnySetter public void reject(String key,Object value){throw new IllegalArgumentException("Unexpected request field");}
+    }
+    @GetMapping("/ai-test/results/storage") @ResponseBody
+    public ResponseEntity<?> storage(HttpServletRequest request){return respond(request,()->Map.of("storage",service.storage(session(request))));}
+    @PostMapping("/ai-test/results/storage") @ResponseBody
+    public ResponseEntity<?> install(@RequestBody Install value,HttpServletRequest request){return respond(request,()->Map.of("storage",service.install(session(request),value.consent())));}
     @GetMapping("/ai-executions/results/list") @ResponseBody
     public ResponseEntity<?> list(@RequestParam(defaultValue="") String from,@RequestParam(defaultValue="") String to,
             @RequestParam(defaultValue="") String profile,@RequestParam(defaultValue="") String question,
