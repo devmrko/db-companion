@@ -29,6 +29,7 @@ class SemanticReleaseTest {
         @Override public void install(String a,String b){installCalls++;storage="READY";}
     };
     final SemanticReleaseRepository repo=new SemanticReleaseRepository(jdbc,json){
+        @Override public boolean hasDeploymentState(String owner){return head.revision()>0||kinds.values().stream().anyMatch(t->Set.of(SemanticRelease.POINTER,SemanticRelease.DEPLOY).contains(t));}
         @Override public Map<String,Long> numbers(String owner){return Map.copyOf(numbers);}
         @Override public void assignNumber(String owner,String id){numbers.putIfAbsent(id,(long)numbers.size()+1);}
         @Override public void requireStoragePrivilege(){if(!canInstall)throw SemanticRelease.invalid();}
@@ -82,9 +83,18 @@ class SemanticReleaseTest {
     }
     @Test void immutableSnapshotHasHashAndDoesNotDeploy(){try(var s=session()){
         var v=service.create(s,"candidate",true);assertThat(v.content().terms()).containsExactly(term);assertThat(v.hash()).hasSize(64);
-        assertThat(service.status(s).head().revision()).isZero();assertThatThrownBy(()->service.active(s)).isInstanceOf(AiAssistant.Failure.class);assertThat(saved).hasSize(1);assertThat(physicalChecks).isEqualTo(1);
+        assertThat(service.status(s).head().revision()).isZero();assertThat(service.active(s)).isNull();assertThat(saved).hasSize(1);assertThat(physicalChecks).isEqualTo(1);
         var copy=json.readValue(saved.get(v.id()).payload(),Stored.class);assertThat(copy.read(json)).isEqualTo(v.content());
         assertThatThrownBy(()->new Stored(copy.hash(),copy.body()+" ").read(json)).isInstanceOf(AiAssistant.Failure.class);
+    }}
+    @Test void sharedHistoryWithoutDeploymentUsesCurrentSettingsWithoutWriting(){try(var s=session()){
+        kinds.put("other","SYNTHETIC_DATA");
+        assertThat(service.active(s)).isNull();assertThat(saved).isEmpty();assertThat(head.revision()).isZero();
+    }}
+    @Test void missingPointerAfterDeploymentCannotFallBackToCurrentSettings(){try(var s=session()){
+        kinds.put("deployment",SemanticRelease.DEPLOY);
+        assertThatThrownBy(()->service.active(s)).isInstanceOf(AiAssistant.Failure.class);
+        assertThat(saved).isEmpty();
     }}
     @Test void explicitPreferenceSurvivesLoginAndOverridesDeployment(){String first,second;
         try(var s=session()){first=service.create(s,"v1",true).id();second=service.create(s,"v2",true).id();service.deploy(s,first,head,"release",true);service.select(s,second,preference,true);assertThat(service.active(s).id()).isEqualTo(second);}

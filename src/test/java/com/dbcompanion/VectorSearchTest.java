@@ -15,6 +15,10 @@ class VectorSearchTest {
     private Search search(String provider,String owner,String model,String credential,String region,String input,String metric,int k,boolean consent) {
         return new Search(selection,"한글 질문 ' ?",provider,owner,model,credential,region,input,metric,k,consent);
     }
+    @Test void selectAiResourcePrincipalIsNotAcceptedAsAVectorCredential(){
+        assertThatThrownBy(()->search("ocigenai","","cohere.embed-v4.0","OCI$RESOURCE_PRINCIPAL","us-chicago-1","search_query","COSINE",3,true))
+            .isInstanceOf(Failure.class).hasMessageContaining("벡터용 Credential");
+    }
     @Test void genericDiscoveryAndSelectionDoNotAssumeFeedbackColumnNames() {
         VectorSearch.columns(selection,columns);
         assertThatThrownBy(()->VectorSearch.columns(new Selection("APP","ANY_TABLE","EXAMPLE_TEXT",""),columns)).isInstanceOf(Failure.class);

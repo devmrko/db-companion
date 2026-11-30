@@ -1,0 +1,80 @@
+{
+  "creation.historyHelp.title": [
+    "이력 저장 테이블 안내",
+    "Configuration history setup",
+    "配置变更历史设置",
+    "設定変更履歴の準備"
+  ],
+  "creation.historyHelp.purpose": [
+    "프로필·Agent·Task·Tool 등의 생성과 설정 변경을 누가, 언제 수행했는지와 변경 전후 값을 기록하는 DB Companion 전용 테이블입니다.",
+    "DB Companion uses this table to record who created or changed profiles, agents, tasks and tools, when they changed them, and the values before and after.",
+    "DB Companion使用此表记录配置文件、Agent、Task、Tool等的创建与配置变更，包括操作人、时间及变更前后的值。",
+    "プロファイル・Agent・Task・Toolなどの作成や設定変更について、実行者・日時・変更前後の値を記録するDB Companion専用テーブルです。"
+  ],
+  "creation.historyHelp.target": [
+    "대상 스키마",
+    "Target schema",
+    "目标架构",
+    "対象スキーマ"
+  ],
+  "creation.historyHelp.object": [
+    "생성할 테이블",
+    "Table to create",
+    "将创建的表",
+    "作成するテーブル"
+  ],
+  "creation.historyHelp.stepsTitle": [
+    "설정 방법",
+    "How to set up",
+    "设置步骤",
+    "設定手順"
+  ],
+  "creation.historyHelp.step1": [
+    "위 대상 스키마가 이번 작업에 사용할 로그인 계정인지 확인합니다.",
+    "Check that the target schema above is the login account intended for this work.",
+    "确认上方目标架构是本次操作使用的登录账户。",
+    "上記の対象スキーマが今回使用するログインアカウントか確認します。"
+  ],
+  "creation.historyHelp.step2": [
+    "이 안내를 닫고 ‘이력 저장 테이블 생성’을 누릅니다. 이 계정에서 처음 한 번 준비합니다.",
+    "Close this help and select ‘Create history table’. Prepare it once per account.",
+    "关闭此说明并选择“创建历史表”。每个账户仅需首次准备。",
+    "この説明を閉じて「履歴テーブルを作成」を選択します。アカウントごとに初回のみ準備します。"
+  ],
+  "creation.historyHelp.step3": [
+    "준비 완료 메시지가 나오고 프로필 입력란이 활성화되는지 확인합니다.",
+    "Wait for the ready message and check that the profile fields become available.",
+    "等待准备完成提示，并确认配置文件输入框已启用。",
+    "準備完了の表示とプロファイル入力欄の有効化を確認します。"
+  ],
+  "creation.historyHelp.step4": [
+    "이어서 프로필을 생성합니다. 생성·변경 기록은 해당 객체의 변경 이력에서 확인합니다.",
+    "Continue creating the profile. Inspect creation and change records in the object's change history.",
+    "继续创建配置文件。在相应对象的变更历史中查看创建与修改记录。",
+    "続けてプロファイルを作成します。作成・変更の記録は対象オブジェクトの変更履歴で確認します。"
+  ],
+  "creation.historyHelp.permission": [
+    "CREATE TABLE 권한과 테이블스페이스 할당량이 필요합니다. 권한·할당량이 부족하면 관리자가 DB 계정·권한 메뉴에서 대상 계정을 준비해야 합니다.",
+    "CREATE TABLE and a tablespace quota are required. If either is missing, an administrator must prepare the target account in DB accounts and privileges.",
+    "需要CREATE TABLE权限和表空间配额。如果缺少其中任何一项，请管理员在数据库账户与权限页面准备目标账户。",
+    "CREATE TABLE権限と表領域の割当量が必要です。不足する場合は、管理者がDBアカウント・権限画面で対象アカウントを準備します。"
+  ],
+  "creation.historyHelp.accountLink": [
+    "DB 계정·권한 화면 열기",
+    "Open DB accounts and privileges",
+    "打开数据库账户与权限",
+    "DBアカウント・権限を開く"
+  ],
+  "creation.historyHelp.effect": [
+    "생성 버튼은 대상 스키마에 실제 테이블을 만듭니다. DDL은 자동 커밋되며, 기존 버전의 앱 이력이 있으면 공통 테이블로 이관·검증합니다.",
+    "The create button creates a real table in the target schema. DDL commits automatically. Existing application history from earlier versions is migrated and verified.",
+    "创建按钮会在目标架构中创建实际表。DDL自动提交。若存在旧版本的应用历史，将迁移并验证这些记录。",
+    "作成ボタンは対象スキーマに実際のテーブルを作成します。DDLは自動コミットされます。旧バージョンのアプリ履歴があれば移行して検証します。"
+  ],
+  "creation.historyHelp.scope": [
+    "기존에 기록되지 않은 과거 변경이나 외부 도구의 변경은 소급 수집하지 않습니다. 도움말을 여는 것만으로는 DB 작업을 실행하지 않습니다.",
+    "Previously unrecorded changes and changes made through external tools are not collected retroactively. Opening this help does not execute database operations.",
+    "不会追溯收集过去未记录的变更或通过外部工具进行的变更。仅打开此说明不会执行数据库操作。",
+    "未記録の過去の変更や外部ツールによる変更は遡って収集しません。この説明を開くだけではDB操作を実行しません。"
+  ]
+}

@@ -9,6 +9,25 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.assertj.core.api.Assertions.*;
 
 class ProfileEditPolicyTest {
+    @Test void lifecycleUsesDedicatedApiAndVerifiesIdentityAndAllAttributes() {
+        var status=new Target("APP","P","status");
+        var before=data("1","same");
+        var after=new HashMap<String,Object>(before);
+        after.put("profile",Map.of("PROFILE_ID","1","STATUS","DISABLED","MODIFIED","later"));
+        assertThat(ProfileEditPolicy.value(before,status)).isEqualTo("ENABLED");
+        assertThat(ProfileEditPolicy.readbackMatches(status,before,after,"DISABLED",json)).isTrue();
+        assertThat(ProfileEditPolicy.readbackMatches(status,before,before,"DISABLED",json)).isFalse();
+        after.put("attributes",Map.of("model","OTHER","additional_instructions","same"));
+        assertThat(ProfileEditPolicy.readbackMatches(status,before,after,"DISABLED",json)).isFalse();
+        for(String state:List.of("ENABLED","DISABLED")){
+            assertThatCode(()->ProfileEditPolicy.input(status,state,json)).doesNotThrowAnyException();
+            assertThat(ProfileEditPolicy.statusSql("C##CLOUD$SERVICE",state))
+                .contains(state.equals("ENABLED")?"ENABLE_PROFILE":"DISABLE_PROFILE")
+                .contains("profile_name => ?").doesNotContain("SET_ATTRIBUTE","EXECUTE IMMEDIATE");
+        }
+        assertThatThrownBy(()->ProfileEditPolicy.input(status,"INVALID",json)).isInstanceOf(MetadataEditException.class);
+        assertThatThrownBy(()->ProfileEditPolicy.statusSql("C##CLOUD$SERVICE","INVALID")).isInstanceOf(MetadataEditException.class);
+    }
     @Test void setupAddsOnlyRequestedAttributeAndRejectsConcurrentChanges() {
         var before=Map.<String,Object>of("exists",true,"profile",Map.of("PROFILE_ID","1"),"attributes",Map.of("provider","oci"));
         for(String name:List.of("model","credential_name","object_list","comments","oci_compartment_id")) {

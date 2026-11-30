@@ -40,6 +40,8 @@ public final class ProfileEditPolicy {
         if (com.dbcompanion.model.AiMemoryPolicy.LINKS.contains(target.attribute()) && "".equals(value)) return;
         if (value == null || value.isBlank()) throw invalid(UiMessages.text("ui.db6144584361", "값을 입력해 주세요. 빈 값 저장이나 속성 삭제는 지원하지 않습니다."));
         unicode(value);
+        if ("status".equals(target.attribute()) && !Set.of("ENABLED","DISABLED").contains(value))
+            throw invalid(UiMessages.text("profileLifecycle.invalidStatus","ENABLED 또는 DISABLED를 선택하세요."));
         if (value.indexOf('\0') >= 0) throw invalid(UiMessages.text("ui.8c2eea79f90f", "내용에 NUL 문자를 사용할 수 없습니다."));
         if (value.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES)
             throw invalid(UiMessages.text("ui.2c41f4ca8f42", "내용은 UTF-8 기준 32,767바이트 이내로 입력해 주세요. 입력은 자르지 않습니다."));
@@ -72,6 +74,11 @@ public final class ProfileEditPolicy {
     public static String value(Map<String,Object> snapshot, Target target) {
         if (!Boolean.TRUE.equals(snapshot.get("exists")))
             throw new MetadataEditException(404, "Profile not found", UiMessages.text("ui.827fdc31d3d2", "프로필이 더 이상 존재하지 않습니다."));
+        if ("status".equals(target.attribute())) {
+            if(snapshot.get("profile") instanceof Map<?,?> fields && fields.get("STATUS") instanceof String status
+                    && Set.of("ENABLED","DISABLED").contains(status))return status;
+            throw new MetadataEditException(409,"Profile status missing",UiMessages.text("profileLifecycle.statusMissing","프로필 상태를 확인하지 못했습니다. 새로고침하세요."));
+        }
         if ("semantic_source".equals(target.attribute()) && snapshot.get("attributes") instanceof Map<?,?> fields
                 && !fields.containsKey(target.attribute())) return "[]";
         if (!(snapshot.get("attributes") instanceof Map<?,?> attributes))
@@ -118,8 +125,10 @@ public final class ProfileEditPolicy {
             for (String key:List.of("profile","attributes")) {
                 if (!(before.get(key) instanceof Map<?,?> a) || !(after.get(key) instanceof Map<?,?> b)) return false;
                 var left=new HashMap<>(a); var right=new HashMap<>(b);
-                String excluded=key.equals("profile")?"MODIFIED":target.attribute();
-                left.remove(excluded);right.remove(excluded);
+                if(key.equals("profile")){
+                    left.remove("MODIFIED");right.remove("MODIFIED");
+                    if("status".equals(target.attribute())){left.remove("STATUS");right.remove("STATUS");}
+                }else if(!"status".equals(target.attribute())){left.remove(target.attribute());right.remove(target.attribute());}
                 if (!left.equals(right)) return false;
             }
             return true;
@@ -129,5 +138,8 @@ public final class ProfileEditPolicy {
         return "DECLARE v_profile VARCHAR2(128) := ?; v_attribute VARCHAR2(128) := ?; v_value VARCHAR2(32767) := ?; BEGIN "
                 + ProfileHistorySql.object(owner,"DBMS_CLOUD_AI")
                 + ".SET_ATTRIBUTE(profile_name => v_profile, attribute_name => v_attribute, attribute_value => v_value); END;";
+    }
+    public static String statusSql(String owner,String status){
+        return AiLifecyclePolicy.sql(owner,"PROFILE",status);
     }
 }

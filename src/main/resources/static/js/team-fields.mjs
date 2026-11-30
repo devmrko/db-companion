@@ -1,5 +1,6 @@
 import {t} from './i18n.mjs';
 const specs={
+  status:{type:'status',help:t('aiLifecycle.help','ENABLED는 실행에 사용할 수 있는 상태, DISABLED는 비활성 상태입니다. 상태 변경은 전·후 이력으로 저장합니다. 실제 실행 성공 여부는 별도로 확인하세요.')},
   agents:{type:'assignments',help:t('ui.be4c726a4599', "Team에서 사용할 Agent와 Task 연결입니다. 위에서 아래 순서대로 처리합니다. 같은 Agent에 여러 Task를 연결할 수 있습니다.")},
   process:{type:'process',help:t('ui.df7b2b081695', "Task 처리 방식입니다. sequential은 지정한 순서대로 하나씩 처리합니다.")},
   supervisor_agent:{type:'agent',help:t('ui.3ffe2eb00a5f', "작업을 분배하는 Supervisor Agent입니다. workers 목록에 같은 Agent를 중복 지정하지 않습니다.")},
@@ -20,6 +21,7 @@ export function validateTeamValue(attribute,value,maxBytes=32767) {
   if(!value.isWellFormed()||value.includes('\0'))return t('ui.276b201421c0', "올바르지 않은 문자가 있습니다.");
   if(teamBytes(value)>maxBytes)return t('ui.2c41f4ca8f42', "내용은 UTF-8 기준 32,767바이트 이내로 입력해 주세요. 입력은 자르지 않습니다.");
   if(!teamField(attribute))return t('ui.6feceb03f35f', "이 속성은 편집할 수 없습니다.");
+  if(attribute==='status'&&!['ENABLED','DISABLED'].includes(value))return t('profileLifecycle.invalidStatus','ENABLED 또는 DISABLED를 선택하세요.');
   if(attribute==='process'&&value!=='sequential')return t('ui.a58741280753', "process는 sequential만 지원합니다.");
   if(attribute==='long_term_memory_length'&&(!/^\d+$/.test(value)||BigInt(value)<1n))return t('ui.6a6788643058', "1 이상의 정수를 입력해 주세요.");
   const validName=name=>name.trim()&&teamBytes(name)<=128&&name.isWellFormed()&&!name.includes('\0');

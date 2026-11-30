@@ -25,6 +25,9 @@ test('Oracle reference names preserve quoted identifiers',()=>{
   assert.equal(referenceValue('AGENT'),'AGENT');assert.equal(referenceValue('MiX"ed'),'"MiX""ed"');
 });
 test('memory integer and supported process; no invented modes',()=>{
+  assert.equal(teamField('status').type,'status');
+  for(const value of ['ENABLED','DISABLED'])assert.equal(validateTeamValue('status',value),'');
+  for(const value of ['enabled','UNKNOWN','ENABLE_TEAM()'])assert.ok(validateTeamValue('status',value));
   assert.equal(validateTeamValue('long_term_memory_length','30'),'');assert.equal(validateTeamValue('process','sequential'),'');
   for(const value of ['0','-1','1.2','1e2'])assert.ok(validateTeamValue('long_term_memory_length',value));
   assert.ok(validateTeamValue('process','parallel'));assert.ok(validateTeamValue('description','x'));

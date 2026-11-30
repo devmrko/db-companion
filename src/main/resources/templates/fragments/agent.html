@@ -5,6 +5,8 @@
          th:attr="data-component-kind=${label},data-object-kind=${objectKind},data-object-name=${item.name}">
   <div class="app-card-heading"><h2><span class="app-muted" th:text="${label}"></span> <span th:text="${item.name}"></span></h2><div class="app-history-toolbar">
     <span class="app-muted" th:if="${item.info != null}" th:text="${item.info.status}"></span>
+    <button th:if="${item.info != null and canEditObject}" type="button" class="btn app-btn app-btn-quiet" data-edit-object-attribute="status" th:text="#{profileLifecycle.change}"></button>
+    <button th:if="${item.info != null and label == 'Team' and teamEditable == true}" type="button" class="btn app-btn app-btn-quiet" data-edit-team-attribute="status" th:text="#{profileLifecycle.change}"></button>
     <button th:if="${item.info != null and canEditObject}" type="button" class="btn app-btn app-btn-quiet" data-open-object-history
             th:attr="data-kind=${objectKind},data-name=${item.name},aria-label=${item.name + #messages.msg('ui.3c14927fdb47')}" th:text="#{ui.e78d03ec8597}">변경 이력</button></div></div>
   <p th:if="${item.info == null}" class="app-agent-description" th:text="#{ui.0e68bd60002d}">참조된 항목이 없거나 조회 권한이 없습니다.</p>

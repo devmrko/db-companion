@@ -95,9 +95,9 @@ import('../vendor/ontology-flow/engine-workbench.js').then(({mountWorkbench})=>m
     spec=null;stored=null;loaded='';get('spec').value='';get('confirm').checked=false;
     get('results').hidden=true;get('detail-panel').hidden=true;get('inputs').replaceChildren();get('preview').replaceChildren();get('diagram').replaceChildren();
   }
-  async function refreshAgents() {
+  async function refreshAgents(resetSelection=true) {
     if(busy||!catalogSupported)return;
-    busy=true;clearSelection();controls();get('agents').replaceChildren();
+    busy=true;if(resetSelection)clearSelection();controls();get('agents').replaceChildren();
     try {
       const rows=await api('/agents?'+new URLSearchParams({schema:root.dataset.schema}));
       const first=el('option',rows.length?'등록된 Agent를 선택하세요':'등록된 Agent가 없습니다.');first.value='';get('agents').append(first);
@@ -171,6 +171,6 @@ import('../vendor/ontology-flow/engine-workbench.js').then(({mountWorkbench})=>m
       get('results').hidden=false;get('results').scrollIntoView({behavior:'smooth',block:'start'});message('DB 실행 응답을 받았습니다. 결과와 실행 경로를 확인하세요.');
     }catch(error){message(error.message);}finally{busy=false;get('confirm').checked=false;controls();}
   });
-  api('/capability?'+new URLSearchParams({schema:root.dataset.schema})).then(data=>{supported=data.supported;catalogSupported=data.catalog;storedSupported=data.stored;get('status').textContent=`파일 실행: ${supported?'지원 확인':'미확인'} · 등록 목록 조회: ${catalogSupported?'지원 확인':'미확인'} · 이름으로 실행: ${storedSupported?'지원 확인':'미확인'}`;controls();if(catalogSupported)refreshAgents();else get('catalog-status').textContent='이 DB에서 목록·상세 조회 API를 확인하지 못했습니다.';}).catch(error=>{get('status').textContent=error.message;});
+  api('/capability?'+new URLSearchParams({schema:root.dataset.schema})).then(data=>{supported=data.supported;catalogSupported=data.catalog;storedSupported=data.stored;get('status').textContent=`파일 실행: ${supported?'지원 확인':'미확인'} · 등록 목록 조회: ${catalogSupported?'지원 확인':'미확인'} · 이름으로 실행: ${storedSupported?'지원 확인':'미확인'}`;controls();if(catalogSupported)refreshAgents(false);else get('catalog-status').textContent='이 DB에서 목록·상세 조회 API를 확인하지 못했습니다.';}).catch(error=>{get('status').textContent=error.message;});
 }
 if(typeof document!=='undefined')document.querySelectorAll('[data-engine]').forEach(mountEngine);

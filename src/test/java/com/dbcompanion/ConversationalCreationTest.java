@@ -14,6 +14,8 @@ import static org.assertj.core.api.Assertions.*;
 class ConversationalCreationTest {
     @Test void permissionAdviceIsReadOnlyScopedAndDoesNotPretendToDetectMissingGrants(){
         var advice=AdminHelpController.advice("APP","APP","profile");
+        assertThat(advice.link()).isEqualTo("/db/accounts#companion-grants");
+        assertThat(AdminHelpController.advice("ADMIN","APP","semantic").link()).isEqualTo("/db/accounts#semantic-access");
         assertThat(advice.privilegeStatus()).isEqualTo("NOT_CHECKED");
         assertThat(advice.instructions()).extracting(com.dbcompanion.service.AdminHelpService.Instruction::sql).containsExactly("GRANT EXECUTE ON DBMS_CLOUD_AI TO \"APP\";\nGRANT CREATE SEQUENCE TO \"APP\";");
         assertThat(AdminHelpController.advice("ADMIN","APP","semantic").instructions()).isEmpty();

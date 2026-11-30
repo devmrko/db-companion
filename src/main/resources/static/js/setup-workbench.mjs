@@ -1,4 +1,4 @@
-import {assistantApi,assistantPost,profileLabel} from './ai-assistant.mjs';
+import {assistantApi,assistantPost,profileLabel,tokenValue} from './ai-assistant.mjs';
 import {validateProfileValue} from './profile-editor.mjs';
 import {t} from './i18n.mjs';
 import {creationConversation} from './profile-creation-chat.mjs';
@@ -6,6 +6,8 @@ import {navigationRequest,navigationItems} from './assistant-navigation.mjs';
 import {renderQueryData} from './query-result-view.mjs';
 import {resultArchiveAction} from './select-ai-result-archive.mjs';
 import {isCloneRequest,isConversationQuestion} from './conversation-turn.mjs';
+import {aiFailureSummary,renderAiFailure} from './ai-error-view.mjs';
+import {mountOciIamGuide} from './oci-iam-guide.mjs';
 
 const text=(key,fallback,...args)=>t('workbench.'+key,fallback,...args);
 const attributeNames={conversation:'conversation',comments:'comments',constraints:'constraints',model:'model',provider:'provider',temperature:'temperature',max_tokens:'max_tokens',object_list:'object_list',prompt:'prompt',semantic_source:'semantic_source'};
@@ -48,6 +50,12 @@ export function conversationRequest(turns,question){
   // Keep the current request intact. Never silently truncate a reviewed request.
   return value.length<=2000?value:question;
 }
+export function administrativeGuidanceChoices(executions=[]){
+  const allowed=new Set(['/db/accounts#companion-grants','/db/accounts#semantic-access','/db/accounts#ai-network','/db/security','/tables']);
+  return executions.filter(item=>item.name==='admin.advice').flatMap(item=>{
+    try{const value=JSON.parse(item.result);return allowed.has(value.link)?[{label:t('adminHelp.title','ADMIN 조치 안내'),href:value.link}]:[];}catch{return [];}
+  });
+}
 
 export function mountWorkbench(root,{api=assistantApi,doc=document}={}){
   if(root.dataset.workbenchMounted==='true')return;
@@ -61,7 +69,27 @@ export function mountWorkbench(root,{api=assistantApi,doc=document}={}){
   const post=(url,value)=>api(url,assistantPost(csrf,value));
   const button=(label,action)=>{const node=el('button',label,'btn app-btn app-btn-secondary');node.type='button';node.addEventListener('click',()=>{if(!busy)run(action);});return node;};
   function controls(){get('send').disabled=busy||root.dataset.allowed!=='true';get('input').disabled=busy||root.dataset.allowed!=='true';get('retarget').disabled=busy;const fields=get('body').querySelector('fieldset');if(fields)fields.disabled=busy;get('workspace').setAttribute('aria-busy',String(busy));}
-  async function run(work){if(busy)return;busy=true;controls();const progress=t('ui.8bf609c884ca','불러오는 중…');get('status').textContent=progress;try{await work();if(get('status').textContent===progress)get('status').textContent='';}catch(error){pending=null;const diagnostic=error.diagnostic,suffix=diagnostic?.code?' · '+diagnostic.code+(diagnostic.tool?' · '+diagnostic.tool:'')+(diagnostic.requestId?' · '+diagnostic.requestId:''):'';get('status').textContent=error.message+suffix;say('assistant',error.message+suffix);if(diagnostic)detail(get('body').querySelector('fieldset')||get('body'),t('setup.ai.toolResults','서비스 호출 결과'),diagnostic);}finally{busy=false;controls();}}
+  async function run(work){if(busy)return;busy=true;controls();const progress=t('ui.8bf609c884ca','불러오는 중…');get('status').textContent=progress;
+    try{await work();if(get('status').textContent===progress)get('status').textContent='';}
+    catch(error){
+      pending=null;const diagnostic=error.diagnostic,suffix=diagnostic?.code?' · '+diagnostic.code+(diagnostic.tool?' · '+diagnostic.tool:'')+(diagnostic.requestId?' · '+diagnostic.requestId:''):'';
+      const providerFailure=diagnostic?.code==='CONVERSATION_BACKEND'&&/ORA-20404/.test(error.message);
+      if(providerFailure){
+        const summary=aiFailureSummary({error:error.message});get('status').textContent=summary;say('assistant',summary);
+        const body=workspace(t('firstUse.inferenceRecovery','AI 호출 설정 확인'),'result');
+        renderAiFailure(body,{error:error.message,code:diagnostic.code,text:diagnostic.requestId});
+        body.append(el('p',t('firstUse.inferencePermissionHelp','모델 목록 조회 권한과 실제 AI 호출 권한은 별개입니다. 권한뿐 아니라 선택한 모델·리전·구획과 호출 API 지원도 확인하세요.')));
+        const iam=el('details',undefined,'app-disclosure'),guide=el('div',undefined,'app-disclosure-body');
+        iam.append(el('summary',t('firstUse.inferenceIam','OCI 사용 시 · AI 호출 권한 준비')),guide);mountOciIamGuide(guide);body.append(iam);
+        link(body,t('firstUse.profileAction','모델·리전·인증 설정 확인'),'/ai-profiles');
+        body.append(el('p',t('firstUse.noRetryHelp','설정 확인 후 같은 요청을 다시 전송하세요. 자동 재시도·DB 변경은 수행하지 않았습니다.')));
+      }else{
+        get('status').textContent=error.message+suffix;
+        say('assistant',error.message+suffix,diagnostic?.code==='CONVERSATION_INVALID_JSON'?[{label:t('firstUse.tokenAction','응답 토큰·대화 모델 확인'),action:()=>configureDialogue()}]:[]);
+      }
+      if(diagnostic)detail(get('body').querySelector('fieldset')||get('body'),t('setup.ai.toolResults','서비스 호출 결과'),diagnostic);
+    }finally{busy=false;controls();}
+  }
   function say(role,content,choices=[],proposal=null){
     if(role==='assistant')lastAssistant=content;
     const row=el('article',undefined,'setup-chat-message setup-chat-'+role);
@@ -259,24 +287,33 @@ export function mountWorkbench(root,{api=assistantApi,doc=document}={}){
   }
   function cancel(){reply=null;pending=null;creation.clear();workspace(text('workspace','현재 작업'),'waiting');say('assistant',text('cancelled','진행 중인 입력·변경안을 취소했습니다. 새 요청을 입력하세요.'));}
   async function configureDialogue(question=''){
-    queuedMessage=question;const options=await api('/ai-assistant/options');
+    queuedMessage=question;const options=await api('/ai-assistant/options?refresh=true');
     const body=workspace(t('dialogue.title','AI 대화 설정'),'select');
     body.append(el('p',t('dialogue.modelHelp','대화를 처리할 모델입니다. 생성·수정 대상 프로파일과는 별개입니다.')));
     detail(body,t('dialogue.capabilities','메뉴·서비스 역할·입출력'),await api('/ai-setup/conversation/catalogue'));
     const select=el('select');select.className='form-control';select.setAttribute('data-wb-dialogue-model','');
+    const placeholder=el('option',t('dialogue.selectModel','대화용 프로필 선택'));placeholder.value='';select.append(placeholder);
     for(const item of options.profiles){const option=el('option',profileLabel(item));option.value=item.name;option.selected=item.name===options.selected?.name;select.append(option);}body.append(select);
+    select.disabled=!options.profiles.length;
+    if(!options.profiles.length)body.append(el('p',t('dialogue.noModels','현재 계정에 ENABLED 상태인 AI 프로필이 없습니다. 프로필을 생성하거나 상태를 ENABLED로 변경한 뒤 모델 목록을 새로고침하세요.'),'app-notice'));
+    const tokenLabel=el('label',undefined,'app-field'),tokens=el('input');tokens.type='number';tokens.min='1';tokens.step='1';tokens.className='form-control';tokens.setAttribute('data-wb-dialogue-tokens','');tokens.value=options.tokens?.sessionMaxTokens??'';tokenLabel.append(el('span',t('assistant.tokens.title','최대 응답 토큰')),tokens);body.append(tokenLabel,el('p',t('firstUse.tokensHelp','비워 두면 프로필·제공자 값을 사용합니다. 복잡한 테이블 생성안은 긴 응답이 필요할 수 있습니다. 값은 이 로그인 세션에만 적용하며 모델별 허용 한도와 비용을 확인하세요.')));
+    select.addEventListener('change',()=>{tokens.value=select.value===options.selected?.name?(options.tokens?.sessionMaxTokens??''):'';});
     const consent=el('label',undefined,'setup-workspace-consent'),check=el('input');check.type='checkbox';check.setAttribute('data-wb-dialogue-consent','');
     consent.append(check,el('span',t('dialogue.consent','이 창에서 보내는 질문·최근 대화·설정 초안과 조회한 메타데이터를 선택한 AI 모델에 전송합니다. 메시지당 최대 7회 호출과 비용 발생에 동의합니다. DB 변경·SQL 실행은 별도로 확인합니다.')));body.append(consent);
     const start=button(t('dialogue.start','대화 시작'),async()=>{
       if(!check.checked||!select.value)return;
       await post('/ai-assistant/selection',{name:select.value});
       const fresh=await api('/ai-assistant/options');model=fresh.selected.name;
+      await post('/ai-assistant/tokens',{name:model,version:fresh.tokens.version,maxTokens:tokenValue(tokens.value),persistent:false,consent:false});
       dialogue={helper:model,version:fresh.tokens.version,consent:true};
       const queued=queuedMessage;queuedMessage='';
       if(queued)await converse(queued);else{if(creation.active())await creation.resume();say('assistant',t('dialogue.ready','AI 대화를 시작했습니다. 요청을 입력하세요.'));}
     });start.setAttribute('data-wb-dialogue-start','');start.disabled=true;
-    check.addEventListener('change',()=>{start.disabled=!check.checked||!select.value;});body.append(start);
-    if(!options.profiles.length)say('assistant',t('dialogue.noModels','대화에 사용할 활성 AI 프로파일이 없습니다. 프로파일 설정에서 모델·인증을 준비하세요.'));
+    const updateStart=()=>{start.disabled=!check.checked||!select.value;};
+    check.addEventListener('change',updateStart);select.addEventListener('change',updateStart);body.append(start);
+    link(body,t('firstUse.createHelper','새 탭에서 대화용 프로필 준비'),'/ai-profiles');
+    body.append(button(t('firstUse.refreshHelper','준비 후 모델 목록 새로고침'),()=>configureDialogue(queuedMessage)));
+    if(!options.profiles.length){say('assistant',t('dialogue.noModels','현재 계정에 ENABLED 상태인 AI 프로필이 없습니다. 프로필을 생성하거나 상태를 ENABLED로 변경한 뒤 모델 목록을 새로고침하세요.'));}
     else say('assistant',t('dialogue.choose','처음 한 번 대화 모델과 전송 동의를 선택하세요. 이후 입력은 AI가 대화 내용에 따라 처리합니다.'));
   }
   async function applyDialogue(result){
@@ -303,7 +340,9 @@ export function mountWorkbench(root,{api=assistantApi,doc=document}={}){
     const context={target,workspace:get('title').textContent,creation:creation.context(),lastAssistant,expectedInput:reply?expectedInput:''};
     let result;try{result=await post('/ai-setup/conversation/message',{question,...dialogue,context});}
     catch(error){if(error.status===409)dialogue=null;throw error;}
-    say('assistant',result.answer,result.action==='suggest'?[{label:t('dialogue.accept','제안 반영'),action:async()=>{say('user',t('dialogue.accept','제안 반영'));await creation.operate('draft',result.arguments);}}]:[],result.action==='suggest'?result.arguments:null);await applyDialogue(result);
+    const choices=administrativeGuidanceChoices(result.executions);
+    if(result.action==='suggest')choices.push({label:t('dialogue.accept','제안 반영'),action:async()=>{say('user',t('dialogue.accept','제안 반영'));await creation.operate('draft',result.arguments);}});
+    say('assistant',result.answer,choices,result.action==='suggest'?result.arguments:null);await applyDialogue(result);
     if(result.executions?.length){const body=get('body').querySelector('fieldset');if(body){body.querySelector('[data-wb-evidence]')?.remove();const evidence=detail(body,t('dialogue.evidence','사용한 서비스·조회 결과'),result.executions);evidence.setAttribute('data-wb-evidence','');}}
   }
   async function receive(raw){const question=raw.trim();if(!question)return;say('user',question);

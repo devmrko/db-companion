@@ -1,0 +1,14 @@
+{
+ "profileCreate.loadCompartments":["OCI 구획 조회","Load OCI compartments","查询 OCI 区间","OCI コンパートメントを取得"],
+ "profileCreate.compartmentTitle":["OCI 구획 목록에서 선택","Select an OCI compartment","选择 OCI 区间","OCI コンパートメントから選択"],
+ "profileCreate.compartmentHelp":["사용 가능한 DB Credential로 구획 목록을 조회하고 선택한 OCID를 입력란에 반영합니다. 목록 조회는 모델을 호출하거나 DB 설정을 변경하지 않습니다.","Lists compartments with an available DB credential and fills the selected OCID. Catalogue lookup does not invoke a model or change DB settings.","使用可用 DB 凭据查询区间并填入所选 OCID。列表查询不调用模型或修改 DB 设置。","利用可能な DB Credential で一覧を取得し、選択した OCID を入力に反映します。モデル呼び出しや DB 設定変更は行いません。"],
+ "profileCreate.lookupCredential":["목록 조회에 사용할 기존 DB Credential","Existing DB credential for catalogue lookup","列表查询用的现有 DB 凭据","一覧取得用の既存 DB Credential"],
+ "profileCreate.seedHelp":["조회 시작 리전은 공개 GenAI 리전 목록에서 선택합니다. 실제 구독 여부·모델 제공 여부와는 별도이며, 목록에 없으면 직접 입력하세요.","Select a lookup seed from public GenAI regions. Subscription and model availability are separate; use manual entry when absent.","从公开 GenAI 区域列表选择查询起始区域。订阅与模型可用性须另外确认，缺失时可手动输入。","照会開始リージョンを公開 GenAI 一覧から選択します。購読・モデルの提供状況とは別です。一覧にない場合は直接入力してください。"],
+ "profileCreate.compartmentSelected":["선택한 구획을 입력란에 반영했습니다. 생성은 코드 검토·동의 후 별도로 실행합니다.","Selected compartment filled in. Creation still requires separate code review and confirmation.","已填入所选区间，创建仍需单独审核代码并确认。","選択したコンパートメントを反映しました。作成には別途コード確認・同意が必要です。"],
+ "choiceInput.current":["현재 값 · 조회 후보와 별도","Current value · not a catalogue confirmation","当前值 · 不代表目录确认","現在値 · 一覧による確認とは別"],
+ "choiceInput.manual":["직접 입력","Enter manually","手动输入","直接入力"],
+ "choiceInput.choose":["조회된 값 선택","Select a retrieved value","选择查询值","取得した値を選択"],
+ "choiceInput.scope":["위 후보는 현재 계정의 기존 프로필 설정값입니다. 전체 지원 목록이나 호출 성공을 뜻하지 않습니다. OCI의 실제 목록은 아래에서 조회할 수 있습니다.","Candidates come from this account's existing profiles. They are not a full support list or proof of inference success. Query the live OCI catalogue below.","候选来自当前账户的现有配置，不代表完整支持列表或调用成功。可在下方查询 OCI 实时列表。","候補は現在のアカウントの既存プロファイル値です。全対応一覧や呼び出し成功を意味しません。下で OCI の一覧を照会できます。"],
+ "choiceInput.catalogue":["OCI 목록에서 찾기","Find in OCI catalogue","在 OCI 列表中查找","OCI 一覧から検索"],
+ "choiceInput.singleAttribute":["이번 저장 대상: {0}. 다른 구획·리전 선택은 목록 조회 범위에만 사용하며 함께 저장하지 않습니다.","Only {0} is saved. Other compartment/region choices set the lookup scope and are not saved with it.","本次仅保存 {0}。其他区间/区域选择仅用于查询范围，不一并保存。","今回の保存対象は {0} のみです。他のコンパートメント・リージョンは一覧取得範囲であり、同時に保存しません。"]
+}

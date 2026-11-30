@@ -17,6 +17,13 @@ import static org.assertj.core.api.Assertions.*;
 
 /** Pure production-policy tests. No simulated Oracle package, authentication or database. */
 class TeamEditPolicyTest {
+    @Test void lifecycleChangesOnlyMetadataStatus(){
+        var before=team("1",pairs,"sequential");var after=new Component("TEAM",new Item("1","TEAM","description","DISABLED","created","later"),before.attributes());
+        TeamEditPolicy.input(target("status"),"DISABLED",json);
+        assertThat(TeamEditPolicy.value(before,"status")).isEqualTo("ENABLED");
+        assertThat(TeamEditPolicy.readbackMatches(target("status"),before,after,"DISABLED",json)).isTrue();
+        assertThat(TeamEditPolicy.readbackMatches(target("status"),before,before,"DISABLED",json)).isFalse();
+    }
     private final JsonMapper json=JsonMapper.builder().build();
     private Target target(String attribute){return new Target("APP","TEAM",attribute);}
     private Component team(String id,String agents,String process){return new Component("TEAM",new Item(id,"TEAM","description","ENABLED","created","modified"),List.of(new Attribute("TEAM","agents",agents,"time"),new Attribute("TEAM","process",process,"time")));}

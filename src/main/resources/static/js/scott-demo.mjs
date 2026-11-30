@@ -12,6 +12,6 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-scott-setup]')
   get('verify').addEventListener('click',()=>run(async()=>{clear();const result=await assistantApi('/db/scott-demo/verify');show(result);get('message').textContent=label(result.verified?'installed':'failed');}));
   get('preview').addEventListener('click',()=>run(async()=>{clear();plan=await post('preview',{});get('sql').textContent=plan.statements.join(';\n\n')+';';get('review').hidden=false;get('message').textContent=label('warning');}));
   get('consent').addEventListener('change',controls);
-  get('install').addEventListener('click',()=>{if(!plan||!get('consent').checked)return;const token=plan.token;run(async()=>{clear();status=null;const result=await post('install',{token,confirmed:true});show(result);get('message').textContent=label(result.verified?'installed':'failed');});});
+  get('install').addEventListener('click',()=>{if(!plan||!get('consent').checked)return;const token=plan.token;run(async()=>{clear();status=null;const result=await post('install',{token,confirmed:true});show(result);status=await assistantApi('/db/scott-demo/status');get('message').textContent=label(result.verified?'installed':'failed');});});
   run(refresh);
 });

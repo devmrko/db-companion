@@ -13,6 +13,14 @@ export function objectPicker(container,raw,state,read,onInput,baseUrl) {
   const select=make('select',null,'form-select app-select'), add=make('button',t('ui.b73accca8a4a', "추가"),'btn app-btn app-btn-secondary');
   select.setAttribute('aria-label',t('ui.b7aefed103c7', "추가할 객체"));add.type='button';add.disabled=true;select.disabled=true;
   controls.append(owner,search,load,select,add);container.append(list,controls,note);
+  const schemaActions=make('div',null,'app-editor-actions'),addSchema=make('button',t('profileObjects.addSchema','선택 스키마 전체 추가'),'btn app-btn app-btn-secondary');
+  addSchema.type='button';schemaActions.append(addSchema);container.insertBefore(schemaActions,note);
+  const scopeHelp=make('p',t('profileObjects.schemaScope','스키마 전체는 현재 목록에 보이지 않는 관리 객체와 나중에 추가하는 객체도 포함할 수 있습니다. 업무 테이블만 사용하려면 개별 객체를 선택하세요.'),'app-muted');
+  container.insertBefore(scopeHelp,note);
+  addSchema.addEventListener('click',()=>{
+    try{raw.value=addObject(raw.value,owner.value,null);onInput();render();}
+    catch(error){note.textContent=error.message;}
+  });
   function render() {
     list.replaceChildren();
     try {
@@ -25,8 +33,8 @@ export function objectPicker(container,raw,state,read,onInput,baseUrl) {
         const remove=make('button',t('ui.ab6625092d13', "제거"),'btn app-btn app-btn-quiet');remove.type='button';remove.setAttribute('aria-label',t('ui.2f1e99ab48f7', "{0}.{1} 제거", entry.owner, entry.name??t('ui.e561c26c387a', "스키마 전체")));
         remove.addEventListener('click',()=>{raw.value=removeObject(raw.value,index);onInput();render();});row.append(label,remove);list.append(row);
       });
-      supported=true;load.disabled=false;
-    }catch(error){supported=false;note.textContent=error.message;load.disabled=true;add.disabled=true;}
+      supported=true;load.disabled=false;addSchema.disabled=false;
+    }catch(error){supported=false;note.textContent=error.message;load.disabled=true;add.disabled=true;addSchema.disabled=true;}
   }
   function resetChoices(){pending?.abort();generation++;choices=[];select.replaceChildren();select.disabled=true;add.disabled=true;load.disabled=!supported;note.textContent='';}
   owner.addEventListener('change',resetChoices);

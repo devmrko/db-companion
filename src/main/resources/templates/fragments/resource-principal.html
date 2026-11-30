@@ -1,0 +1,16 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<section th:fragment="panel" id="resource-principal" class="app-card app-module-card" data-resource-principal>
+ <h2 th:text="#{rpSetup.title}"></h2><p th:text="#{rpSetup.definition}"></p><p class="app-muted" th:text="#{rpSetup.help}"></p>
+ <input type="hidden" data-rp-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
+ <div class="app-creation-grid">
+  <label class="app-field"><span th:text="#{rpSetup.operation}"></span><select class="form-select" data-rp-operation><option value="RP_USER" th:text="#{authSetup.user}"></option><option value="RP_DATABASE" th:text="#{authSetup.database}"></option></select></label>
+  <label class="app-field" data-rp-target-field><span th:text="#{authSetup.target}"></span><select class="form-select" data-rp-name disabled><option value="" th:text="#{accountGrant.loading}"></option></select></label>
+ </div>
+ <p class="app-muted" data-rp-mode-help></p>
+ <div class="app-actions"><button type="button" class="btn app-btn app-btn-quiet" data-rp-refresh th:text="#{accountGrant.refresh}"></button><button type="button" class="btn app-btn app-btn-secondary" data-rp-preview disabled th:text="#{rpSetup.generate}"></button></div>
+ <section data-rp-review hidden><pre class="app-preview-source" data-code-language="sql" data-rp-sql></pre><p class="app-muted" data-rp-binding></p>
+  <label class="app-check-field"><input type="checkbox" data-rp-consent><span th:text="#{rpSetup.consent}"></span></label>
+  <button type="button" class="btn app-btn app-btn-primary" data-rp-apply disabled th:text="#{rpSetup.apply}"></button>
+ </section>
+ <p role="status" aria-live="polite" data-rp-message></p><pre class="app-preview-source" data-code-language="json" data-rp-result></pre>
+</section></body></html>

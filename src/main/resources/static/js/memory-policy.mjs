@@ -1,3 +1,4 @@
+import {mountOciIamGuide} from './oci-iam-guide.mjs';
 export function normalizeResourceName(value) { return String(value??'').trim().toUpperCase(); }
 export function memoryPrerequisite(profile, settings) {
   if(!profile)return {ready:false,state:'ACTION',message:'필수: 추출·임베딩용 프로필 선택'};
@@ -16,6 +17,7 @@ export function linkChoices(attribute, status) {
   return attribute==='memory_store_name'?status.stores.map(r=>r.name):status.guardrails.filter(r=>r.status?.toUpperCase()==='ENABLED').map(r=>r.name);
 }
 export function mountMemoryPolicy(root) {
+  const embeddingIam=root.querySelector('[data-memory-embedding-iam]');if(embeddingIam)mountOciIamGuide(embeddingIam);
   const get=n=>root.querySelector(`[data-mp-${n}]`);
   let busy=false, status=null, memoryReady=false, prerequisiteRevision=0;
   const attempted=new Set();
@@ -34,7 +36,7 @@ export function mountMemoryPolicy(root) {
     for(const control of get('extract').elements)control.disabled=busy||!status?.settings.memory_store_name;
     for(const form of root.querySelectorAll('[data-mp-form]')) {
       const supported=!!status?.capability[form.dataset.mpForm];
-      for(const control of form.elements)control.disabled=busy||!supported||attempted.has(form.dataset.mpForm);
+      for(const control of form.elements)control.disabled=control.closest('[data-memory-embedding-iam]')?busy:busy||!supported||attempted.has(form.dataset.mpForm);
       if(form.dataset.mpForm==='memory')form.querySelector('[type="submit"]').disabled=busy||!supported||attempted.has('memory')||!memoryReady;
     }
   }
@@ -116,7 +118,7 @@ export function mountMemoryPolicy(root) {
       for(const row of rows){
         const details=document.createElement('details'),summary=document.createElement('summary'),text=document.createElement('pre');
         summary.textContent=`${row.created} · Conversation ${row.conversationId} · 입력 ${row.promptStatus??'미기록'} / 출력 ${row.responseStatus??'미기록'}`;
-        text.textContent=`질문\n${row.prompt??''}\n\n반환 응답\n${row.response??''}`;text.style.whiteSpace='pre-wrap';
+        text.textContent=`질문\n${row.prompt||'DB에 기록된 질문이 없습니다.'}\n\n반환 응답\n${row.response||'DB에 기록된 응답이 없습니다.'}`;text.style.whiteSpace='pre-wrap';
         details.append(summary,text);host.append(details);
       }
       if(!rows.length)host.textContent='기록된 대화가 없습니다.';
@@ -157,6 +159,10 @@ export function mountMemoryPolicy(root) {
   });
   document.addEventListener('memory-store-create-requested',()=>{
     const form=root.querySelector('[data-mp-form="memory"]');form.closest('details').open=true;
+    form.scrollIntoView({block:'center'});form.elements.name.focus();
+  });
+  document.addEventListener('guardrail-create-requested',()=>{
+    const form=root.querySelector('[data-mp-form="guardrail"]');form.closest('details').open=true;
     form.scrollIntoView({block:'center'});form.elements.name.focus();
   });
   get('refresh').addEventListener('click',refresh);refresh();

@@ -3,13 +3,14 @@
 <head th:replace="~{fragments/common :: head(#{menu.item.business-glossary})}"></head>
 <body class="app-shell"><aside th:replace="~{fragments/common :: sidebar}"></aside>
 <div class="app-main"><header th:replace="~{fragments/common :: topbar}"></header>
-<div class="app-content"><section th:replace="~{fragments/semantic-release :: panel}"></section></div>
 <main class="app-content" data-glossary-manager>
   <div class="app-page-heading"><th:block th:replace="~{fragments/common :: pageTitle('business-glossary')}"></th:block><a th:href="@{/ai-test}" th:text="#{businessGlossary.goTest}">Select AI 테스트</a></div>
+  <details class="app-disclosure app-section"><summary th:text="#{semantic.selection}">사용할 배포 버전</summary><section th:replace="~{fragments/semantic-release :: panel}"></section></details>
   <p><a class="app-inline-link" th:href="@{/db/functions/ai-query}" th:text="#{callable.title}">사용자용 AI 함수</a></p>
   <input type="hidden" th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}" data-glossary-csrf>
-  <section class="app-card app-glossary-card">
-    <h2 th:text="#{businessGlossary.storage}">저장소와 검색 설정</h2>
+  <details class="app-disclosure app-section" data-glossary-storage-panel>
+    <summary th:text="#{businessGlossary.storage}">저장소와 검색 설정</summary>
+    <section class="app-disclosure-body">
     <button th:replace="~{fragments/common :: sqlHelp('business-glossary', 'tokens')}"></button>
     <p th:text="#{businessGlossary.independent}">온톨로지·프로필과 독립적이며 로그인 소유 스키마에 저장합니다. 등록된 정의는 검증된 정답을 뜻하지 않습니다.</p>
     <p data-glossary-status class="app-filter-message"></p>
@@ -55,6 +56,7 @@ BEGIN
 END;
 /</pre><a href="https://docs.oracle.com/en/database/oracle/oracle-database/26/ccref/policy_tokens.html" target="_blank" rel="noopener noreferrer">Oracle POLICY_TOKENS</a></details>
   </section>
+  </details>
   <section class="app-card app-glossary-card">
     <div class="app-card-heading"><h2 th:text="#{businessGlossary.entries}">등록 용어</h2><button type="button" class="btn app-btn app-btn-primary" data-glossary-new disabled th:text="#{businessGlossary.new}">용어 등록</button></div>
     <div class="app-glossary-toolbar"><label><span th:text="#{businessGlossary.filter}">대표 용어 검색</span><input type="search" class="form-control" data-glossary-filter maxlength="256"></label><button type="button" class="btn app-btn app-btn-quiet" data-glossary-filter-run th:text="#{businessGlossary.find}">검색</button></div>

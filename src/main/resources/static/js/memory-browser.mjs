@@ -6,7 +6,7 @@ export function mountMemoryBrowser(root){
   const dialog=get('dialog');
   get('close').addEventListener('click',()=>dialog.close());
   const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text??'미지정';return el;};
-  function controls(){for(const el of get('form').elements)el.disabled=busy;get('prev').disabled=busy||!selection||page===0;get('next').disabled=busy||!next;}
+  function controls(){for(const el of get('form').elements)el.disabled=busy||!get('store').options.length;get('refresh').disabled=busy;get('prev').disabled=busy||!selection||page===0;get('next').disabled=busy||!next;}
   async function api(path,params){const response=await fetch(base+path+'?'+new URLSearchParams({schema:root.dataset.schema,...params}),{credentials:'same-origin',cache:'no-store'});
     if(response.redirected||response.status===401)throw Error('로그인 세션이 만료되었습니다.');
     if(!response.headers.get('content-type')?.includes('application/json'))throw Error('서버 응답을 확인하지 못했습니다.');
@@ -38,11 +38,13 @@ export function mountMemoryBrowser(root){
   get('form').addEventListener('submit',e=>{e.preventDefault();load();});
   get('store').addEventListener('change',()=>load());get('kind').addEventListener('change',()=>load());
   get('prev').addEventListener('click',()=>load(page-1));get('next').addEventListener('click',()=>load(page+1));
-  (async()=>{busy=true;controls();try{const data=await api('',{profile:''});const requested=new URLSearchParams(location.search).get('store');
+  async function refresh(){if(busy)return;busy=true;controls();try{const data=await api('',{profile:''});const requested=new URLSearchParams(location.search).get('store');
+    get('store').replaceChildren();
     for(const store of data.stores){const option=node('option',store.name);option.value=store.name;get('store').append(option);}
     if(requested){if(!data.stores.some(s=>s.name===requested))throw Error('요청한 저장소가 현재 로그인 소유자에게 없습니다.');get('store').value=requested;}
-    if(!data.stores.length)get('status').textContent='등록된 Memory Store가 없습니다. 프로필에서 저장소를 생성해 주세요.';
+    if(!data.stores.length){selection=null;next=false;get('rows').replaceChildren();get('page').textContent='';get('status').textContent='등록된 Memory Store가 없습니다. 프로필에서 저장소를 생성한 뒤 이 화면에서 목록을 새로고침하세요.';}
     busy=false;controls();await load();
-  }catch(e){get('status').textContent=e.message;busy=false;controls();}})();
+  }catch(e){get('status').textContent=e.message;busy=false;controls();}}
+  get('refresh').addEventListener('click',refresh);refresh();
 }
 if(typeof document!=='undefined')document.querySelectorAll('[data-memory-browser]').forEach(mountMemoryBrowser);

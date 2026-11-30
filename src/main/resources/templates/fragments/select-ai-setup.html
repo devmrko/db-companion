@@ -6,6 +6,7 @@
     <p th:text="#{selectAiSetup.scope}"></p>
     <h3 th:text="#{selectAiSetup.resourcePrincipal}"></h3>
     <p th:text="#{selectAiSetup.resourcePrincipalText}"></p>
+    <th:block th:replace="~{fragments/oci-iam :: guide}"></th:block>
     <pre class="app-preview-source" tabindex="0" th:text="#{selectAiSetup.resourcePrincipalSql}"></pre>
     <h3 th:text="#{selectAiSetup.apiKey}"></h3>
     <p th:text="#{selectAiSetup.apiKeyText}"></p>

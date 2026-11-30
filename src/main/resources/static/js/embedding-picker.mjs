@@ -1,3 +1,4 @@
+import {mountOciIamGuide} from './oci-iam-guide.mjs';
 export function databaseEmbeddingValue(model) { return `database: ${model}`; }
 export function ociEmbeddingQuery(settings) {
   if(settings.provider!=='oci')throw new Error('OCI 모델 목록은 provider=oci인 프로필에서 조회할 수 있습니다.');
@@ -7,7 +8,7 @@ export function ociEmbeddingQuery(settings) {
 export function embeddingPicker(host,value,data,read,changed,csrf) {
   let active=true,options=null,busy=false,nextPage='';
   const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
-  const label=(text,control)=>{const n=el('label',text,'app-config-field');n.append(control);host.append(n);};
+  const label=(text,control)=>{const n=el('label',text,'app-config-field');control.setAttribute('aria-label',text);n.append(control);host.append(n);};
   const mode=el('select',undefined,'form-select');
   for(const [key,text] of [['database','DB 내부 모델'],['oci','OCI 제공 모델'],['manual','직접 입력 · 기타 제공자']]){const o=el('option',text);o.value=key;mode.append(o);}
   label('모델 위치',mode);
@@ -19,6 +20,8 @@ export function embeddingPicker(host,value,data,read,changed,csrf) {
   const preview=el('input',undefined,'form-control');preview.readOnly=true;preview.value=data.value||'';label('저장할 embedding_model 값',preview);
   const current=el('p',data.value?`현재 DB 저장값: ${data.value}`:'현재 DB 저장값: 미설정','app-config-notice');host.append(current);
   const status=el('p','모델을 선택한 뒤 아래 저장 버튼으로 적용하세요.','app-config-notice');status.setAttribute('role','status');host.append(status);
+  const permission=el('details',undefined,'app-disclosure'),permissionBody=el('div',undefined,'app-disclosure-body');permissionBody.dataset.iamMode='CATALOG';
+  permission.append(el('summary','OCI 임베딩 모델 목록 조회 권한 안내'),permissionBody);permission.hidden=true;host.append(permission);mountOciIamGuide(permissionBody);
   function choose(text) { value.value=text;preview.value=text;changed(); }
   function empty(text) { candidates.replaceChildren();const option=el('option',text);option.value='';candidates.append(option); }
   function render() {
@@ -50,7 +53,9 @@ export function embeddingPicker(host,value,data,read,changed,csrf) {
       for(const model of result.page.items){const option=el('option',`${model.name}${model.deprecatedAt?' · 종료 예정 '+model.deprecatedAt:''}`);option.value=model.name;candidates.append(option);}
       nextPage=result.page.nextPage||'';fetchButton.textContent=nextPage?'다음 모델 더 보기':'OCI 목록 다시 조회';
       candidates.disabled=candidates.options.length<2;status.textContent='OCI 목록 조회 완료 · 목록 등재는 Select AI 호출 성공을 보장하지 않습니다. 실제 모델 호출은 수행하지 않았습니다.';
-    }catch(error){if(active)status.textContent=error.message;}finally{busy=false;if(active){mode.disabled=false;fetchButton.disabled=false;}}
+    }catch(error){if(active){status.textContent=error.message;permission.hidden=false;
+      const field=permissionBody.querySelector('[data-iam-field="compartment"]');if(field&&!field.value)field.value=options.settings.oci_compartment_id||'';
+    }}finally{busy=false;if(active){mode.disabled=false;fetchButton.disabled=false;}}
   });
   read('/ai-profiles/attribute/embedding-options?'+new URLSearchParams({schema:data.target.schema,profile:data.target.profile})).then(result=>{
     if(!active)return;options=result;mode.value=data.value?.startsWith('database:')?'database':result.settings.provider==='oci'?'oci':result.databaseModels.length?'database':'manual';render();

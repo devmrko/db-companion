@@ -13,6 +13,11 @@ test('long unicode text is retained with byte limits rather than character trunc
   for(const bad of ['', ' ', '\0', '\ud800', '한'.repeat(11000)])assert.ok(validateObjectValue('AGENT','role',bad));
 });
 test('toggles numbers and tool types are validated',()=>{
+  for(const kind of ['AGENT','TASK','TOOL']){
+    assert.equal(objectField(kind,'status').type,'status');
+    for(const value of ['ENABLED','DISABLED'])assert.equal(validateObjectValue(kind,'status',value),'');
+    for(const value of ['enabled','UNKNOWN','ENABLE_TOOL()'])assert.ok(validateObjectValue(kind,'status',value));
+  }
   for(const value of ['true','false','True'])assert.equal(validateObjectValue('AGENT','enable_human_tool',value),'');
   assert.ok(validateObjectValue('AGENT','enable_human_tool','yes'));
   for(const value of ['0','1.2','-1','NaN'])assert.ok(validateObjectValue('AGENT','short_term_memory_length',value));

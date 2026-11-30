@@ -14,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** Team-only input and optimistic concurrency rules. No inferred task or agent changes. */
 public final class TeamEditPolicy {
     public static final int MAX_BYTES = 32767;
-    public static final Set<String> EDITABLE = Set.of("agents", "process", "supervisor_agent", "long_term_memory_length");
+    public static final Set<String> EDITABLE = Set.of("status", "agents", "process", "supervisor_agent", "long_term_memory_length");
     private TeamEditPolicy() {}
     private static MetadataEditException invalid(String message) {
         return new MetadataEditException(400, "Invalid team edit", message);
@@ -47,6 +47,7 @@ public final class TeamEditPolicy {
         if (value.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES)
             throw invalid(UiMessages.text("ui.2c41f4ca8f42", "내용은 UTF-8 기준 32,767바이트 이내로 입력해 주세요. 입력은 자르지 않습니다."));
         switch (target.attribute()) {
+            case "status" -> AiLifecyclePolicy.validate(value);
             case "agents" -> assignments(value, json);
             case "process" -> {
                 if (!"sequential".equals(value)) throw invalid(UiMessages.text("ui.a58741280753", "process는 sequential만 지원합니다."));
@@ -88,6 +89,7 @@ public final class TeamEditPolicy {
     public static String value(Component team, String attribute) {
         if (team == null || team.info() == null)
             throw new MetadataEditException(404, "Team not found", UiMessages.text("ui.4a45b4224a1d", "Team이 더 이상 존재하지 않습니다."));
+        if("status".equals(attribute))return AiLifecyclePolicy.current(team.info().status());
         return team.attributes().stream().filter(a -> a.name().equals(attribute)).findFirst()
                 .orElseThrow(() -> new MetadataEditException(409, "Team attribute missing", UiMessages.text("ui.ad8ad211b20d", "속성이 변경되었습니다. Team 상세를 다시 열어 주세요."))).value();
     }
@@ -120,7 +122,7 @@ public final class TeamEditPolicy {
             if (!equivalent(target.attribute(),desired,value(after,target.attribute()),json)) return false;
             var a=before.info(); var b=after.info();
             if (!Objects.equals(a.id(),b.id()) || !Objects.equals(a.name(),b.name())
-                    || !Objects.equals(a.description(),b.description()) || !Objects.equals(a.status(),b.status())
+                    || !Objects.equals(a.description(),b.description()) || !"status".equals(target.attribute())&&!Objects.equals(a.status(),b.status())
                     || !Objects.equals(a.created(),b.created())) return false;
             return otherValues(before,target.attribute()).equals(otherValues(after,target.attribute()));
         } catch (MetadataEditException ex) { return false; }

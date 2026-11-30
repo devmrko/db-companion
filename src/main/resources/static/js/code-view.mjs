@@ -9,7 +9,7 @@ export function isSql(text){
 export function mountCodeViews(root){
   const views=new WeakMap();
   const update=pre=>{
-    if(pre.closest('.app-code-view'))return;
+    if(pre.closest('.app-code-view,.app-json-view'))return;
     const sql=pre.dataset.codeLanguage==='sql'||isSql(pre.textContent);
     const json=!sql&&jsonTree(pre.textContent);
     let view=views.get(pre);

@@ -112,6 +112,7 @@ public class AgentObjectEditRepository {
                 +"', attribute_name => v_attribute, attribute_value => v_value); END;";
     }
     public void save(String owner,Target target,String value) {
+        if("status".equals(target.attribute())){jdbc.update(com.dbcompanion.common.db.AiLifecyclePolicy.sql(owner,target.kind().name(),value),s->s.setString(1,apiName(target.name())));return;}
         jdbc.update(sql(owner,target.kind()),statement->{statement.setString(1,apiName(target.name()));statement.setString(2,target.attribute());statement.setString(3,value);});
     }
     public static String apiName(String name) { return "\""+name.replace("\"","\"\"")+"\""; }

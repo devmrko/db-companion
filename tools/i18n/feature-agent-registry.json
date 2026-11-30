@@ -1,0 +1,4 @@
+{
+ "agentRegistry.selectHelp":["Select AI의 Team·Agent·Task·Tool을 구성합니다. AgentSpec 기반 워크플로우의 등록 목록은 ‘워크플로우 편집·실행’에서 별도로 관리합니다.","Configure Select AI Teams, Agents, Tasks and Tools. AgentSpec workflow registrations are separate and appear in Workflow editing and execution.","配置 Select AI 的 Team、Agent、Task 和 Tool。AgentSpec 工作流注册列表独立显示在工作流编辑与执行中。","Select AI の Team・Agent・Task・Tool を設定します。AgentSpec ワークフローの登録一覧は「ワークフロー編集・実行」で別に管理します。"],
+ "agentRegistry.engineHelp":["AgentSpec 기반 워크플로우용 화면입니다. ‘에이전트 구성’의 Select AI Team·Agent 목록과는 별도입니다.","This page runs AgentSpec workflows. Its registry is separate from the Select AI Teams and Agents in Agent configuration.","此页面用于 AgentSpec 工作流，其注册列表与代理配置中的 Select AI Team、Agent 列表不同。","AgentSpec ワークフロー用の画面です。「エージェント設定」の Select AI Team・Agent 一覧とは別です。"]
+}

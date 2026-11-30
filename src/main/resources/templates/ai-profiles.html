@@ -47,7 +47,7 @@
         <div><dt th:text="#{ui.c55831fbc2ba}">프로필명</dt><dd th:text="${profile.name}"></dd></div>
         <div><dt th:text="#{ui.3f863f643fcc}">스키마</dt><dd th:text="${selectedSchema}"></dd></div>
         <div><dt>ID</dt><dd th:text="${profile.id}"></dd></div>
-        <div><dt th:text="#{ui.e10195a1239f}">상태</dt><dd th:text="${profile.status}"></dd></div>
+        <div><dt th:text="#{ui.e10195a1239f}">상태</dt><dd><span class="app-badge" th:text="${profile.status}"></span> <button th:if="${profileEditable}" type="button" class="btn app-btn app-btn-quiet" data-edit-profile-attribute="status" th:text="#{profileLifecycle.change}"></button><p class="app-muted app-field-help" th:if="${profile.status == 'DISABLED'}" th:text="#{profileLifecycle.disabledHelp}"></p></dd></div>
         <div><dt th:text="#{ui.8c3f651d3083}">설명</dt><dd class="app-metadata-text" th:text="${profile.description}"></dd></div>
         <div><dt th:text="#{ui.5efd3ddd4584}">생성일</dt><dd th:text="${profile.created}"></dd></div>
         <div><dt th:text="#{ui.d3a98476e16a}">수정일</dt><dd th:text="${profile.modified}"></dd></div>
@@ -65,7 +65,7 @@
         </tbody>
       </table>
     </section>
-    <th:block th:if="${page != null}"><th:block th:replace="~{fragments/semantic-context :: panel}"></th:block></th:block>
+    <th:block th:if="${page != null and profileName != null}"><th:block th:replace="~{fragments/semantic-context :: panel}"></th:block></th:block>
     <th:block th:if="${page != null and profileName != null and profileEditable}"><th:block th:replace="~{fragments/memory-policy :: panel}"></th:block></th:block>
     <th:block th:if="${page != null and profileName != null and profileEditable}"><th:block th:replace="~{fragments/profile-editor :: editor}"></th:block></th:block>
   </main>

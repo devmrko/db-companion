@@ -12,6 +12,7 @@
 </head>
 <body>
 <svg th:fragment="icon(name)" class="app-icon" aria-hidden="true" focusable="false"><use th:href="@{/icons.svg} + '#' + ${name}"></use></svg>
+<details th:fragment="contextHelp(titleKey, content)" class="app-dds-help"><summary th:aria-label="${#messages.msg(titleKey)}">?</summary><div th:insert="${content}"></div></details>
 <button th:fragment="sqlHelp(feature, operation)" type="button" class="btn app-btn app-btn-secondary app-sql-help-button" th:attr="data-sql-help-for=${feature},data-sql-help-operation=${operation}" th:aria-label="#{sqlHelp.open}" th:title="#{sqlHelp.open}">SQL ?</button>
 <th:block th:fragment="pageTitle(key)"><h1 th:text="${#messages.msg('menu.item.' + key)}"></h1><span class="app-badge" th:if="${#messages.msgOrNull('menu.term.' + key) != null}" th:text="${#messages.msg('menu.term.' + key)}"></span></th:block>
 <a th:fragment="brand" class="app-brand" th:href="@{/login}" th:aria-label="#{ui.542681d48a34}">

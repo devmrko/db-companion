@@ -35,11 +35,18 @@ document.querySelectorAll('[data-sidebar-toggle]').forEach((button) => {
     button.setAttribute('aria-label', collapsed ? t('ui.1f213133dc70', "메뉴 펼치기") : t('ui.9f6ec12024c7', "메뉴 접기"));
     button.title = collapsed ? t('ui.1f213133dc70', "메뉴 펼치기") : t('ui.9f6ec12024c7', "메뉴 접기");
   };
-  try { setCollapsed(sessionStorage.getItem('sidebarCollapsed') === 'true'); } catch (_) { /* Storage is optional. */ }
+  const compactViewport = window.matchMedia('(max-width: 700px)');
+  let desktopCollapsed = false;
+  try { desktopCollapsed = sessionStorage.getItem('sidebarCollapsed') === 'true'; } catch (_) { /* Storage is optional. */ }
+  setCollapsed(compactViewport.matches || desktopCollapsed);
+  compactViewport.addEventListener('change', () => setCollapsed(compactViewport.matches || desktopCollapsed));
   button.addEventListener('click', () => {
     const collapsed = !document.body.classList.contains('is-sidebar-collapsed');
     setCollapsed(collapsed);
-    try { sessionStorage.setItem('sidebarCollapsed', String(collapsed)); } catch (_) { /* Storage is optional. */ }
+    if (!compactViewport.matches) {
+      desktopCollapsed = collapsed;
+      try { sessionStorage.setItem('sidebarCollapsed', String(collapsed)); } catch (_) { /* Storage is optional. */ }
+    }
   });
 });
 

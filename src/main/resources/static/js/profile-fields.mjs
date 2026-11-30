@@ -1,9 +1,12 @@
 import {t} from './i18n.mjs';
 const fields = {
+  status: ['select', t('profileLifecycle.statusHelp','대화 모델 목록에는 ENABLED 프로필만 표시합니다. 상태 변경도 변경 전·후 이력으로 저장합니다.'), {choices:['ENABLED','DISABLED']}],
   semantic_source: ['multiline', t('semanticContext.attachNote','Source-name JSON array. [] detaches all sources.')],
   annotations: ['boolean', t('ui.8320d61d1e1a', "테이블·컬럼의 Annotation을 AI 질의 생성에 참고할 메타데이터로 포함합니다.")],
   comments: ['boolean', t('ui.203d8195608e', "테이블·컬럼 코멘트를 AI 질의 생성에 참고할 메타데이터로 포함합니다.")],
   conversation: ['boolean', t('ui.9176dc4a15ab', "이 프로필에서 대화 이력을 사용합니다.")],
+  memory_store_name: ['text', t('profileMemory.storeHelp','대화에서 추출한 장기 기억을 재사용할 저장소입니다. 먼저 Memory Store를 생성한 뒤 선택하세요. 연결만으로 과거 대화가 즉시 추출되지는 않습니다. 연결 해제는 저장소나 기록을 삭제하지 않습니다.')],
+  guardrail: ['text', t('profileMemory.guardHelp','이 프로필의 입력·응답을 검사할 활성 Guardrail입니다. detect는 탐지, enforce는 차단을 요청합니다. 정책 생성과 연결, 실제 검사 결과를 각각 확인하세요. 연결 해제는 정책을 삭제하지 않습니다.')],
   enforce_object_list: ['boolean', t('ui.7e405ef01b8a', "AI가 생성하는 SQL의 참조 대상을 object_list에 지정한 객체로 제한합니다. DB 접근 권한을 부여하는 설정은 아닙니다.")],
   constraints: ['boolean', t('ui.2fb13caf3916', "기본키·외래키 등 관계 제약조건을 AI에 전달할 메타데이터에 포함합니다.")],
   case_sensitive_values: ['boolean', t('ui.9c136f8fb193', "AI가 문자열 값을 비교하는 SQL을 만들 때 대소문자를 구분하도록 안내합니다.")],

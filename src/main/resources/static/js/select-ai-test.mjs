@@ -9,6 +9,7 @@ import {mountProgress} from './select-ai-progress.mjs';
 import {mountResultReview} from './select-ai-result-review.mjs';
 import {renderQueryData} from './query-result-view.mjs';
 import {resultArchiveAction} from './select-ai-result-archive.mjs';
+import {aiFailureSummary,renderAiFailure} from './ai-error-view.mjs';
 
 export const validQuestion=value=>typeof value==='string'&&value.trim().length>0&&value.length<=16000&&!value.includes('\0');
 export const canPrepare=(selected,question,busy)=>Boolean(selected)&&validQuestion(question)&&!busy;
@@ -128,8 +129,9 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
     if(outcome.memory){const note=document.createElement('p');note.className='app-alert';note.textContent=`${outcome.memory.status} · 대화 ID: ${outcome.memory.conversationId}${outcome.memory.store?' · Memory Store: '+outcome.memory.store:''}`;host.append(note);}
     if(outcome.confirmation){const details=document.createElement('details'),summary=document.createElement('summary'),text=document.createElement('pre');summary.textContent=t('aitest.condition.confirmed','사용자 확정 조건');text.className='app-preview-value';text.textContent=JSON.stringify(outcome.confirmation,null,2);details.append(summary,text);host.append(details);}
     renderGlossarySnapshot(host,outcome.glossary);
-    if(outcome.error){const error=document.createElement('p');error.className='app-alert is-error';error.textContent=[outcome.error,outcome.code,outcome.phase].filter(Boolean).join(' · ');host.append(error);}
-    if(outcome.text){
+    const history=get('history');if(history)history.href=outcome.action==='CHAT'?'/ai-executions':'/ai-executions/sql';
+    if(outcome.error)renderAiFailure(host,outcome);
+    if(outcome.text&&!outcome.error){
       if(outcome.action==='SQL'&&!outcome.error&&isSqlResponse(outcome.text))mountSourceViewer(host,[{type:'SQL',text:outcome.text}],null);
       else {const text=document.createElement('div');text.className='app-assistant-result';text.textContent=outcome.text;host.append(text);}
     }
@@ -255,7 +257,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
     if(!canSend(prepared,get('consent').checked,busy||remoteRunning))return;
     const token=prepared.preview.token;prepared=null;busy=true;controls();dialog.close();
     message(t('aitest.generating','요청 처리 중…'));
-    try{const result=await post('generate',{token,consent:true});if(result.action==='PROMPT')renderPrompt(result);else render(result);inspection.refreshPrompt();renderReview(null);message(result.error||'',Boolean(result.error));}
+    try{const result=await post('generate',{token,consent:true});if(result.action==='PROMPT')renderPrompt(result);else render(result);inspection.refreshPrompt();renderReview(null);message(aiFailureSummary(result),Boolean(result.error));}
     catch(ex){message(`${ex.message} ${t('aitest.uncertain','결과가 불확실합니다. 새로고침으로 상태를 확인하세요. 자동 재시도하지 않았습니다.')}`,true);remoteRunning=true;}
     finally{busy=false;controls();}
   });

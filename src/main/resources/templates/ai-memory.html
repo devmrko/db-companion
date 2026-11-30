@@ -18,6 +18,7 @@
         <button class="btn app-btn" type="submit">조회·검색</button>
       </form>
       <p class="app-config-notice" data-mb-status role="status"></p>
+      <div class="app-editor-actions"><a class="btn app-btn app-btn-secondary" href="/ai-profiles" data-mb-setup th:text="#{profileMemory.openSetup}">Memory Store 생성·프로필 연결</a><button type="button" class="btn app-btn app-btn-secondary" data-mb-refresh>저장소 목록 새로고침</button></div>
       <details><summary>ID의 의미 · ?</summary><dl class="app-config-summary"><div><dt>Store ID</dt><dd>여러 대화의 기억을 담는 저장소 식별자입니다.</dd></div><div><dt>Record ID</dt><dd>메시지·기억·요약 한 건의 식별자입니다. 참여자 정보는 Actor ID를 표시합니다.</dd></div><div><dt>Thread ID</dt><dd>기록이 속한 대화 묶음입니다. Select AI에서 추출한 기억은 원본 Conversation ID와 연결됩니다.</dd></div><div><dt>User / Agent ID</dt><dd>기억이 연결된 사용자와 에이전트 식별자입니다. 앱 로그인 이름과 같다고 가정하지 않습니다.</dd></div><div><dt>Space ID</dt><dd>기억의 공간·범위를 구분하는 식별자입니다. 없는 값은 미지정으로 표시합니다.</dd></div></dl></details>
       <div data-mb-rows></div>
       <div class="app-config-actions"><button type="button" class="btn app-btn" data-mb-prev disabled>이전</button><span data-mb-page></span><button type="button" class="btn app-btn" data-mb-next disabled>다음</button></div>

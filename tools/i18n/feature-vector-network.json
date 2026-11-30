@@ -1,0 +1,5 @@
+{
+ "aiFailure.networkAcl": ["DB 사용자의 외부 통신이 ACL로 차단되었습니다. ADMIN의 계정·권한 설정에서 해당 사용자와 호출 호스트의 통신 권한을 확인하세요. OCI IAM 호출 권한과는 별도입니다.","The DB user's outbound request was blocked by a network ACL. As ADMIN, review the user and exact host under Accounts and privileges. This is separate from OCI IAM authorization.","数据库用户的外部请求被网络 ACL 阻止。请 ADMIN 在账户权限设置中检查该用户和目标主机的权限。这与 OCI IAM 授权不同。","DB ユーザーの外部通信がネットワーク ACL で拒否されました。ADMIN でアカウント権限設定から対象ユーザーと呼び出しホストを確認してください。OCI IAM 認可とは別の設定です。"],
+ "aiFailure.networkGuide": ["ADMIN · AI 제공자 통신 권한 설정","ADMIN · AI provider network access","ADMIN · AI 提供方网络权限","ADMIN · AI プロバイダー通信権限"],
+ "aiFailure.networkHost": ["설정 대상 호스트: {0}. 직접 입력(CUSTOM)에서 URL·경로를 제외한 이 호스트 하나만 검토하세요.","Target host: {0}. Use CUSTOM to review this exact hostname, without a URL scheme or path.","目标主机：{0}。使用 CUSTOM 检查这个准确的主机名，不含 URL 协议或路径。","対象ホスト: {0}。CUSTOM で URL スキームやパスを含めず、このホスト名だけを確認してください。"]
+}

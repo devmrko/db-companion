@@ -13,6 +13,15 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import static org.assertj.core.api.Assertions.*;
 
 class AiNetworkSetupTest {
+    @Test void customDomainsAreCanonicalExactHostsAndRejectUrlsWildcardsAndSql(){
+        var input=new Input("APP_TEST","CUSTOM"," LLM.Example.com. ");
+        assertThat(AiNetworkSetupService.host(input)).isEqualTo("llm.example.com");
+        assertThat(AiNetworkSetupService.sql(input)).contains("host => 'llm.example.com'","principal_name => 'APP_TEST'").doesNotContain("*","lower_port");
+        for(String host:List.of("","*","*.example.com","https://llm.example.com","llm.example.com/v1","llm.example.com:8443","user@llm.example.com","example.com?x=1","127.0.0.1","::1","localhost","bad..example","-bad.example","bad_.example","x'.example","bad\n.example","a".repeat(64)+".example"))
+            assertThatThrownBy(()->AiNetworkSetupService.host(new Input("APP_TEST","CUSTOM",host))).isInstanceOf(AiAssistant.Failure.class);
+        assertThat(AiNetworkSetupService.host(new Input("APP_TEST","CUSTOM","모델.example"))).startsWith("xn--").endsWith(".example");
+        assertThat(AiNetworkSetupService.host(new Input("APP_TEST","OPENAI","ignored.example"))).isEqualTo("api.openai.com");
+    }
     PoolSession session(String name){var s=new PoolSession(new HikariDataSource(),"LOW",()->{});s.initialize(new DatabaseSession(new DatabaseInfo(name,name,"LOW","DB"),List.of(name)));return s;}
     @Test void fixedExactHostsAndPrincipalsRejectInjectionAndBroadAccess(){
         assertThat(AiNetworkSetupService.sql(new Input("ADMIN","OPENAI"))).contains("'api.openai.com'","XS$NAME_LIST('http')","principal_name => 'ADMIN'").doesNotContain("connect","*","REMOVE","CREATE_ACL");
@@ -20,8 +29,9 @@ class AiNetworkSetupTest {
         for(String provider:List.of("*","api.openai.com","OPENAI'","OCI","http://localhost"))assertThatThrownBy(()->AiNetworkSetupService.sql(new Input("APP_TEST",provider))).isInstanceOf(AiAssistant.Failure.class);
     }
     @Test void deniesTimedInvertedAndPortRestrictedEntriesDoNotCountAsTheRequestedGrant(){
-        assertThat(AiNetworkSetupService.directGrant(List.of(new Ace(null,null,1,"GRANT","NO","DB","http",null,null)))).isTrue();
-        for(var ace:List.of(new Ace(null,null,1,"DENY","NO","DB","http",null,null),new Ace(null,null,1,"GRANT","YES","DB","http",null,null),new Ace(443,443,1,"GRANT","NO","DB","http",null,null),new Ace(null,null,1,"GRANT","NO","DB","connect",null,null),new Ace(null,null,1,"GRANT","NO","DB","http",null,"2020-01-01")))assertThat(AiNetworkSetupService.directGrant(List.of(ace))).isFalse();
+        assertThat(AiNetworkSetupService.directGrant(List.of(new Ace(null,null,1,"GRANT","NO","DATABASE USER","HTTP",null,null)))).isTrue();
+        assertThat(AiNetworkSetupService.directGrant(List.of(new Ace(null,null,1,"GRANT","NO","DATABASE","HTTP",null,null)))).isTrue();
+        for(var ace:List.of(new Ace(null,null,1,"DENY","NO","DATABASE USER","http",null,null),new Ace(null,null,1,"GRANT","YES","DATABASE USER","http",null,null),new Ace(443,443,1,"GRANT","NO","DATABASE USER","http",null,null),new Ace(null,null,1,"GRANT","NO","DATABASE USER","connect",null,null),new Ace(null,null,1,"GRANT","NO","DATABASE USER","http",null,"2020-01-01"),new Ace(null,null,1,"GRANT","NO","DATABASE ROLE","http",null,null),new Ace(null,null,1,"GRANT","NO","DB","http",null,null)))assertThat(AiNetworkSetupService.directGrant(List.of(ace))).isFalse();
     }
     @Test void nonAdminAndOtherSelectedSchemaFailBeforeConnecting(){
         try(var s=session("APP_TEST");var admin=session("ADMIN")){

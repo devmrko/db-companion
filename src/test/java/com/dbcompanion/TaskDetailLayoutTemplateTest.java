@@ -67,7 +67,8 @@ class TaskDetailLayoutTemplateTest {
         assertThat(render("ko", route + "-readonly")).contains(NAME, "app-task-detail-page", "LONG_INSTRUCTION_")
                 .doesNotContain("data-object-editor", "data-object-history", "data-edit-object-attribute", "data-ai-create=");
         assertThat(render("en", route + "-error")).contains("Synthetic unavailable", "app-task-detail-page").doesNotContain("data-object-editor", "data-object-history");
-        assertThat(render("ko", route + "-empty")).contains("등록된 속성이 없습니다.").doesNotContain("data-edit-object-attribute");
+        assertThat(render("ko", route + "-empty")).contains("등록된 속성이 없습니다.", "data-edit-object-attribute=\"status\"")
+                .doesNotContain("data-edit-object-attribute=\"instruction\"");
     }
     @Test void linkedToolsAndBackLinksArePreservedWithoutAddingStandaloneClone() {
         assertThat(render("ko", "linked-detail")).contains("data-object-kind=\"TOOL\"", "MISSING_APP_", "참조된 항목이 없거나 조회 권한이 없습니다.", "/ai-agents/team?schema=APP", "/ai-agents/task?schema=APP")

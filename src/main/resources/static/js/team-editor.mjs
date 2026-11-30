@@ -46,9 +46,9 @@ function mount(dialog) {
     find('raw').hidden=spec.type!=='assignments';find('raw').open=false;host.replaceChildren();
     if(spec.type==='assignments')assignments();
     else if(spec.type==='agent'){control=select(data.agents,data.value,attribute);host.append(control);}
-    else if(spec.type==='process') {
+    else if(spec.type==='process'||spec.type==='status') {
       control=element('select','','form-select app-select');
-      for(const item of new Set([data.value,'sequential'])){const option=element('option',item);option.value=item;option.disabled=item!=='sequential';control.append(option);}
+      for(const item of new Set([data.value,...(spec.type==='status'?['ENABLED','DISABLED']:['sequential'])])){const option=element('option',item);option.value=item;option.disabled=spec.type==='process'&&item!=='sequential';control.append(option);}
       control.value=data.value;host.append(control);
     }else{control=element('input','','form-control');control.type='text';control.inputMode='numeric';control.value=data.value??'';host.append(control);}
     if(control!==value){control.id='team-typed-value';control.setAttribute('aria-label',attribute);control.addEventListener('input',count);control.addEventListener('change',count);}

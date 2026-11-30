@@ -7,6 +7,7 @@
   <main class="app-content">
     <div class="app-page-heading"><th:block th:replace="~{fragments/common :: pageTitle('agents')}"></th:block><button th:replace="~{fragments/common :: sqlHelp('agents', 'list')}"></button><a class="btn app-btn app-btn-secondary" th:href="@{/ai-agents}" th:text="#{ui.8259f9d35351}">새로고침</a></div>
     <div class="app-history-toolbar" th:if="${info.username == selectedSchema}"><button th:each="kind : ${ {'TEAM','AGENT','TASK','TOOL'} }" type="button" class="btn app-btn app-btn-secondary" th:attr="data-ai-create=${kind}" th:text="${kind + ' · ' + #messages.msg('creation.create')}"></button></div>
+    <p class="app-filter-message" th:text="#{agentRegistry.selectHelp}"></p>
     <div class="app-alert is-error" role="alert" th:if="${schemaError}" th:text="${schemaError}"></div>
     <div class="app-alert is-error" role="alert" th:if="${loadError}" th:text="${loadError}"></div>
     <a class="app-back-link" th:href="@{/ai-agents/objects}" th:text="#{creation.objects}">Agent·Task·Tool 목록</a>

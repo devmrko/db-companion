@@ -64,7 +64,12 @@ public class SemanticReleaseService {
     }
     private Version resolve(PoolSession s,String selection){
         if(selection.equals("LIVE"))return null;
-        String id=selection.equals("DEFAULT")?repository.head(owner(s)).releaseId():selection;
+        String id=selection;
+        if(selection.equals("DEFAULT")){
+            var head=repository.head(owner(s));id=head.releaseId();
+            // Before the first deployment, use current settings without creating records on read.
+            if(id.isEmpty()&&head.revision()==0&&!repository.hasDeploymentState(owner(s)))return null;
+        }
         if(id.isEmpty())throw BusinessGlossary.failure(409,"운영 배포 버전이 없습니다. 최초 배포 버전을 생성하거나 개발 모드를 명시적으로 선택해 주세요.");
         return decode(s,repository.get(owner(s),id));
     }

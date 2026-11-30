@@ -38,7 +38,8 @@ public class ProfileEditService {
                 var snapshot=archive.currentSnapshot(target.schema(),target.profile(),true);
                 String value=ProfileEditPolicy.value(snapshot,target);
                 var attributes=(Map<?,?>)snapshot.get("attributes");
-                var choices="credential_name".equals(target.attribute()) ? repository.credentials()
+                var choices="status".equals(target.attribute())?java.util.List.of("ENABLED","DISABLED"):
+                        "credential_name".equals(target.attribute()) ? repository.credentials()
                         : repository.suggestions(target.attribute(),(String)attributes.get("provider"));
                 return new Form(target,value,ProfileEditPolicy.version(target,snapshot,json),ProfileEditPolicy.MAX_BYTES,
                         choices,"object_list".equals(target.attribute()) ? session.metadata().schemas() : java.util.List.of());

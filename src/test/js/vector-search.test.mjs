@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {embeddingOptions,searchInput,modelExamples} from '../../main/resources/static/js/vector-search.mjs';
+import {embeddingOptions,searchInput,modelExamples,vectorCredentials} from '../../main/resources/static/js/vector-search.mjs';
 import fs from 'node:fs';
 import {pageOf} from '../../main/resources/static/js/table-list.mjs';
 const selection={schema:'APP',table:'ANY_TABLE',vector:'V',content:'TEXT'};
 const values={text:'질문',provider:'database',modelOwner:'APP',model:'MODEL',credential:'',region:'',inputType:'',metric:'COSINE',k:10,externalConsent:false};
+test('vector picker excludes the Select AI resource principal and preserves other credential names',()=>{
+ assert.deepEqual(vectorCredentials(['OCI$RESOURCE_PRINCIPAL','VECTOR_OCI','OTHER_CRED']),['VECTOR_OCI','OTHER_CRED']);
+});
 test('embedding method toggles only its relevant fields',()=>{
   assert.deepEqual(embeddingOptions('database'),{database:true,remote:false,oci:false,input:false});
   assert.deepEqual(embeddingOptions('ocigenai'),{database:false,remote:true,oci:true,input:true});

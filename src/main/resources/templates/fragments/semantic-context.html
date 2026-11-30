@@ -5,18 +5,7 @@
   <p th:text="#{semanticContext.intro}"></p>
   <p class="app-muted" data-sem-status role="status" aria-live="polite"></p>
   <p class="app-muted" th:text="#{semanticContext.baseline}"></p>
-  <section class="border rounded p-3 mb-3" th:if="${info != null and info.username == 'ADMIN'}" data-sem-access>
-    <h3 th:text="#{semanticContext.accessTitle}"></h3><p th:text="#{semanticContext.accessHelp}"></p>
-    <input type="hidden" data-sa-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
-    <label><span th:text="#{semanticContext.accessUser}"></span><select class="form-select" data-sa-user></select></label>
-    <button type="button" class="btn app-btn" data-sa-check th:text="#{semanticContext.accessCheck}"></button>
-    <button type="button" class="btn app-btn" data-sa-preview disabled th:text="#{semanticContext.accessPreview}"></button>
-    <p data-sa-message role="status" aria-live="polite"></p>
-    <div data-sa-review hidden><pre data-sa-sql class="app-preview-source"></pre>
-      <label><input type="checkbox" data-sa-consent> <span th:text="#{semanticContext.accessConfirm}"></span></label>
-      <button type="button" class="btn app-btn app-btn-primary" data-sa-grant disabled th:text="#{semanticContext.accessGrant}"></button>
-    </div>
-  </section>
+  <th:block th:if="${info != null and info.username == 'ADMIN'}"><section th:replace="~{fragments/semantic-access :: panel}"></section></th:block>
   <div data-sem-enabled hidden>
     <p><a class="btn app-btn app-btn-secondary" th:href="@{/db/functions/glossary-search}" th:text="#{semanticContext.function}"></a></p>
     <p th:text="#{semanticContext.functionNote}"></p>

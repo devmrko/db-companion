@@ -16,6 +16,9 @@ public class ProfileEditRepository {
         this.jdbc=new JdbcTemplate(Objects.requireNonNull(jdbc.getDataSource())); this.jdbc.setQueryTimeout(10);
     }
     public void save(String packageOwner, Target target, String value) {
+        if("status".equals(target.attribute())){
+            jdbc.update(ProfileEditPolicy.statusSql(packageOwner,value),statement->statement.setString(1,target.profile()));return;
+        }
         requireSemanticSources(target, value);
         jdbc.update(ProfileEditPolicy.sql(packageOwner), statement -> {
             statement.setString(1,target.profile()); statement.setString(2,target.attribute()); statement.setString(3,value);
@@ -49,7 +52,7 @@ public class ProfileEditRepository {
         return !jdbc.queryForList("SELECT CREDENTIAL_NAME FROM SYS.USER_CREDENTIALS WHERE ENABLED = 'TRUE' AND CREDENTIAL_NAME = ?", String.class, name).isEmpty();
     }
     public List<String> suggestions(String attribute, String provider) {
-        if (provider == null || !java.util.Set.of("model", "region").contains(attribute)) return List.of();
+        if (provider == null || !java.util.Set.of("model", "region","oci_compartment_id").contains(attribute)) return List.of();
         return jdbc.queryForList("""
                 SELECT a.ATTRIBUTE_VALUE FROM USER_CLOUD_AI_PROFILE_ATTRIBUTES a
                 WHERE a.ATTRIBUTE_NAME = ? AND EXISTS (

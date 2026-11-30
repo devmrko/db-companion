@@ -1,0 +1,13 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<section th:fragment="panel" id="semantic-access" class="app-card app-module-card" data-sem-access>
+  <h3 th:text="#{semanticContext.accessTitle}"></h3><p th:text="#{semanticContext.accessHelp}"></p>
+  <input type="hidden" data-sa-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
+  <label class="app-field"><span th:text="#{semanticContext.accessUser}"></span><select class="form-select" data-sa-user></select></label>
+  <div class="app-editor-actions"><button type="button" class="btn app-btn" data-sa-check th:text="#{semanticContext.accessCheck}"></button><button type="button" class="btn app-btn" data-sa-preview disabled th:text="#{semanticContext.accessPreview}"></button></div>
+  <p data-sa-message role="status" aria-live="polite"></p>
+  <div data-sa-review hidden><pre data-sa-sql class="app-preview-source"></pre>
+    <label class="app-check-field"><input type="checkbox" data-sa-consent><span th:text="#{semanticContext.accessConfirm}"></span></label>
+    <button type="button" class="btn app-btn app-btn-primary" data-sa-grant disabled th:text="#{semanticContext.accessGrant}"></button>
+  </div>
+  <script type="module" th:src="@{/js/semantic-access.mjs}"></script>
+</section></body></html>

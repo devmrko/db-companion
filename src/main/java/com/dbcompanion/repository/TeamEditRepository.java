@@ -97,6 +97,7 @@ public class TeamEditRepository {
                 +".SET_ATTRIBUTE(object_name => v_name, object_type => 'TEAM', attribute_name => v_attribute, attribute_value => v_value); END;";
     }
     public void save(String owner, Target target, String value) {
+        if("status".equals(target.attribute())){jdbc.update(com.dbcompanion.common.db.AiLifecyclePolicy.sql(owner,"TEAM",value),s->s.setString(1,target.team()));return;}
         jdbc.update(sql(owner),statement -> {
             statement.setString(1,target.team());statement.setString(2,target.attribute());statement.setString(3,value);
         });

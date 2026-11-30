@@ -21,6 +21,7 @@
       <p>대화 ID는 원본 대화를 식별합니다. Memory Store ID는 여러 대화에서 재사용할 저장소를 식별하며, 두 ID는 다릅니다.</p>
       <button type="button" class="btn app-btn" data-mp-conversations>이 프로필의 대화 조회</button>
       <p>최근 50개 대화입니다. 추출은 저장 내용을 읽는 작업이 아니라 LLM으로 기억을 만드는 작업이며 비용이 발생할 수 있습니다.</p>
+      <p class="app-muted" th:text="#{profileMemory.reextractWarning}"></p>
       <form class="app-config-form" data-mp-extract>
         <label>원본 대화<select name="conversationId" class="form-select" data-mp-conversation-list required></select></label>
         <p>현재 프로필에 연결된 저장소로 추출합니다. 다른 프로필이 섞인 대화는 추출하지 않습니다.</p>
@@ -40,6 +41,7 @@
         <label>match_limit<input name="matchLimit" class="form-control" type="number" min="1" max="99" value="5" required></label>
         <label>refresh_rate (선택)<input name="refreshRate" class="form-control" type="number" min="1" max="999"></label>
         <p>생성 시 자동 추출 파이프라인이 시작될 수 있으며 LLM 비용이 발생할 수 있습니다.</p>
+        <details class="app-disclosure"><summary>OCI 임베딩 호출 권한 준비 · ?</summary><p>OCI 모델을 사용하는 경우 모델 목록 조회와 별도로 임베딩 호출 권한이 필요합니다. ORA-20404는 권한·리전·모델 접근 문제 등에서 발생할 수 있습니다. 실패 후 현재 저장소 목록을 확인하고 필요한 설정을 보완하세요.</p><div class="app-disclosure-body" data-memory-embedding-iam data-iam-mode="EMBED"></div></details>
         <label><input name="confirmed" type="checkbox" required> 위 설정으로 DB 저장소 생성과 자동 추출을 승인합니다.</label>
         <p class="app-config-notice" data-mp-create-message role="alert"></p>
         <button type="submit" class="btn app-btn app-btn-primary">저장소 생성</button>
