@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.20
+
+Released on 2026-12-01 as a pre-release. Includes an executable JAR and a ZIP
+with configuration and startup instructions. See the README for validation limits.
+
+- Add identity-column own-row and directly entered single-expression DDS predicates,
+  with preview/consent and ADMIN/data-owner context separation. Include IAM mapped
+  Data Roles when linking the minimal login role.
+- Add an ADMIN metadata-history installation/delegation handoff that preserves the
+  target database and object and rejects a different database.
+- Improve document JSON/citation diagnostics, glossary candidate selection and
+  batched save/readback. Keep failed or uncertain saves distinct from confirmed saves.
+- Show button-request waiting at the bottom center; clear it after completion,
+  failure or cancellation without showing it for navigation/background loading.
+- Add scoped SQL-cache and captured-bind views, unfiltered SQL-type selection,
+  selected-time-zone display and centered cache pagination. Cached entries and
+  captured binds do not establish a complete per-request execution ledger.
+- Publish APEX Ask Oracle and OCI Database Tools MCP setup guides with explicit
+  external prerequisites and separate DDS A/B verification steps.
+- Include absolute data periods, reference timestamps, glossary-dependent questions
+  and reference checks in generated practice prompts.
 
 - Add ADMIN-managed local DDS end-user creation, role grants/revocations and a
   password-authenticated, read-only access check. Confirm the actual end-user
@@ -21,9 +41,9 @@
   digits or underscores) and recognize the same owner-qualified profile during
   creation readback without accepting a different owner.
 
-## 0.1.0-alpha.20
+### Previously prepared alpha.20 changes
 
-Prepared on 2026-11-19. See [validation and remaining scope](docs/validation.md#010-alpha20).
+See [validation and remaining scope](docs/validation.md#010-alpha20).
 
 - Add purpose-based readiness checks and links to existing configuration screens,
   using a shared capability catalog. Separate missing settings, unreadable state
@@ -44,8 +64,9 @@ Prepared on 2026-11-19. See [validation and remaining scope](docs/validation.md#
   a SQL repair prompt. Preserve existing question and search-token limits.
 - Recognize the exact shipped v1 callback for an explicit, fingerprint-checked
   upgrade; leave modified callbacks protected from replacement.
-- Add an ADMIN-reviewed SYS.V_$SQL SELECT grant and multilingual guidance for
-  shared SQL cache history. This does not grant AWR or audit history access.
+- Add ADMIN-reviewed SQL-cache setup and multilingual guidance. The DB-user cache
+  path uses ADMIN-owned filtered views; raw shared-cache, AWR and audit privileges
+  are separate administrative operations.
 
 ## 0.1.0-alpha.19
 

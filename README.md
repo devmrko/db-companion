@@ -9,13 +9,34 @@ This is an independent personal project by Joungmin Ko. It is not an official Or
 product, is not affiliated with or endorsed by Oracle or any customer, and carries no
 vendor support commitment. Product names identify the systems with which it works.
 
+## Download and run
+
+Download the executable JAR and `.env.example` from
+[v0.1.0-alpha.20](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.20),
+or use the ZIP containing both files and the startup instructions. Running the
+release requires Java 21+; Maven and Node.js are only needed for source builds
+and development checks.
+
+Place the files in a new directory. Copy `.env.example` to `.env` and set
+`ORACLE_WALLET_PATH` to your extracted Wallet directory. Then run:
+
+```sh
+java -jar db-manage-companion-0.1.0-alpha.20.jar
+```
+
+Open `http://127.0.0.1:8080/login`. The server binds to loopback by default.
+Choose your Wallet and TNS alias, then sign in with your DB account.
+[한국어 첫 사용 안내](docs/GETTING-STARTED.ko.md) covers the next steps.
+Database permissions and Select AI configuration remain prerequisites for the
+features that use them; downloading the app does not change your database.
+
 ## Features
 
 - [Generate synthetic data](docs/scenario-data.en.md) (`/db/demo-data`): describe a scenario in chat to open the preparation menu. Review and copy a prompt for Codex to prepare a dedicated user/schema, minimal grants and quota, tables, synthetic data and verification. Prompt creation exports text and password-free configuration only. [Bounded generation within the app](docs/how-to/synthetic-data.en.md) is optional.
 - Wallet selection at login and database connections scoped to the login session.
 - [Schema permission sets](docs/how-to/schema-permission-sets.md): ADMIN can preview and apply a Basic subset, feature subsets, or a Full set for schema development and operations to new or existing accounts. DDS administration and OCI setup have separate workflows.
 - [DB-user parsing cache](docs/how-to/schema-user-sql-cache.md): prepare an ADMIN-owned restricted view for one existing DB account without granting the shared SYS SQL cache directly.
-- All pages share a bottom-center server-wait timer with concurrent request counts. Select AI keeps its separate server-stage history; the floating timer measures browser-observed response waiting.
+- Button-triggered server requests share a bottom-center waiting timer with concurrent request counts. Navigation and background loading do not start it. Select AI keeps its separate server-stage history.
 - Table/view filtering by schema, name, or Select AI profile object list.
 - Table/view/column comments, annotations, constraints, and optional change-history controls.
 - Select AI profile and Agent/Team/Task/Tool inspection and supported editing workflows.
@@ -38,7 +59,11 @@ vendor support commitment. Product names identify the systems with which it work
 - Explicit batch SQL-generation plans and selected result saving; batches do not execute SQL.
 - Profile readiness checks and per-operation SQL/PLSQL help, including credential setup
   guidance and the distinction between saved ontology evidence and live data queries.
-- Read-only Deep Data Security, scheduler, credential metadata, and infrastructure views.
+- Deep Data Security setup with separate ADMIN and data-owner actions, IAM group
+  mappings, local test identities and login-role links. Data Grants support a
+  selected identity column compared with `ORA_END_USER_CONTEXT.username`, or a
+  directly entered single predicate expression, followed by SQL preview and consent.
+- Read-only scheduler, credential metadata, and infrastructure views.
 - ORDS module/template/handler management and explicit REST endpoint testing with
   connection-specific trusted destinations and separate HTTP authentication.
 - VPD policy inspection, supported changes, table/view permission filters, and policy-function source viewing.
@@ -101,7 +126,7 @@ check. No SQL embedded in a document or glossary criterion is executed.
 
 ## Requirements
 
-- JDK 21 or later and Maven 3.9+.
+- Java 21 or later to run the release; JDK 21+ and Maven 3.9+ to build from source.
 - Node.js 22+ for JavaScript tests and translation-bundle maintenance.
 - A reachable, appropriately configured Oracle database and an extracted Wallet.
 - Database permissions for each feature you use. Feature availability depends on the
@@ -110,6 +135,21 @@ check. No SQL embedded in a document or glossary criterion is executed.
   may send approved context to an external provider and may incur charges.
 
 No database credentials, Wallet, customer dataset, or private documentation are included.
+
+### Release validation scope
+
+The alpha.20 release is a pre-release. Automated Java/JavaScript checks, packaging,
+publication checks and a standalone JAR startup check cover the shipped app.
+Selected workshop paths were also checked against Oracle, as recorded in
+[validation notes](docs/validation.md).
+
+DDS role/grant setup and free-text predicates have not completed a new end-to-end
+IAM A/B isolation test. The APEX and Database Tools MCP guides describe external
+setup; they do not provision those services or certify a participant's connection.
+Metadata history still needs its actual installation and object-level delegation.
+SQL cache/bind snapshots are not a complete execution log, and uncaptured bind
+values cannot be recovered. A separate persistent question-to-generated/executed-SQL
+ledger is not included in this release.
 
 ### Before you start
 

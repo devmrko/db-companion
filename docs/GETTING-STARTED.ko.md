@@ -4,6 +4,18 @@
 
 로그인 → 준비 상태 확인 → 메타데이터 조회 → SQL 생성·검토·실행 순서로 진행합니다. Wallet이나 계정이 없다면 [시작 전 준비물과 관리자 요청 양식](../README.md#before-you-start)을 확인하세요. 변경 이력 설치는 첫 조회의 필수 조건이 아닙니다.
 
+## 실행 파일로 시작
+
+[alpha.20 릴리스](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.20)에서 ZIP을 내려받아 압축을 풉니다. Java 21 이상이 필요하며, 실행 파일을 사용할 때 Maven·Node.js 설치는 필요하지 않습니다.
+
+`.env.example`을 `.env`로 복사하고 `ORACLE_WALLET_PATH`에 압축을 푼 본인 Wallet 폴더를 지정합니다. 해당 폴더에서 다음 명령으로 실행하세요.
+
+```sh
+java -jar db-manage-companion-0.1.0-alpha.20.jar
+```
+
+브라우저에서 `http://127.0.0.1:8080/login`을 엽니다. 기존 소스 설치를 사용한다면 [빌드·실행 안내](../README.md#build-and-run)를 따르세요.
+
 ## 1. 접속 대상 확인
 
 올바른 Wallet과 TNS 서비스를 고르고 실제 Oracle 계정으로 로그인합니다. **접속 정보**에서 DB, 로그인 사용자, 선택한 스키마를 확인한 뒤 변경 작업을 시작하세요. 스키마 선택은 탐색 범위만 바꾸며 로그인 계정이나 권한을 바꾸지 않습니다. 관리자에게 설정을 요청할 때는 같은 DB/Wallet과 대상 스키마·객체를 알려 주세요. 비밀번호는 공유하지 마세요.
