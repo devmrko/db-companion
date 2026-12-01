@@ -7,7 +7,7 @@ import com.dbcompanion.service.AiSqlHistoryService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -19,7 +19,13 @@ import org.springframework.web.bind.annotation.ResponseBody;
 @Controller
 public class AiSqlHistoryController {
     private final AiSqlHistoryService service;
-    public AiSqlHistoryController(AiSqlHistoryService service) { this.service = service; }
+    private final com.dbcompanion.common.config.SqlHistoryTimeSettings times;
+    public AiSqlHistoryController(AiSqlHistoryService service){this(service,new com.dbcompanion.common.config.SqlHistoryTimeSettings(null,null));}
+    @org.springframework.beans.factory.annotation.Autowired
+    public AiSqlHistoryController(AiSqlHistoryService service,com.dbcompanion.common.config.SqlHistoryTimeSettings times){this.service=service;this.times=times;}
+    public String page(String source,String match,String from,String to,String sqlId,String text,String actor,String page,boolean load,boolean refresh,boolean awrAllowed,boolean policies,HttpServletRequest request,HttpServletResponse response,Model model){
+        return page(source,match,from,to,sqlId,text,actor,page,load,refresh,awrAllowed,policies,"",request,response,model);
+    }
     @GetMapping("/ai-executions/sql/sources")
     public String page(@RequestParam(defaultValue="cache") String source,
                        @RequestParam(defaultValue="all") String match,
@@ -28,23 +34,27 @@ public class AiSqlHistoryController {
                        @RequestParam(required=false) String actor, @RequestParam(defaultValue="1") String page,
                        @RequestParam(defaultValue="false") boolean load, @RequestParam(defaultValue="false") boolean refresh,
                        @RequestParam(defaultValue="false") boolean awrAllowed, @RequestParam(defaultValue="false") boolean policies,
+                       @RequestParam(defaultValue="") String zone,
                        HttpServletRequest request, HttpServletResponse response, Model model) {
         var session = session(request); if (session == null) return "redirect:/login";
         response.setHeader("Cache-Control", "no-store");
         synchronized (session) {
-            var today = LocalDate.now(ZoneOffset.UTC);
+            var today = LocalDate.now(ZoneId.of(times.timeZone()));
             model.addAttribute("info", session.metadata().info()); model.addAttribute("activePage", "executions");
-            model.addAttribute("q", Query.parse("cache", "", "", "", "", "", "1", today));
+            model.addAttribute("q",Query.parse("cache","","","","","","1","all",today,times.timeZone()));
+            model.addAttribute("displayTimeZone",times.timeZone());model.addAttribute("sourceDbTimeZone",times.dbTimeZone());
             model.addAttribute("awrAllowed", awrAllowed); model.addAttribute("load", load);
             try {
+                String selectedZone=times.selected(zone);today=LocalDate.now(ZoneId.of(selectedZone));
+                model.addAttribute("displayTimeZone",selectedZone);
                 // Missing on first visit differs from explicitly clearing the visible scope filter.
                 String scope = actor == null && "cache".equals(source) ? session.metadata().info().username() : actor;
-                var query = Query.parse(source, from, to, sqlId, text, scope, page, match, today); model.addAttribute("q", query);
+                var query=Query.parse(source,from,to,sqlId,text,scope,page,match,today,selectedZone);model.addAttribute("q",query);
                 if (refresh) {
                     session.metadata().sqlHistory().refresh(query.source());
                     // Remove the refresh flag: a subsequent browser reload must reuse the session result.
                     return "redirect:" + org.springframework.web.util.UriComponentsBuilder.fromPath("/ai-executions/sql/sources")
-                            .queryParam("source", query.source()).queryParam("match", query.match()).queryParam("from", query.from()).queryParam("to", query.to())
+                            .queryParam("source",query.source()).queryParam("match",query.match()).queryParam("zone",query.timeZone()).queryParam("from",query.from()).queryParam("to",query.to())
                             .queryParam("sqlId", query.sqlId()).queryParam("text", query.text()).queryParam("actor", query.actor())
                             .queryParam("load", load).queryParam("awrAllowed", awrAllowed).queryParam("policies", policies)
                             .build().encode().toUriString();
@@ -53,9 +63,13 @@ public class AiSqlHistoryController {
                 model.addAttribute("sqlSourceBlocked", !available);
                 if (load && available) {
                     var result = service.page(session, query, awrAllowed); model.addAttribute("result", result);
+                    model.addAttribute("observedDisplayTime",java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss xxx").withZone(ZoneId.of(selectedZone)).format(result.observed()));
                     if (result.failure() != null) response.setStatus(503);
                 }
-                if (query.source() == Source.audit && policies && AiSqlHistoryAccessAdvice.selected(model, "policies").available()) model.addAttribute("policies", service.policies(session));
+                if(query.source()==Source.audit&&policies&&AiSqlHistoryAccessAdvice.selected(model,"policies").available()){
+                    var value=service.policies(session);model.addAttribute("policies",value);
+                    model.addAttribute("policiesObservedDisplayTime",java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss xxx").withZone(ZoneId.of(selectedZone)).format(value.observed()));
+                }
             } catch (IllegalArgumentException | java.time.DateTimeException ex) {
                 response.setStatus(400); model.addAttribute("inputError", UiMessages.text("sqlh.invalid", "조회 조건을 확인해 주세요. 기간은 최대 31일이며 AWR은 사용 확인이 필요합니다."));
             }

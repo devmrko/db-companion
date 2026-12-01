@@ -16,8 +16,8 @@ export function mappedSqlFields(detail) {
   ].map(([label, value]) => [label, value == null || value === '' ? '—' : String(value)]);
 }
 
-export function detailRequest(mode, schema, id) {
-  if (mode === 'history') return `/ai-executions/sql/sources/detail?${new URLSearchParams({id})}`;
+export function detailRequest(mode, schema, id, zone = '') {
+  if (mode === 'history') return `/ai-executions/sql/sources/detail?${new URLSearchParams(zone ? {id, zone} : {id})}`;
   return mode === 'sql' ? `/ai-executions/sql/detail?${new URLSearchParams({id})}`
     : `/ai-executions/detail?${new URLSearchParams({schema, id})}`;
 }
@@ -45,7 +45,10 @@ export function sourceFields(detail) {
   const priority = ['PARSING_USER_NAME', 'EXECUTIONS', 'ELAPSED_SECONDS_TOTAL', 'ELAPSED_SECONDS_PER_EXECUTION'];
   const fields = (detail.fields ?? []).filter(field => field.name !== 'SQL_BINDS');
   const ordered = [...priority.flatMap(name => fields.filter(field => field.name === name)), ...fields.filter(field => !priority.includes(field.name))];
-  return ordered.map(field => [labels[field.name] ? t(...labels[field.name]) : String(field.name), field.value == null || field.value === '' ? '—' : String(field.value)]);
+  return ordered.map(field => {
+    const value = detail.displayTimes?.[field.name] ?? field.value;
+    return [labels[field.name] ? t(...labels[field.name]) : String(field.name), value == null || value === '' ? '—' : String(value)];
+  });
 }
 
 export function mappingStatus(mapping) {
@@ -91,7 +94,7 @@ if (typeof document !== 'undefined') {
       controller?.abort(); controller = new AbortController(); const current = ++version;
       clear(); candidates.reset(); message.textContent = t('ui.8bf609c884ca', "불러오는 중…"); dialog.showModal();
       try {
-        const result = await fetch(detailRequest(root.dataset.executionMode, root.dataset.schema, button.dataset.executionId), {signal: controller.signal, cache: 'no-store', headers: {Accept: 'application/json'}});
+        const result = await fetch(detailRequest(root.dataset.executionMode, root.dataset.schema, button.dataset.executionId, root.dataset.timeZone), {signal: controller.signal, cache: 'no-store', headers: {Accept: 'application/json'}});
         if (result.redirected || !result.headers.get('content-type')?.includes('application/json')) throw new Error(t('ui.9f0bb0f1f663', "다시 로그인해 주세요."));
         const data = await result.json();
         if (!result.ok) throw new Error(data.error || t('ui.e4596b202ad1', "기록을 조회하지 못했습니다."));

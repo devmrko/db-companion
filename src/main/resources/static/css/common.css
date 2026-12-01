@@ -1019,6 +1019,29 @@ dialog.app-profile-editor-compact { width: min(640px, calc(100vw - 32px)); }
 .app-sql-source-table th { white-space: nowrap; }
 .app-sql-source-table .app-table-name { display: block; }
 .app-sql-scope { padding: 0 24px; }
+.app-sql-history-page, .app-sql-history-card { min-width: 0; }
+.app-sql-history-card { --sql-history-gutter: var(--app-space-6); }
+.app-sql-history-card > .app-card-heading,
+.app-sql-history-card > .app-execution-filters { padding: 16px var(--sql-history-gutter); }
+.app-sql-history-card .app-execution-filters > div { flex: 1 1 160px; min-width: 0; }
+.app-sql-history-card .app-execution-filters .app-input { width: 100%; min-width: 0; }
+.app-sql-history-card .app-execution-question-filter { flex: 2 1 240px; }
+.app-sql-history-card > .app-sql-history-zone,
+.app-sql-history-card > .app-sql-history-guidance { margin: 12px var(--sql-history-gutter); font-size: var(--app-text-small); overflow-wrap: anywhere; }
+.app-sql-history-guidance > summary { padding: 12px 0; }
+.app-sql-history-guidance > p { margin: 0 0 12px; line-height: 1.6; }
+.app-sql-history-card .app-execution-access { padding: 12px var(--sql-history-gutter); overflow-wrap: anywhere; }
+.app-sql-history-card .app-pagination { padding-inline: var(--sql-history-gutter); min-width: 0; }
+.app-sql-history-card .app-pagination nav { flex-wrap: wrap; min-width: 0; }
+.app-sql-history-card > .app-alert { margin: 12px var(--sql-history-gutter); overflow-wrap: anywhere; }
+.app-sql-history-card > .table-responsive { margin: 0 var(--sql-history-gutter); max-width: calc(100% - 2 * var(--sql-history-gutter)); }
+.app-sql-history-card .app-sql-source-table :is(th, td):first-child { padding-inline-start: 0; }
+.app-sql-history-card .app-sql-source-table :is(th, td):last-child { padding-inline-end: 0; }
+.app-sql-history-card > .app-agent-details:not(.app-sql-history-guidance) { margin: 12px var(--sql-history-gutter); }
+@media (max-width: 600px) {
+  .app-sql-history-card { --sql-history-gutter: var(--app-space-4); }
+  .app-sql-history-card .app-execution-filters > div { flex-basis: 100%; }
+}
 .app-sql-candidate { border: 1px solid var(--app-border); border-radius: 6px; padding: 16px; margin: 12px 0; }
 .app-sql-candidate h4 { font: 600 13px ui-monospace, monospace; margin-bottom: 8px; }
 .app-sql-candidate p, [data-sql-candidates] > p { font-size: var(--app-text-small); line-height: 1.6; overflow-wrap: anywhere; }

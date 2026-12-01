@@ -13,11 +13,13 @@ public final class AiSqlHistory {
     private AiSqlHistory() {}
     public enum Source { cache, awr, audit }
     public enum Match { all, select_ai, generate, executed }
-    public record Query(Source source, LocalDate from, LocalDate to, String sqlId, String text, String actor, int page, Match match) {
+    public record Query(Source source, LocalDate from, LocalDate to, String sqlId, String text, String actor, int page, Match match,String timeZone) {
+        public Query(Source source,LocalDate from,LocalDate to,String sqlId,String text,String actor,int page,Match match){this(source,from,to,sqlId,text,actor,page,match,"UTC");}
         public Query(Source source, LocalDate from, LocalDate to, String sqlId, String text, String actor, int page) {
             this(source, from, to, sqlId, text, actor, page, Match.all);
         }
         public Query {
+            timeZone=java.time.ZoneId.of(timeZone==null||timeZone.isBlank()?"UTC":timeZone).getId();
             if (source == null || match == null || from == null || to == null || to.isBefore(from) || ChronoUnit.DAYS.between(from, to) > 30)
                 throw new IllegalArgumentException("Invalid date range");
             sqlId = sqlId == null ? "" : sqlId.strip(); text = text == null ? "" : text.strip(); actor = actor == null ? "" : actor.strip();
@@ -31,12 +33,16 @@ public final class AiSqlHistory {
             return parse(source, from, to, id, text, actor, page, "all", today);
         }
         public static Query parse(String source, String from, String to, String id, String text, String actor, String page, String match, LocalDate today) {
+            return parse(source,from,to,id,text,actor,page,match,today,"UTC");
+        }
+        public static Query parse(String source,String from,String to,String id,String text,String actor,String page,String match,LocalDate today,String timeZone){
             return new Query(Source.valueOf(source), from == null || from.isBlank() ? today.minusDays(6) : LocalDate.parse(from),
-                    to == null || to.isBlank() ? today : LocalDate.parse(to), id, text, actor, Integer.parseInt(page), Match.valueOf(match));
+                    to == null || to.isBlank() ? today : LocalDate.parse(to), id, text, actor, Integer.parseInt(page), Match.valueOf(match),timeZone);
         }
         public int offset() { return (page - 1) * 10; }
     }
-    public record Item(String id, String time, String sqlId, String actor, String kind, String count, String preview, List<String> keys) {
+    public record Item(String id, String time, String sqlId, String actor, String kind, String count, String preview, List<String> keys,String displayTime) {
+        public Item(String id,String time,String sqlId,String actor,String kind,String count,String preview,List<String> keys){this(id,time,sqlId,actor,kind,count,preview,keys,time);}
         public Item { keys = List.copyOf(keys); }
     }
     public record Failure(int code, String details) {
@@ -57,7 +63,9 @@ public final class AiSqlHistory {
     public record Mapping(String status, List<Translation> items, boolean more) {
         public Mapping { items = List.copyOf(items); }
     }
-    public record Detail(List<Field> fields, String sql, String source, Mapping mapping) {
+    public record Detail(List<Field> fields, String sql, String source, Mapping mapping,java.util.Map<String,String> displayTimes,String displayTimeZone) {
+        public Detail {displayTimes=java.util.Map.copyOf(displayTimes);}
+        public Detail(List<Field> fields,String sql,String source,Mapping mapping){this(fields,sql,source,mapping,java.util.Map.of(),"UTC");}
         public Detail(List<Field> fields, String sql) { this(fields, sql, "", null); }
     }
     public record SqlCandidate(String sqlId, String sql, List<String> objects, String lastActive,

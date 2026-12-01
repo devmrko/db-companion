@@ -29,6 +29,7 @@ class AiSqlHistoryTemplateTest {
         if(scoped){context.setVariable("info",new DatabaseInfo("APP_TEST","APP_TEST","LOW","DB"));context.setVariable("ownSqlCacheScope",true);}
         context.setVariable("activePage", "executions"); context.setVariable("result", page); context.setVariable("policies", policies);
         context.setVariable("q", new Query(source,LocalDate.of(2026,9,15),LocalDate.of(2026,9,21),"","<script>filter</script>","",page==null?1:page.number(),match));
+        context.setVariable("displayTimeZone","UTC");
         context.setVariable("awrAllowed", false); context.setVariable("load", page != null);
         var allowed=com.dbcompanion.service.AiSqlHistoryAccessService.Access.allowed();
         context.setVariable("sqlCapabilities", java.util.Map.of("mapping",allowed,"cache",allowed,"awr",allowed,"audit",allowed,"policies",allowed));
@@ -63,7 +64,7 @@ class AiSqlHistoryTemplateTest {
     @Test void pagingKeepsAllFiltersAndOnlyPreviewIsIncluded() {
         var row = new Item("safe-id","observed","123456789abcd","APP","CURSOR","0","<script>sql</script>",List.of("private-composite-key"));
         String html = render(Source.cache,new Page(List.of(row),2,true,Instant.now(),null),null,Locale.KOREAN);
-        assertThat(html).contains("page=1", "page=3", "from=2026-09-15", "data-execution-id=\"safe-id\"", "&lt;script&gt;sql", "파싱 스키마", "마지막 활성 (DB)")
+        assertThat(html).contains("page=1", "page=3", "from=2026-09-15", "zone=UTC", "data-execution-id=\"safe-id\"", "&lt;script&gt;sql", "파싱 스키마", "마지막 활성")
                 .doesNotContain("<script>sql</script>", "private-composite-key", "name=\"awrAllowed\"");
     }
     @Test void cancellationIsNotReportedAsMissingPrivilegesOrAnEmptySuccess() {
@@ -78,7 +79,7 @@ class AiSqlHistoryTemplateTest {
     }
     @Test void auditDoesNotShowSqlIdFilterAndPolicyErrorsDoNotHideLogList() {
         String html = render(Source.audit,page(null),new Policies(List.of(),false,Instant.now(),new Failure(942,"ORA-00942 policy")),Locale.KOREAN);
-        assertThat(html).contains("감사 시각 (UTC)", "반환 코드", "DB 사용자", "정책을 확인하지 못했습니다", "조건에 맞는 기록이 없습니다.")
+        assertThat(html).contains("감사 시각", "name=\"zone\"", "반환 코드", "DB 사용자", "정책을 확인하지 못했습니다", "조건에 맞는 기록이 없습니다.")
                 .doesNotContain("name=\"sqlId\"", "SQL ID</th>", "감사 OFF");
     }
     @Test void policyTargetConditionAndSuccessFailureAreVisibleWithoutClaimingEnabledForEveryone() {
@@ -98,7 +99,7 @@ class AiSqlHistoryTemplateTest {
         }
     }
     @Test void allSourceEmptyRowsHaveCorrectColspanAndExplainBindLimitations() {
-        assertThat(render(Source.cache,page(null),null,Locale.KOREAN)).contains("colspan=\"6\"", "바인드로 전달한 질문", "문자열·주석");
+        assertThat(render(Source.cache,page(null),null,Locale.KOREAN)).contains("colspan=\"6\"", "유형 필터를 적용하지 않습니다", "문자열·주석", "호출 SQL만으로 AI 응답이나 반환 결과를 복원하지 않습니다");
         assertThat(render(Source.awr,page(null),null,Locale.KOREAN)).contains("colspan=\"5\"");
         assertThat(render(Source.audit,page(null),null,Locale.KOREAN)).contains("colspan=\"5\"");
     }

@@ -65,7 +65,7 @@ class AiSqlHistoryAccessTest {
         context.setVariable("current", "cache"); context.setVariable("sqlSourceBlocked", true);
         context.setVariable("sqlCapabilities", Map.of("mapping", Access.denied(942), "cache", Access.allowed(), "awr", Access.denied(1031), "audit", Access.denied(942), "policies", Access.denied(1031)));
         String html = engine.process("fragments/sql-history-sources", context);
-        assertThat(html).contains("href=\"/ai-executions/sql/sources?source=cache\"", "data-source=\"audit\"", "data-capability=\"check\"", "조회 원천 접근 상태")
+        assertThat(html).contains("href=\"/ai-executions/sql/sources?source=cache&amp;zone=", "data-source=\"audit\"", "data-capability=\"check\"", "조회 원천 접근 상태")
                 .doesNotContain("href=\"/ai-executions/sql\"", "source=audit", "source=awr");
         context.setVariable("sqlCapabilities", Map.of("mapping", Access.allowed(), "cache", Access.allowed(), "awr", Access.allowed(), "audit", Access.allowed(), "policies", Access.allowed()));
         assertThat(engine.process("fragments/sql-history-sources", context)).contains("source=audit", "source=awr", "href=\"/ai-executions/sql\"");

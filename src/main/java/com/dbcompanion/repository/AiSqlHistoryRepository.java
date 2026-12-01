@@ -13,7 +13,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AiSqlHistoryRepository {
     private final JdbcTemplate jdbc;
+    private final com.dbcompanion.common.config.SqlHistoryTimeSettings times;
     public AiSqlHistoryRepository(JdbcTemplate jdbc) {
+        this(jdbc,new com.dbcompanion.common.config.SqlHistoryTimeSettings("UTC","UTC"));
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public AiSqlHistoryRepository(JdbcTemplate jdbc,com.dbcompanion.common.config.SqlHistoryTimeSettings times) {
+        this.times=times;
         this.jdbc = new JdbcTemplate(java.util.Objects.requireNonNull(jdbc.getDataSource()));
         this.jdbc.setQueryTimeout(10);
     }
@@ -33,8 +39,7 @@ public class AiSqlHistoryRepository {
             case select_ai -> ai(column);
             case generate -> generate(column, args);
             case executed -> executed(column);
-            case all -> "(" + ai(column) + " OR " + generate(column, args)
-                    + (q.source() == Source.audit ? " OR a.OBJECT_NAME='DBMS_CLOUD_AI'" : "") + ")";
+            case all -> "1=1";
         };
     }
     private static String kind(Query q, String column, List<Object> args) {
@@ -43,11 +48,12 @@ public class AiSqlHistoryRepository {
             case generate -> "'DBMS_CLOUD_AI.GENERATE'";
             case executed -> "'SELECT'";
             case all -> "CASE WHEN " + ai(column) + " THEN 'SELECT AI' WHEN " + generate(column, args)
-                    + " THEN 'DBMS_CLOUD_AI.GENERATE' ELSE 'DBMS_CLOUD_AI' END";
+                    + " THEN 'DBMS_CLOUD_AI.GENERATE' WHEN " + executed(column) + " THEN 'SELECT' ELSE 'SQL' END";
         };
     }
     /** CASE short-circuits the costly regex for unrelated cached SQL, without truncating CLOBs. */
     private static String cacheMatch(Query q, List<Object> args) {
+        if (q.match() == Match.all) return "1=1";
         if (q.match() == Match.executed) return "s.EXECUTIONS>0 AND " + executed("s.SQL_FULLTEXT");
         if (q.match() == Match.select_ai) return ai("s.SQL_FULLTEXT");
         args.add("DBMS_CLOUD_AI");
@@ -56,8 +62,11 @@ public class AiSqlHistoryRepository {
                 + "WHEN INSTR(UPPER(s.SQL_FULLTEXT), ?) = 0 THEN 0 WHEN " + call + " THEN 1 ELSE 0 END = 1";
     }
     private static String date(String column) { return "TO_CHAR(" + column + ", 'YYYY-MM-DD HH24:MI:SS')"; }
-    private static String interval(String column) { return column + " >= TO_TIMESTAMP(?, 'YYYY-MM-DD') AND " + column + " < TO_TIMESTAMP(?, 'YYYY-MM-DD')"; }
-    private static ArrayList<Object> dates(Query q) { return new ArrayList<>(List.of(q.from().toString(), q.to().plusDays(1).toString())); }
+    private static String interval(String column,Source source) {
+        String bound=source==Source.awr?"TO_TIMESTAMP_TZ(?, 'YYYY-MM-DD HH24:MI:SS TZH:TZM')":"TO_TIMESTAMP(?, 'YYYY-MM-DD HH24:MI:SS')";
+        return column+" >= "+bound+" AND "+column+" < "+bound;
+    }
+    private static ArrayList<Object> dates(Query q,String dbZone) { return new ArrayList<>(com.dbcompanion.model.SqlHistoryTimes.bounds(q,dbZone)); }
     private static String filters(Query q, String id, String text, String actor, List<Object> args) {
         String where = "";
         if (!q.sqlId().isEmpty()) { where += " AND " + id + " = ?"; args.add(q.sqlId()); }
@@ -79,32 +88,35 @@ public class AiSqlHistoryRepository {
         return listStatement(q,auditView,false);
     }
     public static Statement listStatement(Query q, String auditView,boolean scoped) {
+        return listStatement(q,auditView,scoped,"UTC");
+    }
+    public static Statement listStatement(Query q,String auditView,boolean scoped,String dbZone){
         var args = new ArrayList<Object>(); String sql;
         if (q.source() == Source.cache) {
-            String kind = kind(q, "s.SQL_FULLTEXT", args); args.addAll(dates(q));
+            String kind = kind(q, "s.SQL_FULLTEXT", args); args.addAll(dates(q,dbZone));
             sql = "SELECT s.SQL_ID K1, TO_CHAR(s.CHILD_NUMBER) K2, TO_CHAR(s.CON_ID) K3, RAWTOHEX(s.CHILD_ADDRESS) K4, s.FIRST_LOAD_TIME K5, "
                     + date("s.LAST_ACTIVE_TIME") + " OBSERVED, s.SQL_ID SQL_IDENT, s.PARSING_SCHEMA_NAME ACTOR, " + kind + " KIND, TO_CHAR(s.EXECUTIONS) TOTAL, SUBSTR(s.SQL_TEXT,1,500) PREVIEW "
-                    + "FROM "+(scoped?com.dbcompanion.model.OwnSqlCacheView.QUALIFIED:"SYS.V_$SQL")+" s WHERE " + interval("s.LAST_ACTIVE_TIME") + " AND " + cacheMatch(q, args)
+                    + "FROM "+(scoped?com.dbcompanion.model.OwnSqlCacheView.QUALIFIED:"SYS.V_$SQL")+" s WHERE " + interval("s.LAST_ACTIVE_TIME",q.source()) + " AND " + cacheMatch(q, args)
                     + filters(q, "s.SQL_ID", "s.SQL_FULLTEXT", "s.PARSING_SCHEMA_NAME", args)
                     + " ORDER BY s.LAST_ACTIVE_TIME DESC, s.SQL_ID, s.CON_ID, s.CHILD_NUMBER, s.CHILD_ADDRESS";
         } else if (q.source() == Source.awr) {
-            args.addAll(dates(q)); String kind = kind(q, "t.SQL_TEXT", args);
+            args.addAll(dates(q,dbZone)); String kind = kind(q, "t.SQL_TEXT", args);
             // Statistics are grouped per database/container/text, never joined on SQL_ID alone.
             sql = "WITH h AS (SELECT st.DBID, st.SQL_ID, st.CON_DBID, st.CON_ID, MIN(sn.BEGIN_INTERVAL_TIME) FIRST_SEEN, MAX(sn.END_INTERVAL_TIME) LAST_SEEN, SUM(st.EXECUTIONS_DELTA) TOTAL "
                     + "FROM SYS.DBA_HIST_SQLSTAT st JOIN SYS.DBA_HIST_SNAPSHOT sn ON sn.DBID=st.DBID AND sn.INSTANCE_NUMBER=st.INSTANCE_NUMBER AND sn.SNAP_ID=st.SNAP_ID "
-                    + "WHERE " + interval("sn.END_INTERVAL_TIME")
+                    + "WHERE " + interval("sn.END_INTERVAL_TIME",q.source())
                     + " GROUP BY st.DBID, st.SQL_ID, st.CON_DBID, st.CON_ID) "
                     + "SELECT TO_CHAR(t.DBID) K1, t.SQL_ID K2, NVL(TO_CHAR(t.CON_DBID),'-') K3, NVL(TO_CHAR(t.CON_ID),'-') K4, "
-                    + date("h.FIRST_SEEN") + " || ' – ' || " + date("h.LAST_SEEN") + " OBSERVED, t.SQL_ID SQL_IDENT, NULL ACTOR, " + kind + " KIND, TO_CHAR(h.TOTAL) TOTAL, DBMS_LOB.SUBSTR(t.SQL_TEXT,500,1) PREVIEW "
+                    + date("h.FIRST_SEEN") + " || ' – ' || " + date("h.LAST_SEEN") + " OBSERVED, TO_CHAR(h.FIRST_SEEN,'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM') DISPLAY_START, TO_CHAR(h.LAST_SEEN,'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM') DISPLAY_END, t.SQL_ID SQL_IDENT, NULL ACTOR, " + kind + " KIND, TO_CHAR(h.TOTAL) TOTAL, DBMS_LOB.SUBSTR(t.SQL_TEXT,500,1) PREVIEW "
                     + "FROM SYS.DBA_HIST_SQLTEXT t JOIN h ON h.DBID=t.DBID AND h.SQL_ID=t.SQL_ID AND NVL(h.CON_DBID,-1)=NVL(t.CON_DBID,-1) AND NVL(h.CON_ID,-1)=NVL(t.CON_ID,-1) "
                     + "WHERE " + match(q, "t.SQL_TEXT", args) + filters(q, "t.SQL_ID", "t.SQL_TEXT", "", args)
                     + " ORDER BY h.LAST_SEEN DESC, t.DBID, t.SQL_ID, t.CON_DBID, t.CON_ID";
         } else {
-            String kind = kind(q, "a.SQL_TEXT", args); args.addAll(dates(q));
+            String kind = kind(q, "a.SQL_TEXT", args); args.addAll(dates(q,dbZone));
             sql = "SELECT NVL(TO_CHAR(a.DBID),'-') K1, NVL(TO_CHAR(a.INSTANCE_ID),'-') K2, NVL(TO_CHAR(a.SESSIONID),'-') K3, NVL(TO_CHAR(a.ENTRY_ID),'-') K4, NVL(TO_CHAR(a.STATEMENT_ID),'-') K5, "
                     + "TO_CHAR(a.EVENT_TIMESTAMP_UTC,'YYYY-MM-DD HH24:MI:SS.FF6') K6, NVL(a.EXECUTION_ID,'-') K7, NVL(TO_CHAR(a.SCN),'-') K8, "
                     + date("a.EVENT_TIMESTAMP_UTC") + " OBSERVED, NULL SQL_IDENT, a.DBUSERNAME ACTOR, " + kind + " KIND, TO_CHAR(a.RETURN_CODE) TOTAL, DBMS_LOB.SUBSTR(a.SQL_TEXT,500,1) PREVIEW "
-                    + "FROM " + safeAuditView(auditView) + " a WHERE " + interval("a.EVENT_TIMESTAMP_UTC") + " AND " + match(q, "a.SQL_TEXT", args)
+                    + "FROM " + safeAuditView(auditView) + " a WHERE " + interval("a.EVENT_TIMESTAMP_UTC",q.source()) + " AND " + match(q, "a.SQL_TEXT", args)
                     + filters(q, "", "a.SQL_TEXT", "a.DBUSERNAME", args)
                     + " ORDER BY a.EVENT_TIMESTAMP_UTC DESC, a.DBID, a.INSTANCE_ID, a.SESSIONID, a.ENTRY_ID, a.STATEMENT_ID, a.EXECUTION_ID, a.SCN";
         }
@@ -115,12 +127,15 @@ public class AiSqlHistoryRepository {
         return page(query,false);
     }
     public Page page(Query query,boolean scoped) {
-        var statement = listStatement(query, query.source() == Source.audit ? auditView() : "",scoped);
+        var statement = listStatement(query, query.source() == Source.audit ? auditView() : "",scoped,times.dbTimeZone());
         int keys = switch (query.source()) { case cache -> 5; case awr -> 4; case audit -> 8; };
         return Page.of(jdbc.query(statement.sql(), (r, i) -> {
             var key = new ArrayList<String>(); for (int k = 1; k <= keys; k++) key.add(r.getString("K" + k));
-            return new Item(UUID.randomUUID().toString(), r.getString("OBSERVED"), r.getString("SQL_IDENT"), r.getString("ACTOR"),
-                    r.getString("KIND"), r.getString("TOTAL"), r.getString("PREVIEW"), key);
+            String raw=r.getString("OBSERVED");
+            String display=query.source()==Source.awr?com.dbcompanion.model.SqlHistoryTimes.offset(r.getString("DISPLAY_START"),query.timeZone())+" – "+com.dbcompanion.model.SqlHistoryTimes.offset(r.getString("DISPLAY_END"),query.timeZone()):
+                com.dbcompanion.model.SqlHistoryTimes.local(raw,query.source()==Source.audit?"UTC":times.dbTimeZone(),query.timeZone());
+            return new Item(UUID.randomUUID().toString(),raw,r.getString("SQL_IDENT"),r.getString("ACTOR"),
+                    r.getString("KIND"),r.getString("TOTAL"),r.getString("PREVIEW"),key,display);
         }, statement.args().toArray()), query.page());
     }
     public static Statement detailStatement(Selection selected, String auditView) {
@@ -157,13 +172,14 @@ public class AiSqlHistoryRepository {
         if (rows.size() > 1) throw new AmbiguousRecord();
         if (rows.isEmpty()) return null;
         var detail = rows.getFirst();
+        var displays=com.dbcompanion.model.SqlHistoryTimes.detail(detail.fields(),selected.query().source(),times.dbTimeZone(),selected.query().timeZone());
         if (selected.query().source() == Source.cache)
-            return scoped?new Detail(detail.fields(),detail.sql(),"own-cache",null):new Detail(detail.fields(), detail.sql(), "cache", mapping(selected));
-        if (selected.query().source() != Source.awr) return new Detail(detail.fields(), detail.sql(), "audit", null);
+            return new Detail(detail.fields(),detail.sql(),scoped?"own-cache":"cache",scoped?null:mapping(selected),displays,selected.query().timeZone());
+        if (selected.query().source() != Source.awr) return new Detail(detail.fields(),detail.sql(),"audit",null,displays,selected.query().timeZone());
         var fields = new ArrayList<>(detail.fields());
         fields.add(new Field("SNAPSHOT_INTERVAL_DB", selected.item().time()));
         fields.add(new Field("EXECUTIONS_DELTA_SUM", selected.item().count()));
-        return new Detail(List.copyOf(fields), detail.sql(), "awr", null);
+        return new Detail(List.copyOf(fields),detail.sql(),"awr",null,java.util.Map.of("SNAPSHOT_INTERVAL_DB",selected.item().displayTime()),selected.query().timeZone());
     }
     /** Exact original SQL ID/container only. Never correlate a GENERATE return by time or schema. */
     public static Statement mappingStatement(Selection selected) {

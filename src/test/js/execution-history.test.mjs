@@ -11,7 +11,7 @@ test('detail metadata keeps unmodified text, zero and absent values', () => {
 });
 test('detail requests are bounded read-only and discard stale responses', () => {
   const source = readFileSync(new URL('../../main/resources/static/js/execution-history.mjs', import.meta.url), 'utf8');
-  assert.ok(source.includes('detailRequest(root.dataset.executionMode, root.dataset.schema, button.dataset.executionId)'));
+  assert.ok(source.includes('detailRequest(root.dataset.executionMode, root.dataset.schema, button.dataset.executionId, root.dataset.timeZone)'));
   assert.ok(source.includes('controller?.abort()'));
   assert.ok(source.includes('current !== version || !dialog.open'));
   assert.ok(source.includes("prompt.textContent = data.prompt ?? '—'"));
