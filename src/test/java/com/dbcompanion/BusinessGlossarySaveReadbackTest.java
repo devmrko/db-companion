@@ -6,7 +6,6 @@ import com.dbcompanion.repository.BusinessGlossaryHistoryRepository;
 import java.lang.reflect.Proxy;
 import java.sql.*;
 import java.util.*;
-import javax.sql.rowset.serial.SerialClob;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.AbstractDataSource;
@@ -17,6 +16,8 @@ import static org.assertj.core.api.Assertions.*;
 class BusinessGlossarySaveReadbackTest {
     @Test void newRevisionReadbackDoesNotRevalidateHistoryForEverySavedTerm() throws Exception {
         var sqls=new ArrayList<String>();
+        var definition=new java.util.concurrent.atomic.AtomicReference<>("Delivery definition");
+        var criteria=new java.util.concurrent.atomic.AtomicReference<>("Arrival time");
         String id="11111111-1111-1111-1111-111111111111";
         var source=new AbstractDataSource(){
             @Override public Connection getConnection(){return proxy(Connection.class,(p,m,a)->{
@@ -36,12 +37,12 @@ class BusinessGlossarySaveReadbackTest {
                                     default -> throw new AssertionError(key[0]);
                                 };
                                 case "getLong" -> 2L;
-                                case "getClob" -> new SerialClob((switch((String)key[0]){
+                                case "getCharacterStream" -> new java.io.StringReader(switch((String)key[0]){
                                     case "ALIASES_JSON" -> "[]";
-                                    case "DEFINITION_TEXT" -> "Delivery definition";
-                                    case "SQL_CRITERIA" -> "Arrival time";
+                                    case "DEFINITION_TEXT" -> definition.get();
+                                    case "SQL_CRITERIA" -> criteria.get();
                                     default -> throw new AssertionError(key[0]);
-                                }).toCharArray());
+                                });
                                 default -> empty(read.getReturnType());
                             });
                         }
@@ -61,6 +62,11 @@ class BusinessGlossarySaveReadbackTest {
         var saved=repository.save("APP",id,1,new BusinessGlossary.Draft("Delivery",List.of(),"Delivery definition","Arrival time",true));
         assertThat(saved.revision()).isEqualTo(2);assertThat(saved.enabled()).isTrue();
         assertThat(sqls).hasSize(2);assertThat(sqls.get(0)).startsWith("UPDATE ");assertThat(sqls.get(1)).startsWith("SELECT * FROM ");
+        assertThat(sqls.get(0)).contains("COALESCE(TO_CLOB(?),EMPTY_CLOB())");
+        criteria.set("");
+        assertThat(repository.save("APP",id,1,new BusinessGlossary.Draft("Delivery",List.of(),"Delivery definition","",true)).criteria()).isEmpty();
+        definition.set("x".repeat(4001));
+        assertThatThrownBy(()->repository.save("APP",id,1,new BusinessGlossary.Draft("Delivery",List.of(),"Delivery definition","",true))).hasMessageContaining("한도");
     }
     @SuppressWarnings("unchecked")
     private static <T> T proxy(Class<T> type,java.lang.reflect.InvocationHandler handler){return (T)Proxy.newProxyInstance(type.getClassLoader(),new Class<?>[]{type},handler);}

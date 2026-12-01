@@ -85,8 +85,14 @@ public class BusinessGlossaryRepository {
         }else throw BusinessGlossary.invalid();
     }
     private String clob(ResultSet r,String column,int max) throws SQLException {
-        Clob c=r.getClob(column);if(c==null)throw BusinessGlossary.invalid();
-        try{if(c.length()>max)throw BusinessGlossary.failure(413,"저장된 용어의 크기가 앱 한도를 초과합니다.");return c.getSubString(1,(int)c.length());}finally{c.free();}
+        // Read a bounded stream; freeing a locator for every cell adds remote calls.
+        try(var reader=r.getCharacterStream(column)){
+            if(reader==null)throw BusinessGlossary.invalid();
+            char[] buffer=new char[max+1];int length=0;
+            for(int read;length<buffer.length&&(read=reader.read(buffer,length,buffer.length-length))!=-1;)length+=read;
+            String value=new String(buffer,0,length);
+            if(value.length()>max)throw BusinessGlossary.failure(413,"저장된 용어의 크기가 앱 한도를 초과합니다.");return value;
+        }catch(java.io.IOException ex){throw new SQLException("Cannot read dictionary text",ex);}
     }
     private List<String> aliases(ResultSet r) throws SQLException {
         var node=json.readTree(clob(r,"ALIASES_JSON",16000));if(!node.isArray()||node.size()>20)throw BusinessGlossary.invalid();
@@ -129,9 +135,9 @@ public class BusinessGlossaryRepository {
         String aliases=json.writeValueAsString(d.aliases()),search=d.term()+"\n"+String.join("\n",d.aliases())+"\n"+d.definition();
         boolean insert=id==null||id.isBlank();String termId=insert?UUID.randomUUID().toString():BusinessGlossary.id(id);
         if(insert&&revision!=0||!insert&&revision<1)throw BusinessGlossary.invalid();
-        String sql=insert?"INSERT INTO "+table(owner)+" (TERM_TEXT,ALIASES_JSON,DEFINITION_TEXT,SQL_CRITERIA,ENABLED_YN,SEARCH_TEXT,TERM_ID,REVISION) VALUES (?,?,?,COALESCE(?,EMPTY_CLOB()),?,?,?,1)":
-            "UPDATE "+table(owner)+" SET TERM_TEXT=?,ALIASES_JSON=?,DEFINITION_TEXT=?,SQL_CRITERIA=COALESCE(?,EMPTY_CLOB()),ENABLED_YN=?,SEARCH_TEXT=?,REVISION=REVISION+1,UPDATED_AT=SYSTIMESTAMP WHERE TERM_ID=? AND REVISION=?";
-        int changed=jdbc.update(sql,s->{s.setString(1,d.term());s.setCharacterStream(2,new StringReader(aliases),aliases.length());s.setCharacterStream(3,new StringReader(d.definition()),d.definition().length());if(d.criteria().isEmpty())s.setNull(4,Types.CLOB);else s.setClob(4,new StringReader(d.criteria()),d.criteria().length());s.setString(5,d.enabled()?"Y":"N");s.setCharacterStream(6,new StringReader(search),search.length());s.setString(7,termId);if(!insert)s.setLong(8,revision);});
+        String sql=insert?"INSERT INTO "+table(owner)+" (TERM_TEXT,ALIASES_JSON,DEFINITION_TEXT,SQL_CRITERIA,ENABLED_YN,SEARCH_TEXT,TERM_ID,REVISION) VALUES (?,?,?,COALESCE(TO_CLOB(?),EMPTY_CLOB()),?,?,?,1)":
+            "UPDATE "+table(owner)+" SET TERM_TEXT=?,ALIASES_JSON=?,DEFINITION_TEXT=?,SQL_CRITERIA=COALESCE(TO_CLOB(?),EMPTY_CLOB()),ENABLED_YN=?,SEARCH_TEXT=?,REVISION=REVISION+1,UPDATED_AT=SYSTIMESTAMP WHERE TERM_ID=? AND REVISION=?";
+        int changed=jdbc.update(sql,s->{s.setString(1,d.term());s.setCharacterStream(2,new StringReader(aliases),aliases.length());s.setCharacterStream(3,new StringReader(d.definition()),d.definition().length());s.setString(4,d.criteria());s.setString(5,d.enabled()?"Y":"N");s.setCharacterStream(6,new StringReader(search),search.length());s.setString(7,termId);if(!insert)s.setLong(8,revision);});
         // The new revision has not been appended to history yet. Reading history here
         // repeats metadata validation for every imported term without adding evidence.
         if(changed!=1)throw BusinessGlossary.stale();return termId;
