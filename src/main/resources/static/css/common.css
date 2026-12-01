@@ -1031,8 +1031,8 @@ dialog.app-profile-editor-compact { width: min(640px, calc(100vw - 32px)); }
 .app-sql-history-guidance > summary { padding: 12px 0; }
 .app-sql-history-guidance > p { margin: 0 0 12px; line-height: 1.6; }
 .app-sql-history-card .app-execution-access { padding: 12px var(--sql-history-gutter); overflow-wrap: anywhere; }
-.app-sql-history-card .app-pagination { padding-inline: var(--sql-history-gutter); min-width: 0; }
-.app-sql-history-card .app-pagination nav { flex-wrap: wrap; min-width: 0; }
+.app-sql-history-card .app-pagination { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding-inline: var(--sql-history-gutter); min-width: 0; }
+.app-sql-history-card .app-pagination nav { grid-column: 2; justify-content: center; flex-wrap: wrap; min-width: 0; }
 .app-sql-history-card > .app-alert { margin: 12px var(--sql-history-gutter); overflow-wrap: anywhere; }
 .app-sql-history-card > .table-responsive { margin: 0 var(--sql-history-gutter); max-width: calc(100% - 2 * var(--sql-history-gutter)); }
 .app-sql-history-card .app-sql-source-table :is(th, td):first-child { padding-inline-start: 0; }
@@ -1041,6 +1041,8 @@ dialog.app-profile-editor-compact { width: min(640px, calc(100vw - 32px)); }
 @media (max-width: 600px) {
   .app-sql-history-card { --sql-history-gutter: var(--app-space-4); }
   .app-sql-history-card .app-execution-filters > div { flex-basis: 100%; }
+  .app-sql-history-card .app-pagination { grid-template-columns: minmax(0, 1fr); }
+  .app-sql-history-card .app-pagination nav { grid-column: 1; }
 }
 .app-sql-candidate { border: 1px solid var(--app-border); border-radius: 6px; padding: 16px; margin: 12px 0; }
 .app-sql-candidate h4 { font: 600 13px ui-monospace, monospace; margin-bottom: 8px; }
