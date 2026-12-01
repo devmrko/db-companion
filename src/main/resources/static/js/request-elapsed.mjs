@@ -33,7 +33,18 @@ export function installRequestTiming(win,doc){
   host.dataset.requestElapsed='';host.hidden=true;
   host.setAttribute('popover','manual');
   spinner.setAttribute('aria-hidden','true');label.setAttribute('role','status');label.setAttribute('aria-live','polite');time.setAttribute('aria-live','off');host.append(spinner,label,time);doc.body.append(host);
-  let timer=null,detail='',navigation=null;
+  let timer=null,detail='',action=false,actionTimer=null;
+  const releaseAction=()=>{
+    if(actionTimer!==null)win.clearTimeout(actionTimer);
+    actionTimer=win.setTimeout(()=>{actionTimer=null;if(!tracker.snapshot().count)action=false;},0);
+  };
+  const activate=()=>{action=true;releaseAction();};
+  const begin=input=>{
+    if(!action||!trackableRequest(input,base()))return ()=>{};
+    if(actionTimer!==null)win.clearTimeout(actionTimer);actionTimer=null;
+    const finish=tracker.begin();
+    return ()=>{finish();if(!tracker.snapshot().count)releaseAction();};
+  };
   const cancelTick=()=>{if(timer!==null)win.clearTimeout(timer);timer=null;};
   const render=()=>{
     cancelTick();const value=tracker.snapshot();host.hidden=value.count===0;
@@ -49,34 +60,27 @@ export function installRequestTiming(win,doc){
   const base=()=>win.location.href;
   const nativeFetch=win.fetch;
   const fetch=typeof nativeFetch==='function'?async function(...args){
-    const finish=trackableRequest(args[0],base())?tracker.begin():()=>{};
+    const finish=begin(args[0]);
     try{return await nativeFetch.apply(this,args);}finally{finish();}
   }:nativeFetch;
   if(typeof nativeFetch==='function')win.fetch=fetch;
   const prototype=win.XMLHttpRequest?.prototype,open=prototype?.open,send=prototype?.send,requests=new WeakMap();
   function trackedOpen(method,url,...args){const result=open.call(this,method,url,...args);requests.set(this,url);return result;}
   function trackedSend(...args){
-    const finish=trackableRequest(requests.get(this),base())?tracker.begin():()=>{};
+    const finish=begin(requests.get(this));
     const complete=()=>{this.removeEventListener('loadend',complete);finish();};
     this.addEventListener('loadend',complete,{once:true});
     try{return send.apply(this,args);}catch(error){complete();throw error;}
   }
   if(prototype){prototype.open=trackedOpen;prototype.send=trackedSend;}
-  const defer=fn=>win.queueMicrotask(fn);
-  const startNavigation=()=>{navigation?.();navigation=tracker.begin();};
-  const submit=event=>defer(()=>{
-    const form=event.target,submitter=event.submitter,target=submitter?.formTarget||form.target||'_self',action=submitter?.hasAttribute('formaction')?submitter.formAction:form.action||base(),method=submitter?.formMethod||form.method;
-    if(!event.defaultPrevented&&target==='_self'&&method!=='dialog'&&!form.hasAttribute('data-request-background')&&trackableRequest(action,base()))startNavigation();
-  });
-  const click=event=>defer(()=>{
-    const link=event.target?.closest?.('a[href]');
-    if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||link.hasAttribute('download')||link.target&&link.target!=='_self'||!trackableRequest(link.href,base()))return;
-    const next=new URL(link.href,base()),current=new URL(base());
-    if(next.pathname===current.pathname&&next.search===current.search&&(next.hash||current.hash))return;
-    startNavigation();
-  });
+  // Arm observation before button handlers run. Navigation itself never starts a timer.
+  // Keep the action through chained awaits, then release it at the next task boundary.
+  const submit=()=>activate();
+  const click=event=>{
+    if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&event.target?.closest?.('button,input[type="submit"],input[type="button"],input[type="image"],[role="button"]'))activate();
+  };
   const stage=event=>{detail=typeof event.detail==='string'?event.detail:'';render();};
-  const reset=()=>{navigation=null;tracker.reset();cancelTick();};
+  const reset=()=>{action=false;if(actionTimer!==null)win.clearTimeout(actionTimer);actionTimer=null;tracker.reset();cancelTick();};
   const restore=event=>{if(event.persisted)reset();};
   doc.addEventListener('submit',submit,true);doc.addEventListener('click',click,true);win.addEventListener('app:request-stage',stage);win.addEventListener('pagehide',reset);win.addEventListener('pageshow',restore);
   const api={tracker,dispose(){reset();doc.removeEventListener('submit',submit,true);doc.removeEventListener('click',click,true);win.removeEventListener('app:request-stage',stage);win.removeEventListener('pagehide',reset);win.removeEventListener('pageshow',restore);if(win.fetch===fetch)win.fetch=nativeFetch;if(prototype?.open===trackedOpen)prototype.open=open;if(prototype?.send===trackedSend)prototype.send=send;host.remove();delete win[installed];}};
