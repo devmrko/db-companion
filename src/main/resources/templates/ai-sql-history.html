@@ -98,6 +98,17 @@
         <section class="app-execution-content" data-execution-mappings hidden><h3 th:text="#{sqlh.detail.mapped}"></h3><p data-execution-mapping-status></p><div data-execution-mapping-items></div></section>
         <dl class="app-detail-list" data-execution-summary></dl><section class="app-execution-content"><h3 th:text="${#messages.msg(q.match.name() == 'executed' ? 'sqlh.match.executed' : 'sqlh.detail.callSql')}"></h3><pre data-execution-prompt></pre></section>
         <section class="app-execution-content" data-execution-binds hidden><h3 th:text="#{nativeHistory.audit.binds}">기록된 바인드 값</h3><pre></pre></section>
+        <section class="app-execution-content" data-execution-cursor-binds hidden>
+          <h3 th:text="#{sqlh.binds.title}"></h3>
+          <p role="status" data-bind-status></p>
+          <p data-bind-unavailable hidden><a class="app-inline-link" th:href="@{/db/accounts(historyTarget=${info != null ? info.username : ''},historyDb=${info != null ? info.database : ''})} + '#companion-grants'" th:text="#{ownSqlCache.adminLink}"></a></p>
+          <p class="app-muted" th:text="#{sqlh.binds.note}"></p>
+          <div class="table-responsive" data-bind-table hidden><table class="table app-table">
+            <thead><tr><th th:text="#{sqlh.binds.name}"></th><th th:text="#{sqlh.binds.position}"></th><th th:text="#{sqlh.binds.type}"></th><th th:text="#{sqlh.binds.capture}"></th><th th:text="#{sqlh.binds.lastCaptured}"></th><th th:text="#{sqlh.binds.value}"></th></tr></thead>
+            <tbody data-bind-rows></tbody>
+          </table></div>
+          <p class="app-muted" data-bind-more hidden th:text="#{sqlh.binds.more}"></p>
+        </section>
         <section class="app-execution-content" data-sql-candidates hidden>
           <h3 th:text="#{sqlh.candidates.title}"></h3>
           <p th:text="#{sqlh.candidates.warning}"></p>

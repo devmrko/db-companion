@@ -1,5 +1,6 @@
 import {t} from './i18n.mjs';
 import {setupCandidates} from './sql-history-candidates.mjs';
+import {renderBindValues} from './sql-bind-values.mjs';
 export function detailFields(detail) {
   return [
     [t('ui.4a7849864c3b', "프로필"), detail.profile], [t('ui.01dfd369cfa7', "작업"), detail.action], [t('ui.5efd3ddd4584', "생성일"), detail.created], [t('ui.d3a98476e16a', "수정일"), detail.modified],
@@ -84,10 +85,11 @@ if (typeof document !== 'undefined') {
     const response = root.querySelector('[data-execution-response]');
     const sourceNote = root.querySelector('[data-execution-source-note]');
     const mappings = root.querySelector('[data-execution-mappings]');
+    const cursorBinds = root.querySelector('[data-execution-cursor-binds]');
     const mappingItems = root.querySelector('[data-execution-mapping-items]');
     const candidates = setupCandidates(root, dialog);
     let controller, version = 0;
-    const clear = () => { content.hidden = true; metadata.replaceChildren(); summary.replaceChildren(); prompt.textContent = ''; response.textContent = ''; if(sourceNote){sourceNote.hidden=true;sourceNote.textContent='';}if(mappings)mappings.hidden=true;mappingItems?.replaceChildren(); };
+    const clear = () => { content.hidden = true; metadata.replaceChildren(); summary.replaceChildren(); prompt.textContent = ''; response.textContent = ''; if(sourceNote){sourceNote.hidden=true;sourceNote.textContent='';}if(mappings)mappings.hidden=true;mappingItems?.replaceChildren();renderBindValues(cursorBinds,null); };
     dialog.addEventListener('close', () => { version++; controller?.abort(); clear(); });
     root.querySelector('[data-execution-close]').addEventListener('click', () => dialog.close());
     root.querySelectorAll('[data-execution-id]').forEach((button) => button.addEventListener('click', async () => {
@@ -104,6 +106,7 @@ if (typeof document !== 'undefined') {
           term.textContent = label; text.textContent = value; row.append(term, text); (index < (sourceMode && data.source==='cache' ? 4 : 3) ? summary : metadata).append(row);
         });
         if (sourceMode) {
+          renderBindValues(cursorBinds, data.binds);
           prompt.textContent = data.sql ?? '—';
           const binds = root.querySelector('[data-execution-binds]');
           if(binds){binds.hidden=data.source!=='audit';binds.querySelector('pre').textContent=(data.fields??[]).find(field=>field.name==='SQL_BINDS')?.value ?? '—';}

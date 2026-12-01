@@ -174,12 +174,34 @@ public class AiSqlHistoryRepository {
         var detail = rows.getFirst();
         var displays=com.dbcompanion.model.SqlHistoryTimes.detail(detail.fields(),selected.query().source(),times.dbTimeZone(),selected.query().timeZone());
         if (selected.query().source() == Source.cache)
-            return new Detail(detail.fields(),detail.sql(),scoped?"own-cache":"cache",scoped?null:mapping(selected),displays,selected.query().timeZone());
+            return new Detail(detail.fields(),detail.sql(),scoped?"own-cache":"cache",scoped?null:mapping(selected),displays,selected.query().timeZone(),binds(selected,scoped));
         if (selected.query().source() != Source.awr) return new Detail(detail.fields(),detail.sql(),"audit",null,displays,selected.query().timeZone());
         var fields = new ArrayList<>(detail.fields());
         fields.add(new Field("SNAPSHOT_INTERVAL_DB", selected.item().time()));
         fields.add(new Field("EXECUTIONS_DELTA_SUM", selected.item().count()));
         return new Detail(List.copyOf(fields),detail.sql(),"awr",null,java.util.Map.of("SNAPSHOT_INTERVAL_DB",selected.item().displayTime()),selected.query().timeZone());
+    }
+    /** Exact selected cursor incarnation. A bind snapshot is not per-execution evidence. */
+    public static Statement bindStatement(Selection selected,boolean scoped){
+        if(selected.query().source()!=Source.cache)throw new IllegalArgumentException("Cache record required");
+        var key=selected.item().keys();if(key.size()!=5)throw new IllegalArgumentException("Cursor incarnation required");
+        String view=scoped?com.dbcompanion.model.OwnSqlBindsView.QUALIFIED:"(SELECT "+com.dbcompanion.model.OwnSqlBindsView.PROJECTION+" FROM "+com.dbcompanion.model.OwnSqlBindsView.JOIN+")";
+        return new Statement("SELECT b.NAME,b.POSITION,b.DATATYPE_STRING,b.WAS_CAPTURED,TO_CHAR(b.LAST_CAPTURED,'YYYY-MM-DD HH24:MI:SS') LAST_CAPTURED,b.VALUE_STRING FROM "+view+" b WHERE b.SQL_ID=? AND b.CHILD_NUMBER=TO_NUMBER(?) AND b.CON_ID=TO_NUMBER(?) AND RAWTOHEX(b.CHILD_ADDRESS)=? AND b.FIRST_LOAD_TIME=? ORDER BY b.POSITION,b.NAME FETCH FIRST 101 ROWS ONLY",List.copyOf(key));
+    }
+    private Binds binds(Selection selected,boolean scoped){
+        String scope=scoped?"DB_SESSION_PARSING_USER":"ADMIN_DIAGNOSTIC";
+        try{
+            var statement=bindStatement(selected,scoped);
+            var rows=jdbc.query(statement.sql(),(r,n)->{
+                String captured=java.util.Objects.toString(r.getString("WAS_CAPTURED"),"UNKNOWN"),value=r.getString("VALUE_STRING"),last=r.getString("LAST_CAPTURED");
+                boolean available="YES".equals(captured)&&value!=null;
+                return new Bind(r.getString("NAME"),r.getInt("POSITION"),r.getString("DATATYPE_STRING"),captured,last,com.dbcompanion.model.SqlHistoryTimes.local(last,times.dbTimeZone(),selected.query().timeZone()),available,available?value:null);
+            },statement.args().toArray());
+            return Binds.of(rows,scope);
+        }catch(RuntimeException ex){
+            Throwable cause=ex;while(!(cause instanceof SQLException)&&cause.getCause()!=null)cause=cause.getCause();
+            return Binds.failed(cause instanceof SQLException sql?sql.getErrorCode():0,scope,CredentialCatalogRepository.error(ex));
+        }
     }
     /** Exact original SQL ID/container only. Never correlate a GENERATE return by time or schema. */
     public static Statement mappingStatement(Selection selected) {

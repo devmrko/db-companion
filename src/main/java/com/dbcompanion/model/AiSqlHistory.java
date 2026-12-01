@@ -63,8 +63,18 @@ public final class AiSqlHistory {
     public record Mapping(String status, List<Translation> items, boolean more) {
         public Mapping { items = List.copyOf(items); }
     }
-    public record Detail(List<Field> fields, String sql, String source, Mapping mapping,java.util.Map<String,String> displayTimes,String displayTimeZone) {
+    public record Bind(String name,int position,String dataType,String captured,String lastCaptured,String displayLastCaptured,boolean hasValue,String value) {}
+    public record Binds(String status,List<Bind> items,boolean more,String scope,String code) {
+        public Binds {items=List.copyOf(items);}
+        public static Binds failed(int oracleCode,String scope,String code){return new Binds(oracleCode==942||oracleCode==1031?"UNAVAILABLE":"UNCONFIRMED",List.of(),false,scope,code);}
+        public static Binds of(List<Bind> rows,String scope){
+            String status=rows.isEmpty()?"NOT_FOUND":rows.stream().anyMatch(row->"YES".equals(row.captured()))?"FOUND":rows.stream().allMatch(row->"NO".equals(row.captured()))?"NOT_CAPTURED":"UNCONFIRMED";
+            return new Binds(status,rows.subList(0,Math.min(100,rows.size())),rows.size()>100,scope,"");
+        }
+    }
+    public record Detail(List<Field> fields, String sql, String source, Mapping mapping,java.util.Map<String,String> displayTimes,String displayTimeZone,Binds binds) {
         public Detail {displayTimes=java.util.Map.copyOf(displayTimes);}
+        public Detail(List<Field> fields,String sql,String source,Mapping mapping,java.util.Map<String,String> displayTimes,String displayTimeZone){this(fields,sql,source,mapping,displayTimes,displayTimeZone,null);}
         public Detail(List<Field> fields,String sql,String source,Mapping mapping){this(fields,sql,source,mapping,java.util.Map.of(),"UTC");}
         public Detail(List<Field> fields, String sql) { this(fields, sql, "", null); }
     }
