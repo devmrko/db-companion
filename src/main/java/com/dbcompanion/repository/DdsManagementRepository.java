@@ -26,6 +26,16 @@ public class DdsManagementRepository {
                 "ADMIN".equals(owner)?rows("SELECT APPLICATION_NAME,MAPPED_TO FROM SYS.DBA_APPLICATION_IDENTITIES ORDER BY APPLICATION_NAME FETCH FIRST 5001 ROWS ONLY"):List.of());
     }
     public void execute(String sql){jdbc.execute((ConnectionCallback<Void>)c->{try(var statement=c.createStatement()){statement.setQueryTimeout(30);statement.execute(sql);}return null;});}
+    /** ADMIN metadata only; the probe itself must use the independently authenticated end user. */
+    public List<String> probeOwners(){
+        var owners=jdbc.queryForList("SELECT USERNAME FROM SYS.DBA_USERS WHERE ORACLE_MAINTAINED='N' AND COMMON='NO' AND USERNAME NOT IN ('ADMIN','SYS','SYSTEM','PUBLIC') ORDER BY USERNAME FETCH FIRST 501 ROWS ONLY",String.class);
+        com.dbcompanion.model.DdsManagement.require(owners.size()<=500,"limit");return List.copyOf(owners);
+    }
+    public List<String> probeTables(String owner){
+        com.dbcompanion.model.DdsManagement.id(owner);
+        var tables=jdbc.queryForList("SELECT TABLE_NAME FROM SYS.DBA_TABLES WHERE OWNER=? AND NESTED='NO' AND SECONDARY='N' AND TEMPORARY='N' ORDER BY TABLE_NAME FETCH FIRST 5001 ROWS ONLY",String.class,owner);
+        com.dbcompanion.model.DdsManagement.require(tables.size()<=5000,"limit");return List.copyOf(tables);
+    }
     public String memoryProbeTable(String store){
         com.dbcompanion.model.DdsManagement.id(store);
         Integer n=jdbc.queryForObject("SELECT COUNT(*) FROM USER_AGENT_MEMORY_STORES WHERE MEMORY_STORE_NAME=? AND SCHEMA_VERSION='plsql-001'",Integer.class,store);

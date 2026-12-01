@@ -7,6 +7,18 @@
   <div role="status" data-dr-readiness-result></div>
   <p th:text="#{ddsRuntime.readinessLimit}"></p>
   <p th:text="#{ddsRuntime.requiredInputs}"></p>
+  <p class="app-muted" th:text="#{ddsLocal.runtimeDifference}"></p>
+  <a class="btn app-btn app-btn-secondary" href="#dds-local-users" data-dds-probe-user th:text="#{ddsLocal.useDirect}"></a>
+  <details class="app-config-disclosure"><summary th:text="#{ddsLocal.tokenGuide}"></summary>
+    <dl class="app-detail-list">
+      <div><dt th:text="#{ddsRuntime.poolUser}"></dt><dd th:text="#{ddsLocal.poolGuide}"></dd></div>
+      <div><dt th:text="#{ddsRuntime.databaseToken}"></dt><dd th:text="#{ddsLocal.databaseTokenGuide}"></dd></div>
+      <div><dt th:text="#{ddsRuntime.userA}"></dt><dd th:text="#{ddsLocal.identityGuide}"></dd></div>
+      <div><dt>IAM token A / B</dt><dd th:text="#{ddsLocal.userTokenGuide}"></dd></div>
+    </dl>
+    <a class="app-link" href="https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/prerequisites-establishing-token-based-security-context.html" target="_blank" rel="noopener noreferrer" th:text="#{ddsLocal.iamDocs}"></a>
+    <a class="app-link" href="https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/end-user-security-context1.html" target="_blank" rel="noopener noreferrer" th:text="#{ddsLocal.contextDocs}"></a>
+  </details>
   <input type="hidden" data-dr-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
   <form data-dr-form class="app-config-form" autocomplete="off">
     <label><span th:text="#{ddsRuntime.mode}"></span><select class="form-select" data-dr-mode><option value="NAME" th:text="#{ddsRuntime.local}"></option><option value="TOKEN">IAM OAuth tokens</option></select></label>
@@ -18,7 +30,7 @@
     <label><span th:text="#{ddsRuntime.userB}"></span><input class="form-control" data-dr-user-b required maxlength="256"></label>
     <label data-dr-token-field><span>IAM token B</span><input class="form-control" data-dr-token-b type="password" maxlength="32768" autocomplete="new-password"></label>
     <label><span th:text="#{ddsRuntime.target}"></span><select class="form-select" data-dr-target><option value="TABLE" th:text="#{ddsManage.table}"></option><option value="MEMORY" th:text="#{ddsRuntime.memory}"></option></select></label>
-    <label data-dr-table-field><span th:text="#{ddsManage.table}"></span><input class="form-control" data-dr-table maxlength="128" pattern="[A-Z][A-Z0-9_]{0,127}"></label>
+    <label data-dr-table-field><span th:text="#{ddsManage.table}"></span><select class="form-select" data-dr-table required></select></label>
     <fieldset data-dr-memory-fields hidden><legend th:text="#{ddsRuntime.memory}"></legend>
       <p th:text="#{ddsRuntime.memoryHelp}"></p>
       <label><span th:text="#{ddsRuntime.store}"></span><input class="form-control" data-dr-store maxlength="16" pattern="[A-Z][A-Z0-9_]{0,15}"></label>
@@ -26,7 +38,7 @@
       <label><span th:text="#{ddsRuntime.recordB}"></span><input class="form-control" data-dr-record-b maxlength="256"></label>
     </fieldset>
     <label><input type="checkbox" data-dr-consent required><span th:text="#{ddsRuntime.consent}"></span></label>
-    <button type="submit" class="btn app-btn" th:text="#{ddsRuntime.run}"></button>
+    <button type="submit" class="btn app-btn" data-dr-run disabled th:text="#{ddsRuntime.run}"></button>
   </form>
   <pre role="status" data-dr-result class="app-preview-value"></pre>
 </details></body></html>

@@ -9,7 +9,17 @@
     <details class="app-dds-help"><summary aria-label="Deep Data Security ?">?</summary><div th:text="#{dds.help}"></div></details>
   </div>
   <p class="app-alert is-error" th:if="${schemaError}" th:text="${schemaError}"></p>
-  <details class="app-card app-module-card" data-ddsm th:attr="data-schema=${selectedSchema},data-user=${info.username}">
+  <section class="app-card app-module-card">
+    <h2 th:text="#{ddsLocal.title}"></h2><p th:text="#{ddsLocal.help}"></p>
+    <ol>
+      <li><p th:text="#{ddsLocal.users}"></p><a class="btn app-btn app-btn-secondary" href="#dds-local-users" data-dds-create-user th:text="#{ddsIdentity.create}"></a></li>
+      <li><p th:text="#{ddsLocal.role}"></p><button class="btn app-btn app-btn-secondary" type="button" data-dds-manage-kind="ROLE" th:text="#{ddsLocal.createRole}"></button> <a class="btn app-btn app-btn-secondary" href="#dds-login-role" data-dds-logon-open th:text="#{ddsLocal.connectLogin}"></a> <a class="btn app-btn app-btn-secondary" href="#dds-local-users" data-dds-assign-user th:text="#{ddsIdentity.grant}"></a></li>
+      <li><p th:text="#{ddsLocal.grant}"></p><a class="btn app-btn app-btn-secondary" th:href="@{/db/accounts#companion-grants}" th:text="#{ddsLocal.prepareOwner}"></a> <button class="btn app-btn app-btn-secondary" type="button" data-dds-manage-kind="GRANT" th:text="#{ddsLocal.createGrant}"></button></li>
+      <li><p th:text="#{ddsLocal.probe}"></p><a class="btn app-btn app-btn-secondary" href="#dds-local-users" data-dds-probe-user th:text="#{ddsIdentity.runProbe}"></a></li>
+    </ol>
+    <p class="app-muted" th:text="#{ddsLocal.demoNote}"></p>
+  </section>
+  <details id="dds-role-grants" class="app-card app-module-card" data-ddsm th:attr="data-schema=${selectedSchema},data-user=${info.username}" open>
     <summary th:text="#{ddsManage.title}">DDS 생성·변경</summary>
     <p th:text="#{ddsManage.scope}"></p>
     <p th:text="#{ddsManage.adminHelp}"></p>
@@ -52,6 +62,7 @@
     </section>
   </details>
   <section th:replace="~{fragments/dds-identities :: identities}"></section>
+  <section th:replace="~{fragments/dds-logon-role :: logonRole}"></section>
   <section th:replace="~{fragments/dds-runtime :: runtime}"></section>
   <section data-dds th:attr="data-schema=${selectedSchema},data-base=@{/db/security}">
     <nav class="app-dds-tabs" th:aria-label="#{dds.sections}">
@@ -73,4 +84,4 @@
     </div>
     <section class="app-card app-dds-detail" data-dds-detail aria-live="polite" hidden></section>
   </section>
-</main></div><script type="module" th:src="@{/js/deep-data-security.mjs}"></script><script type="module" th:src="@{/js/dds-management.mjs}"></script><script type="module" th:src="@{/js/dds-identities.mjs}"></script><script type="module" th:src="@{/js/dds-runtime.mjs}"></script></body></html>
+</main></div><script type="module" th:src="@{/js/deep-data-security.mjs}"></script><script type="module" th:src="@{/js/dds-management.mjs}"></script><script type="module" th:src="@{/js/dds-identities.mjs}"></script><script type="module" th:src="@{/js/dds-logon-role.mjs}"></script><script type="module" th:src="@{/js/dds-runtime.mjs}"></script></body></html>

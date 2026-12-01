@@ -12,7 +12,8 @@ import org.springframework.stereotype.Service;
 /** A separate, directly authenticated local end-user connection; never borrows ADMIN privileges. */
 @Service
 public class DdsIdentityProbeService {
-    public record Request(String username,String password,String table,boolean consent) {
+    public record Request(String owner,String username,String password,String table,boolean consent) {
+        public Request(String username,String password,String table,boolean consent){this(null,username,password,table,consent);}
         @Override public String toString(){return "DdsIdentityProbe.Request[redacted]";}
     }
     private final DdsManagementService management;
@@ -25,9 +26,9 @@ public class DdsIdentityProbeService {
         DdsManagement.require(request.password()!=null&&!request.password().isEmpty()&&request.password().length()<=128,"passwordInvalid");
         DdsManagement.require(identities.users().stream().anyMatch(r->request.username().equals(r.get("USERNAME"))
                 &&"PASSWORD".equals(r.get("AUTHENTICATION_TYPE"))),"localPasswordUser");
-        var state=management.state(session);String owner=session.metadata().info().username();
-        DdsManagement.require(state.columns().stream().anyMatch(r->request.table().equals(r.get("TABLE_NAME"))),"columnType");
+        String qualified=management.identityProbeTarget(session,request.owner(),request.table());
         var result=new LinkedHashMap<String,Object>();result.put("mode","LOCAL_DIRECT_LOGON");result.put("requestedUser",request.username());
+        result.put("owner",request.owner());result.put("table",request.table());
         try(var temporary=pools.open(request.username(),request.password(),session.alias(),session.walletId());
             var connection=temporary.pool().getConnection()){
             connection.setAutoCommit(false);
@@ -42,7 +43,7 @@ public class DdsIdentityProbeService {
                         var values=new java.util.ArrayList<String>();while(roles.next()&&values.size()<500)values.add(roles.getString(1));
                         result.put("activeRoles",values);result.put("rolesStatus","VERIFIED");
                     }catch(java.sql.SQLException ex){result.put("activeRoles",List.of());result.put("rolesStatus","UNVERIFIED "+CredentialCatalogRepository.error(ex));}
-                    try(var rows=statement.executeQuery("SELECT COUNT(*) FROM "+DdsManagement.id(owner)+"."+DdsManagement.id(request.table()))){
+                    try(var rows=statement.executeQuery("SELECT COUNT(*) FROM "+qualified)){
                         if(!rows.next())throw new DdsManagement.Failure("verifyFailed");result.put("visibleRows",rows.getLong(1));result.put("queryStatus","READ_COMPLETED");
                     }catch(java.sql.SQLException ex){result.put("queryStatus","REJECTED_OR_FAILED");result.put("queryCode",CredentialCatalogRepository.error(ex));}
                 }

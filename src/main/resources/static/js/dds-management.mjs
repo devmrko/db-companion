@@ -45,6 +45,10 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ddsm]').forEac
   function draft(){return {schema:root.dataset.schema,kind:get('kind').value,action:get('action').value,name:get('name').value,table:get('table').value,role:get('role').value,column:get('column').value,valueType:get('value-type').value,value:get('value-type').value==='END_USER'?'':get('value').value,enabled:get('enabled').checked,mapping:get('kind').value==='APPLICATION'?'IAM_OAUTH_CLIENT_ID='+get('client').value:get('role-mode').value==='LOCAL'?'':get('role-mode').value+'='+get('group').value};}
   async function preview(d){invalidate();plan=await post('preview',{draft:d,revision});get('sql').textContent=plan.sql+';';get('before').textContent=plan.previous?JSON.stringify(plan.previous,null,2):'';get('confirm-label').textContent=plan.confirmation;get('review').hidden=false;message(label('review'));}
   get('refresh').addEventListener('click',()=>run(load));
+  document.querySelectorAll('[data-dds-manage-kind]').forEach(button=>button.addEventListener('click',()=>run(async()=>{
+    root.open=true;await load();get('kind').value=button.dataset.ddsManageKind;get('action').value='CREATE';mode();
+    root.scrollIntoView({block:'start',behavior:'smooth'});
+  })));
   get('form').addEventListener('input',invalidate);
   get('kind').addEventListener('change',mode);get('action').addEventListener('change',mode);
   get('existing').addEventListener('change',selected);get('table').addEventListener('change',columns);
