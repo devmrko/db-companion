@@ -15,7 +15,7 @@ class DdsLogonRoleTest {
     final Draft draft=new Draft("TEST_CONNECT","TEST_DATA");
     State absent(){return new State(false,true,false,false,true,true,true,true);}
     PoolSession session(String user){var s=new PoolSession(new HikariDataSource(),"TEST",()->{});s.initialize(new DatabaseSession(new DatabaseInfo(user,user,"TEST","TEST"),List.of(user)));return s;}
-    @Test void onlySessionPermissionAndExactLocallyManagedDataRoleCanBeLinked(){
+    @Test void onlySessionPermissionAndExactEligibleDataRoleCanBeLinked(){
         assertThat(DdsLogonRole.statements(draft,absent())).containsExactly("CREATE ROLE \"TEST_CONNECT\"","GRANT CREATE SESSION TO \"TEST_CONNECT\"","GRANT \"TEST_CONNECT\" TO \"TEST_DATA\"");
         assertThat(DdsLogonRole.statements(draft,new State(true,true,true,true,true,false,false,false))).isEmpty();
         assertThat(DdsLogonRole.statements(draft,new State(true,true,true,false,true,false,false,true))).containsExactly("GRANT \"TEST_CONNECT\" TO \"TEST_DATA\"");

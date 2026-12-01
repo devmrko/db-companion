@@ -11,7 +11,8 @@ public class DdsLogonRoleRepository {
     private final JdbcTemplate jdbc;
     public DdsLogonRoleRepository(JdbcTemplate template){jdbc=new JdbcTemplate(Objects.requireNonNull(template.getDataSource()));jdbc.setQueryTimeout(15);}
     public List<String> dataRoles(){
-        var roles=jdbc.queryForList("SELECT DATA_ROLE FROM SYS.DBA_DATA_ROLES WHERE MAPPED_TO IS NULL AND ENABLED_BY_DEFAULT=TRUE ORDER BY DATA_ROLE FETCH FIRST 501 ROWS ONLY",String.class);
+        // Mapped roles are enabled by the authenticated IAM identity, not ENABLED_BY_DEFAULT.
+        var roles=jdbc.queryForList("SELECT DATA_ROLE FROM SYS.DBA_DATA_ROLES WHERE MAPPED_TO IS NOT NULL OR (MAPPED_TO IS NULL AND ENABLED_BY_DEFAULT=TRUE) ORDER BY DATA_ROLE FETCH FIRST 501 ROWS ONLY",String.class);
         DdsManagement.require(roles.size()<=500,"limit");return List.copyOf(roles);
     }
     private int count(String sql,Object... values){return Objects.requireNonNull(jdbc.queryForObject(sql,Integer.class,values));}

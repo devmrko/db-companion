@@ -1,14 +1,16 @@
 <!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
-<details th:fragment="runtime" class="app-card app-module-card" data-dds-runtime>
+<details th:fragment="runtime" class="app-card app-module-card" data-dds-runtime th:attr="data-admin-context=${ddsAdminContext == true}">
   <summary th:text="#{ddsRuntime.title}"></summary>
   <p th:text="#{ddsRuntime.help}"></p>
   <p th:text="#{ddsRuntime.setup}"></p>
+  <p class="app-alert" th:if="${ddsAdminContext != true}" th:text="#{ddsLocal.adminRequired}"></p>
+  <fieldset th:disabled="${ddsAdminContext != true}">
   <button type="button" class="btn app-btn" data-dr-readiness th:text="#{ddsManage.refresh}"></button>
   <div role="status" data-dr-readiness-result></div>
   <p th:text="#{ddsRuntime.readinessLimit}"></p>
   <p th:text="#{ddsRuntime.requiredInputs}"></p>
   <p class="app-muted" th:text="#{ddsLocal.runtimeDifference}"></p>
-  <a class="btn app-btn app-btn-secondary" href="#dds-local-users" data-dds-probe-user th:text="#{ddsLocal.useDirect}"></a>
+  <a class="btn app-btn app-btn-secondary" th:href="${ddsAdminContext == true ? '#dds-local-users' : null}" th:classappend="${ddsAdminContext != true ? 'disabled' : ''}" th:attr="aria-disabled=${ddsAdminContext != true}" data-dds-probe-user th:text="#{ddsLocal.useDirect}"></a>
   <details class="app-config-disclosure"><summary th:text="#{ddsLocal.tokenGuide}"></summary>
     <dl class="app-detail-list">
       <div><dt th:text="#{ddsRuntime.poolUser}"></dt><dd th:text="#{ddsLocal.poolGuide}"></dd></div>
@@ -41,4 +43,5 @@
     <button type="submit" class="btn app-btn" data-dr-run disabled th:text="#{ddsRuntime.run}"></button>
   </form>
   <pre role="status" data-dr-result class="app-preview-value"></pre>
+  </fieldset>
 </details></body></html>

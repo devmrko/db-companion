@@ -9,7 +9,10 @@ public final class MetadataHistory {
     public enum SetupStep { AUDIT_UPDATE, TRIGGER_UPDATE, INSTALL, ENABLE, INSPECT, NONE }
     public enum SetupAccess { ALLOWED, REQUIRED, UNCONFIRMED }
     /** Display guidance only; mutation endpoints still perform their own authorization. */
-    public record Setup(SetupStep nextStep, SetupAccess access) {}
+    public record SetupDiagnostics(String reason,String requiredAction,String triggerScope,List<String> missingSessionPrivileges,List<String> missingOwnerDirectPrivileges,List<String> missingAssets,List<String> missingPrivileges,boolean fullSetIncludesInstallation) {
+        public SetupDiagnostics {missingSessionPrivileges=List.copyOf(missingSessionPrivileges);missingOwnerDirectPrivileges=List.copyOf(missingOwnerDirectPrivileges);missingAssets=List.copyOf(missingAssets);missingPrivileges=List.copyOf(missingPrivileges);}
+    }
+    public record Setup(SetupStep nextStep, SetupAccess access,SetupDiagnostics diagnostics) {public Setup(SetupStep nextStep,SetupAccess access){this(nextStep,access,null);}}
     public record State(boolean installed, boolean enabled, boolean healthy, String message,
                         String beforeTrigger, String afterTrigger, String triggerOwner,
                         boolean canManage, String managementMessage,
@@ -38,6 +41,7 @@ public final class MetadataHistory {
         public State withSetup(SetupStep nextStep, SetupAccess access) {
             return new State(installed,enabled,healthy,message,beforeTrigger,afterTrigger,triggerOwner,canManage,managementMessage,messageNotice,managementNotice,new Setup(nextStep,access));
         }
+        public State withDiagnostics(SetupDiagnostics diagnostics){return new State(installed,enabled,healthy,message,beforeTrigger,afterTrigger,triggerOwner,canManage,managementMessage,messageNotice,managementNotice,new Setup(setup.nextStep(),setup.access(),diagnostics));}
     }
     public record Configuration(boolean installed, boolean needsUpgrade, boolean enabled, String triggerOwner) {}
     public record Change(String seq, String eventId, String changedAt, String changedBy, String schema,

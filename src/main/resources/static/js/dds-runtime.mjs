@@ -1,5 +1,6 @@
 import {assistantApi,assistantPost} from './ai-assistant.mjs';
 import {t} from './i18n.mjs';
+import {requireAdminContext} from './dds-admin-context.mjs';
 export function readinessChecks(r={}){
   const state=value=>value==='PRESENT'?'CONFIGURED':value==='MISSING'?'ACTION':'UNKNOWN';
   return [
@@ -14,6 +15,7 @@ export function runtimeSummary(r){
   return lines.join('\n');
 }
 if(typeof document!=='undefined')document.querySelectorAll('[data-dds-runtime]').forEach(root=>{
+  if(!requireAdminContext(root))return;
   const get=k=>root.querySelector(`[data-dr-${k}]`);
   let busy=false,configured=false,targetsReady=false;
   function controls(){get('run').disabled=busy||!configured||!targetsReady||(get('target').value==='TABLE'&&!get('table').value);}

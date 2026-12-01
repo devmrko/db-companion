@@ -72,7 +72,7 @@ class ViewCatalogTest {
             @Override protected String computeContextPath(org.thymeleaf.context.IExpressionContext context, String base, Map<String,Object> parameters) { return ""; }
         });
         var context = new Context(Locale.ENGLISH);
-        context.setVariables(Map.of("info", Map.of("username","APP"), "_csrf", Map.of("token","token","headerName","X-CSRF","parameterName","_csrf"),
+        context.setVariables(Map.of("info", Map.of("username","APP","database","TEST"), "_csrf", Map.of("token","token","headerName","X-CSRF","parameterName","_csrf"),
                 "selectedTab",tab,"targetSchema","APP","targetTable","V_ONLY","selectedSchema","APP","schemas",List.of("APP")));
         context.setVariable("detail", new TableDetail(null, new TableInfo("V_ONLY","view comment"),
                 List.of(new ColumnInfo(1,"ID","NUMBER","N","identifier")),

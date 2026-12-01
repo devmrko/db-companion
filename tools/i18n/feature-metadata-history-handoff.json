@@ -1,0 +1,116 @@
+{
+  "history.handoff.open": [
+    "ADMIN에서 이력 설치·위임",
+    "Install and delegate history as ADMIN",
+    "以 ADMIN 安装并委派历史",
+    "ADMIN で履歴を導入・委任"
+  ],
+  "history.handoff.title": [
+    "메타데이터 이력 설치·위임",
+    "Metadata history setup and delegation",
+    "元数据历史安装与委派",
+    "メタデータ履歴の導入・委任"
+  ],
+  "history.handoff.return": [
+    "원래 테이블로 돌아가기",
+    "Return to the original table",
+    "返回原表",
+    "元の表に戻る"
+  ],
+  "history.handoff.fullSet": [
+    "Full set에는 메타데이터 이력 설치·위임이 포함되지 않습니다. 일반 계정에 전역 트리거 권한을 자동 추가하지 않습니다.",
+    "Full set does not install or delegate metadata history. Global trigger privileges are not automatically added to ordinary accounts.",
+    "Full set 不包含元数据历史安装或委派，不会自动向普通账户添加全局触发器权限。",
+    "Full set はメタデータ履歴の導入・委任を含まず、一般アカウントに全体トリガー権限を自動追加しません。"
+  ],
+  "history.handoff.loginHelp": [
+    "같은 DB의 ADMIN으로 로그인한 뒤 이 화면의 상태를 다시 확인하세요. 새 탭도 같은 브라우저 로그인 상태를 공유합니다. 관리 작업 후 원래 계정으로 다시 로그인하고 상태 갱신 → 원래 테이블 복귀 순서로 확인하세요. 계정·DB 전환과 권한 적용은 자동 실행하지 않습니다.",
+    "Sign in as ADMIN on the same database, then refresh this page. Tabs share the browser login session. After setup, sign back in as the original user, refresh status and return to the table. No account/database switch or grant is automatic.",
+    "请登录同一数据库的 ADMIN 后刷新此页面。新标签页共享浏览器登录会话。设置完成后，请重新登录原账户、刷新状态并返回原表。不会自动切换账户、数据库或授权。",
+    "同じ DB の ADMIN でログイン後、この画面を更新してください。タブはブラウザーのログインを共有します。設定後は元のユーザーで再ログインし、状態更新後に表へ戻ってください。アカウント・DB 切替や付与は自動実行しません。"
+  ],
+  "history.handoff.login": [
+    "같은 DB에 ADMIN 로그인 · 새 탭",
+    "Sign in as ADMIN on the same DB · new tab",
+    "登录同一数据库 ADMIN · 新标签页",
+    "同じ DB の ADMIN でログイン・新しいタブ"
+  ],
+  "history.handoff.wrongDatabase": [
+    "접속 DB가 요청한 DB와 다릅니다. 이 화면에서 설치·위임하지 않습니다. 원래 DB로 로그인한 뒤 다시 확인하세요.",
+    "The connected database differs from the requested database. Setup and delegation are blocked here. Sign in to the original database and recheck.",
+    "连接数据库与请求数据库不同，此处禁止安装和委派。请登录原数据库后重新确认。",
+    "接続 DB が要求した DB と異なるため、導入・委任を行いません。元の DB にログインして再確認してください。"
+  ],
+  "history.handoff.select": [
+    "현재 연결에서 대상 스키마 선택",
+    "Select the target schema in this connection",
+    "在当前连接选择目标模式",
+    "現在の接続で対象スキーマを選択"
+  ],
+  "history.handoff.installStep": [
+    "ADMIN 연결과 대상 스키마를 확인하고 ‘설치·수집 켜기’에서 대상 및 설치 내용을 검토한 뒤 동의해 적용합니다.",
+    "Verify the ADMIN connection and target schema. Review the target and installation in Install and enable, then consent to apply.",
+    "确认 ADMIN 连接与目标模式，在“安装并启用”中检查目标和安装内容后同意应用。",
+    "ADMIN 接続と対象スキーマを確認し、「導入・収集有効化」で対象と導入内容を確認して同意・適用します。"
+  ],
+  "history.handoff.delegateStep": [
+    "설치 후 ‘개별 관리 권한 위임’에서 위임할 원래 사용자를 직접 선택하고 동의합니다. 전체 사용자나 PUBLIC에 자동 부여하지 않습니다.",
+    "After installation, explicitly select the original user under Delegate individual management and consent. Nothing is automatically granted to all users or PUBLIC.",
+    "安装后在“委派个别管理权限”中手动选择原用户并同意。不会自动向所有用户或 PUBLIC 授权。",
+    "導入後、「個別管理権限の委任」で元のユーザーを直接選び同意します。全ユーザーや PUBLIC に自動付与しません。"
+  ],
+  "history.handoff.verifyStep": [
+    "상태 갱신으로 설치·수집·위임을 확인하고, 원래 사용자로 로그인한 뒤 테이블의 이력 관리 상태를 다시 확인합니다.",
+    "Refresh to verify installation, collection and delegation. Then sign in as the original user and verify the table history state.",
+    "刷新确认安装、收集与委派，再以原用户登录并重新确认表历史状态。",
+    "更新して導入・収集・委任を確認後、元のユーザーでログインし表の履歴状態を再確認します。"
+  ],
+  "history.handoff.install": [
+    "설치·수집 켜기 · 검토 후 적용",
+    "Install and enable · review first",
+    "安装并启用收集 · 先检查",
+    "導入・収集有効化・確認後に適用"
+  ],
+  "history.handoff.delegate": [
+    "개별 관리 권한 위임 · 사용자 선택",
+    "Delegate individual management · select user",
+    "委派个别管理权限 · 选择用户",
+    "個別管理権限の委任・ユーザー選択"
+  ],
+  "history.handoff.verified": [
+    "설치·수집 및 요청한 위임 상태를 확인했습니다. 원래 사용자 연결에서도 이력 관리와 조회를 확인하세요.",
+    "Installation, collection and requested delegation were verified. Confirm management and reads from the original user's connection too.",
+    "已确认安装、收集和请求的委派状态。请在原用户连接中确认管理与读取。",
+    "導入・収集と要求された委任を確認しました。元のユーザー接続でも管理・参照を確認してください。"
+  ],
+  "history.handoff.adminReady": [
+    "관리 계정 확인",
+    "Administrator verified",
+    "已确认管理账户",
+    "管理アカウント確認"
+  ],
+  "history.handoff.adminRequired": [
+    "같은 DB의 ADMIN으로 로그인한 뒤 다시 확인하세요.",
+    "Sign in as ADMIN on the same database, then recheck.",
+    "请以同一数据库的 ADMIN 登录后重新确认。",
+    "同じ DB の ADMIN でログイン後に再確認してください。"
+  ],
+  "history.handoff.session": [
+    "현재 연결의 누락 권한",
+    "Missing session privileges",
+    "当前会话缺少的权限",
+    "現在の接続で不足する権限"
+  ],
+  "history.handoff.direct": [
+    "설치 계정의 누락 직접 권한",
+    "Missing direct installer privileges",
+    "安装账户缺少的直接权限",
+    "導入アカウントの不足直接権限"
+  ],
+  "history.handoff.assets": [
+    "미설치 이력 객체",
+    "Missing history assets",
+    "未安装的历史对象",
+    "未導入の履歴オブジェクト"
+  ]
+}

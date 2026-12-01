@@ -26,6 +26,7 @@ export function mountHistoryAccess(root) {
     const current=++generation;preview=null;form.hidden=true;results.textContent='';dialog.showModal();
     message.textContent=t('history.access.loading','대상과 현재 권한을 확인하고 있습니다…');
     const url=new URL(root.dataset.url,location.href);url.searchParams.set('schema',root.dataset.schema);
+    if(root.dataset.expectedDatabase)url.searchParams.set('database',root.dataset.expectedDatabase);
     if(root.dataset.table)url.searchParams.set('table',root.dataset.table);
     else { const profile=document.querySelector('[data-profile-filter]')?.value;
       if(!profile){message.textContent=t('history.access.profile','Select AI 프로필을 선택해 주세요.');return;}url.searchParams.set('profile',profile); }
@@ -38,8 +39,9 @@ export function mountHistoryAccess(root) {
         text.textContent=`${data.schema}.${item.name}`;details.textContent=[item.state?.message||t('history.access.verifyOnApply','설치·코드·권한은 적용 전에 재검증합니다.'),...item.grants.map(grantText)].filter(Boolean).join(' / ');
         text.append(details);label.append(input,text);targets.append(label);
       }
-      for(const user of data.users){const option=document.createElement('option');option.value=user;option.textContent=user;users.append(option);}
-      operation.value='ENABLE';all.checked=false;controls();form.hidden=false;message.textContent='';
+      for(const user of data.users){if(root.dataset.allowedDelegate&&user!==root.dataset.allowedDelegate)continue;const option=document.createElement('option');option.value=user;option.textContent=user;users.append(option);}
+      operation.value=['ENABLE','MANAGE'].includes(root.dataset.initialOperation)?root.dataset.initialOperation:'ENABLE';all.checked=false;
+      all.parentElement.hidden=root.dataset.individualOnly==='true';controls();form.hidden=false;message.textContent='';
     }catch(error){if(current===generation)message.textContent=error.message;}
   });
   root.querySelector('[data-access-close]').addEventListener('click',()=>{if(!busy){generation++;dialog.close();}});

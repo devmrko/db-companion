@@ -8,6 +8,7 @@ import com.dbcompanion.common.exception.MetadataEditException;
 import com.dbcompanion.model.MetadataEdit.Target;
 import com.dbcompanion.model.MetadataHistory.*;
 import com.dbcompanion.repository.*;
+import java.util.ArrayList;
 import java.util.function.Supplier;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
@@ -48,14 +49,14 @@ public class MetadataHistoryService {
             if (!state.enabled() && ready.auditUpgradeRequired())
                 return state.withSetup(SetupStep.AUDIT_UPDATE, access).withAccess(false, UiNotice.concat(
                         UiNotice.message("ui.b4eb38fa061b", "설치 확인에서 감사 패키지 업데이트가 필요합니다."),
-                        decision.allowed() ? UiNotice.raw("") : UiNotice.concat(UiNotice.raw(" · "), decision.notice())));
+                        decision.allowed() ? UiNotice.raw("") : UiNotice.concat(UiNotice.raw(" · "), decision.notice()))).withDiagnostics(diagnostics(ready));
             if (!state.enabled() && !ready.legacyTriggers().isEmpty())
                 return state.withSetup(SetupStep.TRIGGER_UPDATE, access).withAccess(false, UiNotice.concat(
                         UiNotice.message("ui.634bda175ae5", "설치 확인에서 트리거 업데이트가 필요합니다."),
-                        decision.allowed() ? UiNotice.raw("") : UiNotice.concat(UiNotice.raw(" · "), decision.notice())));
+                        decision.allowed() ? UiNotice.raw("") : UiNotice.concat(UiNotice.raw(" · "), decision.notice()))).withDiagnostics(diagnostics(ready));
             var step = !state.healthy() ? SetupStep.INSPECT : !state.installed() ? SetupStep.INSTALL
                     : state.enabled() ? SetupStep.NONE : SetupStep.ENABLE;
-            return state.withSetup(step, access).withAccess(decision.allowed(), decision.notice());
+            return state.withSetup(step, access).withAccess(decision.allowed(), decision.notice()).withDiagnostics(diagnostics(ready));
         } catch (MetadataEditException ex) {
             return state.withSetup(SetupStep.INSPECT, SetupAccess.UNCONFIRMED).withAccess(false, ex.userMessage());
         } catch (org.springframework.dao.DataAccessException ex) {
@@ -63,6 +64,15 @@ public class MetadataHistoryService {
             while (cause.getCause() != null && !(cause instanceof java.sql.SQLException)) cause = cause.getCause();
             return state.withSetup(SetupStep.INSPECT, SetupAccess.UNCONFIRMED).withAccess(false,UiNotice.concat(UiNotice.message("ui.de1e3f73010f", "관리 권한 조회 오류: "),UiNotice.raw(cause instanceof java.sql.SQLException sql ? sql.getMessage() : cause.getClass().getSimpleName())));
         }
+    }
+    public static SetupDiagnostics diagnostics(HistoryReadinessRepository.Preparation ready){
+        var access=ready.access();var session=new ArrayList<String>();var direct=new ArrayList<String>();
+        if(access==null)return new SetupDiagnostics("INSPECTION_UNCONFIRMED","REFRESH_INSPECTION","DATABASE",session,direct,ready.missing().stream().map(a->a.owner()+"."+a.name()+" "+a.type()).toList(),ready.decision().missing(),false);
+        if(!access.session().contains("ADMINISTER DATABASE TRIGGER"))session.add("ADMINISTER DATABASE TRIGGER");
+        if(access.ownerDirect()!=null&&!access.ownerDirect().contains("ADMINISTER DATABASE TRIGGER"))direct.add("ADMINISTER DATABASE TRIGGER");
+        boolean unknown=access.ownerCheckError()!=null;
+        String reason=unknown?"INSPECTION_UNCONFIRMED":!ready.decision().allowed()?"INSTALLATION_PRIVILEGES_MISSING":!ready.missing().isEmpty()?"ASSETS_NOT_INSTALLED":"INSTALL_OR_ENABLE";
+        return new SetupDiagnostics(reason,unknown?"REFRESH_INSPECTION":!ready.decision().allowed()?"ADMIN_INSTALL_AND_DELEGATE":"INSTALL_OR_ENABLE","DATABASE",session,direct,ready.missing().stream().map(a->a.owner()+"."+a.name()+" "+a.type()).toList(),ready.decision().missing(),false);
     }
     public Page history(PoolSession session, Target target, int page) {
         if (page < 1 || page > 1_000_000) throw new MetadataEditException(400, "Invalid history page", UiMessages.text("ui.3d052faf2928", "페이지 번호를 확인해 주세요."));

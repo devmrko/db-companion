@@ -22,6 +22,7 @@ public class DeepDataSecurityController {
         synchronized(session){
             var data=session.metadata();model.addAttribute("info",data.info());model.addAttribute("schemas",data.schemas());
             model.addAttribute("selectedSchema",data.selectedSchema());model.addAttribute("activePage","security");
+            model.addAttribute("ddsAdminContext","ADMIN".equals(data.info().username())&&"ADMIN".equals(data.selectedSchema()));
         }
         return "deep-data-security";
     }

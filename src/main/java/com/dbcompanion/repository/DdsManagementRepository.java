@@ -44,17 +44,42 @@ public class DdsManagementRepository {
     }
     public Map<String,String> runtimeReadiness(){
         var result=new LinkedHashMap<String,String>();
+        result.put("domainStatus","UNVERIFIED");
+        result.put("configuredDomainUrl","");
+        result.put("groupDirectoryStatus","UNAVAILABLE");
+        result.put("groupDirectoryReason","DIRECTORY_LOOKUP_NOT_IMPLEMENTED");
         try{
             String type=jdbc.queryForObject("SELECT VALUE FROM V$PARAMETER WHERE NAME='identity_provider_type'",String.class);
             result.put("provider",Objects.toString(type,"UNSET"));
             String config=jdbc.queryForObject("SELECT VALUE FROM V$PARAMETER WHERE NAME='identity_provider_oauth_config'",String.class);
             result.put("oauthConfig",config==null||config.isBlank()?"MISSING":"PRESENT");
+            result.putAll(domainContext(config));
         }catch(RuntimeException ex){result.put("oauthConfig","UNVERIFIED "+CredentialCatalogRepository.error(ex));}
         try{
             Integer count=jdbc.queryForObject("SELECT COUNT(*) FROM USER_CREDENTIALS WHERE CREDENTIAL_NAME='OCI_IAM_DOMAIN_DB_CRED$'",Integer.class);
             result.put("signingCredential",count!=null&&count==1?"PRESENT":"MISSING");
         }catch(RuntimeException ex){result.put("signingCredential","UNVERIFIED "+CredentialCatalogRepository.error(ex));}
         return result;
+    }
+    /** Configuration context only: this neither contacts IAM nor proves directory access. */
+    public static Map<String,String> domainContext(String config){
+        if(config==null||config.isBlank())return Map.of("domainStatus","MISSING","configuredDomainUrl","");
+        try{
+            var root=new tools.jackson.databind.json.JsonMapper().readTree(config);
+            if(root==null||!root.isObject())throw new IllegalArgumentException("Invalid OAuth configuration");
+            var value=root.path("domain_url");
+            if(value.isMissingNode()||value.isNull())return Map.of("domainStatus","MISSING","configuredDomainUrl","");
+            if(!value.isString())throw new IllegalArgumentException("Invalid domain URL");
+            String url=value.asText();
+            if(url.isBlank())return Map.of("domainStatus","MISSING","configuredDomainUrl","");
+            var uri=java.net.URI.create(url);
+            if(url.length()>2048||!"https".equalsIgnoreCase(uri.getScheme())||uri.getHost()==null
+                    ||uri.getUserInfo()!=null||uri.getRawQuery()!=null||uri.getRawFragment()!=null
+                    ||(uri.getPort()!=-1&&uri.getPort()!=443)
+                    ||!(uri.getRawPath().isEmpty()||"/".equals(uri.getRawPath())))
+                throw new IllegalArgumentException("Invalid domain URL");
+            return Map.of("domainStatus","CONFIGURED","configuredDomainUrl",url);
+        }catch(RuntimeException ex){return Map.of("domainStatus","UNVERIFIED","configuredDomainUrl","");}
     }
     public com.dbcompanion.model.DdsIdentity.State identities(){
         return new com.dbcompanion.model.DdsIdentity.State(

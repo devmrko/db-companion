@@ -35,7 +35,7 @@ class DdsManagementTest {
         assertThat(DdsManagement.previous(d,after).valueType()).isEqualTo("END_USER");
         assertThatThrownBy(()->DdsManagement.predicate(new Draft("APP","GRANT","CREATE","G","T","R","TXT","END_USER","LOGI_USER1",false))).hasMessage("invalid");
         assertThatThrownBy(()->DdsManagement.sql(new Draft("APP","GRANT","CREATE","G","T","R","C","END_USER","",false),state(List.of()),"APP")).hasMessage("columnType");
-        assertThatThrownBy(()->DdsManagement.previous(d,state(List.of(grant("TXT = ORA_END_USER_CONTEXT.username OR 1=1"))))).hasMessage("unsupported");
+        assertThat(DdsManagement.previous(d,state(List.of(grant("TXT = ORA_END_USER_CONTEXT.username OR 1=1")))).valueType()).isEqualTo("RAW");
     }
     @Test void replacementAndRestorePreserveSupportedOriginalValues(){
         var before=state(List.of(grant("\"C\" = 10")));var update=draft("UPDATE","20");
@@ -46,7 +46,7 @@ class DdsManagementTest {
         assertThat(DdsManagement.sql(previous,state(List.of(grant("C=20"))),"APP")).contains("\"C\" = 10");
     }
     @Test void richOrUnknownPoliciesAreNeverSilentlyReplaced(){
-        for(var change:List.of(row("FUTURE_POLICY","x"),row("CROSS_TABLE_DATA_GRANT","TRUE"),row("COLUMN_NAME","C"),row("USE_DATA_GRANTS_ONLY","TRUE"),row("START_TIME","2026"),row("PRIVILEGE","UPDATE"),row("GRANTEE_TYPE","END USER"),row("OBJECT_OWNER","OTHER"),row("PREDICATE","C=1 OR C=2"))){
+        for(var change:List.of(row("FUTURE_POLICY","x"),row("CROSS_TABLE_DATA_GRANT","TRUE"),row("COLUMN_NAME","C"),row("USE_DATA_GRANTS_ONLY","TRUE"),row("START_TIME","2026"),row("PRIVILEGE","UPDATE"),row("GRANTEE_TYPE","END USER"),row("OBJECT_OWNER","OTHER"),row("PREDICATE","C IN (SELECT C FROM OTHER)"))){
             var original=grant("C=10");original.putAll(change);
             assertThatThrownBy(()->DdsManagement.sql(draft("UPDATE","20"),state(List.of(original)),"APP")).hasMessage("unsupported");
         }

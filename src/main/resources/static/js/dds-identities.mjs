@@ -1,6 +1,7 @@
 import {assistantApi,assistantPost} from './ai-assistant.mjs';
 import {canApply} from './dds-management.mjs';
 import {t} from './i18n.mjs';
+import {requireAdminContext} from './dds-admin-context.mjs';
 export const localRoles=roles=>roles.filter(r=>!(r.MAPPED_TO??'').trim()).map(r=>r.DATA_ROLE);
 export const userAssignments=(state,user)=>state.assignments.filter(r=>r.GRANTEE===user&&r.GRANTEE_TYPE==='END USER');
 export function localProbeReady(state,user,owner,table) {
@@ -13,6 +14,7 @@ export function probeSummary(result){
       t('ddsIdentity.queryFailed','Read rejected or failed')+' ('+(result.queryCode??'')+')'].join(' · ');
 }
 if(typeof document!=='undefined')document.querySelectorAll('[data-ddsi]').forEach(root=>{
+  if(!requireAdminContext(root))return;
   const get=k=>root.querySelector(`[data-di-${k}]`),text=(k,v)=>get(k).textContent=v;
   const post=(path,data)=>assistantApi('/db/security/manage/'+path,assistantPost(get('csrf'),data));
   let state=null,revision='',plan=null,busy=false;
@@ -33,15 +35,16 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ddsi]').forEac
       t('ddsLocal.chooseTarget','데이터 소유자와 테이블을 선택한 뒤 해당 사용자의 비밀번호로 조회하세요.'));
     controls();
   }
-  function mode(){invalidate();const create=get('action').value==='CREATE';get('name-field').hidden=!create;get('name').required=create;get('auth-field').hidden=!create;get('role-field').hidden=create;}
+  function mode(){invalidate();const create=get('action').value==='CREATE',noRoles=!localRoles(state?.roles??[]).length;get('name-field').hidden=!create;get('name').required=create;get('auth-field').hidden=!create;get('role-field').hidden=create||noRoles;get('no-roles').hidden=create||!noRoles;}
   async function run(work){if(busy)return;busy=true;controls();text('message',t('ddsManage.working','Working'));try{await work();}catch(e){invalidate();text('message',e.message);}finally{busy=false;controls();}}
-  async function load(){invalidate();const data=await assistantApi('/db/security/manage/identities');state=data.state;revision=data.revision;
-    options(get('user'),state.users.map(r=>r.USERNAME));options(get('role'),localRoles(state.roles));detail();mode();get('content').hidden=false;
+  async function load(){invalidate();state=null;revision='';get('content').hidden=true;get('next').textContent='';const data=await assistantApi('/db/security/manage/identities');state=data.state;revision=data.revision;
+    options(get('user'),state.users.map(r=>r.USERNAME));options(get('role'),['',...localRoles(state.roles)]);detail();mode();
     options(get('probe-owner'),[]);options(get('table'),[]);
     const targets=await assistantApi('/db/security/manage/identity-probe-targets');options(get('probe-owner'),['',...targets.owners]);
-    if(!state.users.length)get('edit').open=true;text('message',t('ddsManage.loaded','Loaded'));controls();
+    if(!state.users.length)get('edit').open=true;get('content').hidden=false;text('message',t('ddsManage.loaded','Loaded'));controls();
   }
   get('load').addEventListener('click',()=>run(load));get('user').addEventListener('change',detail);
+  document.addEventListener('dds-configuration-changed',event=>{if(event.detail?.kind==='ROLE')run(load);});
   get('action').addEventListener('change',mode);get('form').addEventListener('input',invalidate);
   get('probe-owner').addEventListener('change',()=>run(async()=>{
     options(get('table'),[]);get('probe-password').value='';get('probe-consent').checked=false;

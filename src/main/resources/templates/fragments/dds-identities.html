@@ -1,10 +1,12 @@
 <!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
-<section th:fragment="identities" id="dds-local-users" class="app-card app-module-card" data-ddsi>
+<section th:fragment="identities" id="dds-local-users" class="app-card app-module-card" data-ddsi th:attr="data-admin-context=${ddsAdminContext == true}">
   <h2 th:text="#{ddsIdentity.title}"></h2>
   <p th:text="#{ddsIdentity.scope}"></p>
+  <p class="app-alert" th:if="${ddsAdminContext != true}" th:text="#{ddsLocal.adminReturn}"></p>
+  <fieldset th:if="${ddsAdminContext == true}">
   <input type="hidden" data-di-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
   <button type="button" class="btn app-btn" data-di-load th:text="#{ddsManage.refresh}"></button>
-  <p role="status" data-di-message></p>
+  <p role="status" data-di-message th:text="#{ddsLocal.notLoaded}"></p>
   <p class="app-muted" data-di-next></p>
   <div data-di-content hidden>
     <label class="app-field"><span th:text="#{ddsIdentity.user}"></span><select class="form-select" data-di-user></select></label>
@@ -15,6 +17,7 @@
         <label data-di-name-field><span th:text="#{ddsManage.name}"></span><input class="form-control" data-di-name maxlength="128" pattern="[A-Z][A-Z0-9_]{0,127}"></label>
         <label data-di-auth-field><span th:text="#{ddsIdentity.passwordAuth}"></span><input type="checkbox" data-di-auth checked></label>
         <label data-di-role-field hidden><span th:text="#{ddsManage.role}"></span><select class="form-select" data-di-role></select></label>
+        <div data-di-no-roles hidden><p th:text="#{ddsLocal.noLocalRole}"></p><button type="button" class="btn app-btn app-btn-secondary" data-dds-manage-kind="ROLE" data-dds-role-mode="LOCAL" th:text="#{ddsLocal.createRoleFirst}"></button></div>
         <p th:text="#{ddsIdentity.mapping}"></p>
         <button class="btn app-btn" type="submit" data-di-preview th:text="#{ddsManage.preview}"></button>
       </form>
@@ -39,6 +42,6 @@
       </form>
       <p role="status" data-di-probe-result></p>
     </details>
-  </div>
+  </div></fieldset>
 </section>
 </body></html>

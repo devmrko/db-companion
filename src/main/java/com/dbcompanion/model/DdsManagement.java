@@ -25,6 +25,10 @@ public final class DdsManagement {
     public static String id(String value){require(value!=null&&value.matches("[A-Z][A-Z0-9_]{0,127}"),"invalid");return "\""+value+"\"";}
     public static String literal(String value){require(value!=null&&value.length()<=500&&value.codePoints().noneMatch(Character::isISOControl),"invalid");return "'"+value.replace("'","''")+"'";}
     public static String predicate(Draft d){
+        if("RAW".equals(d.valueType())){
+            try{return "("+com.dbcompanion.common.db.DdsPredicate.validate(d.value())+")";}
+            catch(IllegalArgumentException ex){throw new Failure("predicateInvalid");}
+        }
         String col=id(d.column());
         if("END_USER".equals(d.valueType())){
             require(d.value()==null||d.value().isEmpty(),"invalid");
@@ -60,7 +64,12 @@ public final class DdsManagement {
         var context=Pattern.compile("^\\s*\"?([A-Z][A-Z0-9_]{0,127})\"?\\s*=\\s*ORA_END_USER_CONTEXT\\.\"?USERNAME\"?\\s*$",Pattern.CASE_INSENSITIVE).matcher(Objects.toString(r.get("PREDICATE"),""));
         if(context.matches())return new Draft(d.schema(),"GRANT","UPDATE",d.name(),r.get("OBJECT_NAME"),r.get("GRANTEE"),context.group(1),"END_USER","",false);
         var matcher=Pattern.compile("^\\s*\"?([A-Z][A-Z0-9_]{0,127})\"?\\s*=\\s*(-?[0-9]+(?:\\.[0-9]+)?|'(?:[^']|'')*')\\s*$").matcher(Objects.toString(r.get("PREDICATE"),""));
-        require(matcher.matches(),"unsupported");String value=matcher.group(2);boolean text=value.startsWith("'");
+        if(!matcher.matches()){
+            String raw=Objects.toString(r.get("PREDICATE"),"");
+            try{com.dbcompanion.common.db.DdsPredicate.validate(raw);}catch(IllegalArgumentException ex){throw new Failure("unsupported");}
+            return new Draft(d.schema(),"GRANT","UPDATE",d.name(),r.get("OBJECT_NAME"),r.get("GRANTEE"),"","RAW",raw,false);
+        }
+        String value=matcher.group(2);boolean text=value.startsWith("'");
         return new Draft(d.schema(),"GRANT","UPDATE",d.name(),r.get("OBJECT_NAME"),r.get("GRANTEE"),matcher.group(1),text?"TEXT":"NUMBER",text?value.substring(1,value.length()-1).replace("''","'"):value,false);
     }
     public static boolean truth(String value){return "TRUE".equalsIgnoreCase(value)||"1".equals(value);}
@@ -100,14 +109,18 @@ public final class DdsManagement {
         require(state.privileges().contains("ADMINISTER ANY DATA GRANT"),"policyPrivilege");
         require(state.roles().stream().anyMatch(r->Objects.equals(r.get("DATA_ROLE"),d.role())),"localRole");
         require(old==null||Objects.equals(old.table(),d.table()),"unsupported");
-        require(Set.of("NUMBER","TEXT","END_USER").contains(d.valueType()),"invalid");
-        require(state.columns().stream().anyMatch(r->Objects.equals(r.get("TABLE_NAME"),d.table())&&Objects.equals(r.get("COLUMN_NAME"),d.column())&&("NUMBER".equals(d.valueType())?"NUMBER".equals(r.get("DATA_TYPE")):Set.of("VARCHAR2","CHAR","NVARCHAR2","NCHAR").contains(r.get("DATA_TYPE")))),"columnType");
+        require(Set.of("NUMBER","TEXT","END_USER","RAW").contains(d.valueType()),"invalid");
+        require(state.columns().stream().anyMatch(r->Objects.equals(r.get("TABLE_NAME"),d.table())&&("RAW".equals(d.valueType())||Objects.equals(r.get("COLUMN_NAME"),d.column())&&("NUMBER".equals(d.valueType())?"NUMBER".equals(r.get("DATA_TYPE")):Set.of("VARCHAR2","CHAR","NVARCHAR2","NCHAR").contains(r.get("DATA_TYPE"))))),"columnType");
         return "CREATE "+(update?"OR REPLACE ":"")+"DATA GRANT "+id(d.schema())+"."+id(d.name())+" AS SELECT ON "+id(d.schema())+"."+id(d.table())+" WHERE "+predicate(d)+" TO "+id(d.role());
     }
     public static void verify(Draft d,State after){
         Draft actual=previous(d,after);
         if(d.kind().equals("APPLICATION")){require(applicationMapping(d.mapping()).equalsIgnoreCase(actual.mapping()),"verifyFailed");return;}
-        require(d.kind().equals("ROLE")?(blank(d.mapping())?blank(actual.mapping())&&actual.enabled()==d.enabled():Objects.equals(mapping(actual.mapping()),mapping(d.mapping()))):Objects.equals(actual.table(),d.table())&&Objects.equals(actual.role(),d.role())&&predicate(actual).equals(predicate(d)),"verifyFailed");
+        require(d.kind().equals("ROLE")?(blank(d.mapping())?blank(actual.mapping())&&actual.enabled()==d.enabled():Objects.equals(mapping(actual.mapping()),mapping(d.mapping()))):Objects.equals(actual.table(),d.table())&&Objects.equals(actual.role(),d.role())&&samePredicate(actual,d),"verifyFailed");
+    }
+    private static boolean samePredicate(Draft actual,Draft requested){
+        if(!"RAW".equals(actual.valueType())&&!"RAW".equals(requested.valueType()))return predicate(actual).equals(predicate(requested));
+        return com.dbcompanion.common.db.DdsPredicate.canonical(predicate(actual)).equals(com.dbcompanion.common.db.DdsPredicate.canonical(predicate(requested)));
     }
     public static String applicationMapping(String value){
         require(value!=null&&value.matches("(?i)IAM_OAUTH_CLIENT_ID=[A-Za-z0-9_-]{1,200}"),"mappingInvalid");

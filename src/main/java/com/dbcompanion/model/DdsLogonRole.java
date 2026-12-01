@@ -2,7 +2,7 @@ package com.dbcompanion.model;
 
 import java.util.*;
 
-/** Only the ordinary CREATE SESSION role needed for local end-user direct logon. */
+/** Only the ordinary CREATE SESSION role for direct logon via local or IAM-mapped data roles. */
 public final class DdsLogonRole {
     private DdsLogonRole() {}
     public record Draft(String databaseRole,String dataRole) {}

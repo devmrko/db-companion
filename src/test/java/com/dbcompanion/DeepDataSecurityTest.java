@@ -14,6 +14,18 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import static org.assertj.core.api.Assertions.*;
 
 class DeepDataSecurityTest {
+    @Test void managementContextRequiresBothAdminLoginAndAdminSelection(){
+        for(String user:List.of("ADMIN","APP"))for(String schema:List.of("ADMIN","APP")){
+            try(var session=new com.dbcompanion.common.db.PoolSession(new com.zaxxer.hikari.HikariDataSource(),"TEST",()->{})){
+                session.initialize(new DatabaseSession(new DatabaseInfo(user,user,"TEST","TEST"),List.of("ADMIN","APP")));
+                session.metadata().selectSchema(schema);
+                var request=new org.springframework.mock.web.MockHttpServletRequest();request.getSession().setAttribute(com.dbcompanion.common.db.PoolSession.ATTRIBUTE,session);
+                var model=new org.springframework.ui.ExtendedModelMap();
+                assertThat(new com.dbcompanion.controller.DeepDataSecurityController(null).page(request,model)).isEqualTo("deep-data-security");
+                assertThat(model.get("ddsAdminContext")).isEqualTo(user.equals("ADMIN")&&schema.equals("ADMIN"));
+            }
+        }
+    }
     private Dataset dataset(String status){var row=new LinkedHashMap<String,String>();row.put("DATA_ROLE","R");row.put("MAPPED_TO",null);return new Dataset("SYS.DBA_DATA_ROLES",List.of("DATA_ROLE","MAPPED_TO"),List.of(row),status,"","2026-09-18T00:00:00Z");}
     @Test void valuesAreImmutableAndPreserveNulls(){
         var data=dataset("AVAILABLE");assertThat(data.rows().getFirst()).containsEntry("MAPPED_TO",null);
