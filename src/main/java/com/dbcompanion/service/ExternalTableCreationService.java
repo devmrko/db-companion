@@ -64,7 +64,7 @@ public class ExternalTableCreationService {
                 transaction(session,true,()->{check(plan.table(),plan.credential());attempted.set(true);repository.create(plan);return null;});
             }catch(RuntimeException ex){
                 if(!attempted.get())throw ex;
-                throw new Failure(409,UiMessages.text("externalCreate.failed","생성 호출이 실패했거나 결과를 확정하지 못했습니다. 자동 재시도하지 않습니다. 목록을 새로고침해 확인해 주세요.")+" · CREATE_EXTERNAL_TABLE · "+ExternalSourcesRepository.error(ex));
+                throw new Failure(409,UiMessages.text("externalCreate.failed","생성 호출이 실패했거나 결과를 확정하지 못했습니다. 자동 재시도하지 않습니다. 목록을 새로고침해 확인해 주세요.")+" · CREATE_EXTERNAL_TABLE · "+ExternalTableCreation.failure(ex));
             }
             try{
                 boolean exists=transaction(session,false,()->repository.externalTableExists(plan.table()));

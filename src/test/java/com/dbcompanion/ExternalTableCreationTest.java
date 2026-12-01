@@ -43,4 +43,11 @@ class ExternalTableCreationTest {
         state.prepare(plan);assertThat(state.consume("t","T",now).table()).isEqualTo("T");
         state.prepare(new Prepared(plan.view(),"T",null,"u","c","f",now));assertThatThrownBy(()->state.consume("t","T",now)).isInstanceOf(IllegalArgumentException.class);
     }
+    @Test void failureKeepsOracleTextButHidesUrlPaths(){
+        var ex=new RuntimeException(new java.sql.SQLException("ORA-20000: ORA-06564: Object DATA_PUMP_DIR does not exist\nORA-06512: at \"X\", line 1 https://docs.oracle.com/error-help/db/ora-20000/",null,20000));
+        assertThat(ExternalTableCreation.failure(ex)).isEqualTo("ORA-20000: ORA-06564: Object DATA_PUMP_DIR does not exist");
+        var par=new java.sql.SQLException("ORA-20404: Object not found - https://objectstorage.r.oraclecloud.com/p/SECRET/n/ns/b/b/o/a.csv",null,20404);
+        assertThat(ExternalTableCreation.failure(par)).contains("https://objectstorage.r.oraclecloud.com/[redacted]").doesNotContain("SECRET");
+        assertThat(ExternalTableCreation.failure(new IllegalStateException("x"))).isEmpty();
+    }
 }

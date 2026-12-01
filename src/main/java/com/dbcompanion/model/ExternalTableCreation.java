@@ -56,6 +56,18 @@ public final class ExternalTableCreation {
         String d=DELIMITERS.get(delimiter==null?"COMMA":delimiter);if(d==null)throw new IllegalArgumentException("Invalid delimiter");
         return "{\"type\":\"csv\",\"delimiter\":\""+d+"\""+(skipHeader?",\"skipheaders\":\"1\"":"")+"}";
     }
+    /** First Oracle message line of a failed call, with every URL reduced to its host (paths can be PAR tokens). */
+    public static String failure(Throwable ex){
+        for(Throwable t=ex;t!=null;t=t.getCause())if(t instanceof java.sql.SQLException sql){
+            String text=Objects.toString(sql.getMessage(),"").replaceAll("\\s+"," ").replaceAll("https://docs\\.oracle\\.com/\\S*","");
+            var m=Pattern.compile("(?i)https?://[^\\s'\"]+").matcher(text);var out=new StringBuilder();
+            while(m.find())m.appendReplacement(out,java.util.regex.Matcher.quoteReplacement(ExternalAddress.location(m.group())));
+            m.appendTail(out);text=out.toString().strip();
+            int next=text.indexOf(" ORA-06512");if(next>0)text=text.substring(0,next);
+            return text.length()>300?text.substring(0,300)+"…":text;
+        }
+        return "";
+    }
     private static String literal(String value){return value==null?"NULL":"'"+value.replace("'","''")+"'";}
     /** URI paths can be credentials (PAR); the preview shows host only, while the call binds the entered value. */
     public static String previewSql(String table,String credential,List<String> uris,String columns,String format){

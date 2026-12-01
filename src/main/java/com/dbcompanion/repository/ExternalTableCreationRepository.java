@@ -19,8 +19,9 @@ public class ExternalTableCreationRepository {
         Integer count=jdbc.queryForObject("SELECT COUNT(*) FROM SYS.USER_CREDENTIALS WHERE CREDENTIAL_NAME = ?",Integer.class,name);
         return count!=null&&count>0;
     }
+    /** ALL_PROCEDURES does not list the service-owned package on Autonomous Database; check the public synonym. Missing EXECUTE surfaces as the call's ORA error. */
     public boolean apiVisible(){
-        Integer count=jdbc.queryForObject("SELECT COUNT(*) FROM SYS.ALL_PROCEDURES WHERE OBJECT_NAME = 'DBMS_CLOUD' AND PROCEDURE_NAME = 'CREATE_EXTERNAL_TABLE'",Integer.class);
+        Integer count=jdbc.queryForObject("SELECT COUNT(*) FROM SYS.ALL_SYNONYMS WHERE OWNER = 'PUBLIC' AND SYNONYM_NAME = 'DBMS_CLOUD' AND DB_LINK IS NULL",Integer.class);
         return count!=null&&count>0;
     }
     public boolean externalTableExists(String name){
