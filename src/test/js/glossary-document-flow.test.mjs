@@ -59,7 +59,10 @@ test('document UI progresses through consent, candidates, review and completion 
     const consent=check('선택한 원문의 외부 전송과 AI 사용량 발생을 확인했습니다.');consent.checked=true;await consent.fire('input');
     await button('요약·용어 후보 생성 (AI 1회)').fire('click');assert.deepEqual(stage(),[2]);assert.equal(consent.checked,false);
     assert.equal(visible(button('검토한 항목 저장')),false);
-    const candidateCheck=all().find(n=>n.type==='checkbox'&&n.value==='0');candidateCheck.checked=true;await candidateCheck.fire('change');
+    const candidateCheck=all().find(n=>n.type==='checkbox'&&n.value==='0');
+    await button('전체 선택').fire('click');assert.equal(candidateCheck.checked,true);assert.equal(button('선택 후보 · 기존 사전과 비교').disabled,false);
+    await button('전체 해제').fire('click');assert.equal(candidateCheck.checked,false);assert.equal(button('선택 후보 · 기존 사전과 비교').disabled,true);
+    await button('전체 선택').fire('click');
     await button('분석 설정 다시 보기').fire('click');assert.deepEqual(stage(),[1]);
     await button('기존 분석 결과로 돌아가기 (AI 호출 없음)').fire('click');assert.deepEqual(stage(),[2]);assert.equal(candidateCheck.checked,true);
     writable=false;mounted.controls();assert.equal(button('선택 후보 · 기존 사전과 비교').disabled,true);
