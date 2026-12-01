@@ -35,8 +35,9 @@
         <label class="app-field"><span th:text="#{ddsManage.table}"></span><select class="form-select" data-dm-table></select></label>
         <label class="app-field"><span th:text="#{ddsManage.role}"></span><select class="form-select" data-dm-role></select></label>
         <label class="app-field"><span th:text="#{ddsManage.column}"></span><select class="form-select" data-dm-column></select></label>
-        <label class="app-field"><span th:text="#{ddsManage.valueType}"></span><select class="form-select" data-dm-value-type><option>NUMBER</option><option>TEXT</option></select></label>
-        <label class="app-field"><span th:text="#{ddsManage.value}"></span><input class="form-control" data-dm-value maxlength="500"></label>
+        <label class="app-field"><span th:text="#{ddsManage.valueType}"></span><select class="form-select" data-dm-value-type><option>NUMBER</option><option>TEXT</option><option value="END_USER" th:text="#{ddsManage.ownRows}"></option></select></label>
+        <label class="app-field" data-dm-value-field><span th:text="#{ddsManage.value}"></span><input class="form-control" data-dm-value maxlength="500"></label>
+        <p class="app-alert" data-dm-own-help hidden th:text="#{ddsManage.ownRowsHelp}"></p>
       </div>
       <button class="btn app-btn" type="submit" data-dm-preview th:text="#{ddsManage.preview}"></button>
       <button class="btn app-btn app-btn-secondary" type="button" data-dm-restore hidden th:text="#{ddsManage.restore}"></button>

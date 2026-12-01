@@ -65,6 +65,29 @@ successful policy enforcement, and zero rows or a successful count alone does
 not prove isolation. Counts do not establish which individual rows were visible;
 use independent expected-result checks when validating a policy.
 
+## Signed-in user's own data only
+
+In **DDS create/change**, choose **SELECT Data Grant** and set the value kind to
+**Only the signed-in user's own data**. Select the table, the data role and a
+text column that stores the end-user name of the row's owner or assignee. The
+editor generates:
+
+```sql
+CREATE DATA GRANT "APP"."DEMO_OWN_ROWS"
+  AS SELECT ON "APP"."DEMO_REQUESTS"
+  WHERE "ASSIGNEE" = ORA_END_USER_CONTEXT.username
+  TO "DEMO_READER";
+```
+
+`ORA_END_USER_CONTEXT.username` returns the name of the current end user
+(SSO/IAM token user or local end user). Store the same value, including letter
+case, in the column. Check it first in an end-user session with
+`SELECT ORA_END_USER_CONTEXT.username FROM DUAL`. The same preview, exact
+confirmation, readback and restore flow applies. Existing grants with this exact
+predicate are read back as this option; any other predicate form is blocked.
+
+Reference: [Deep Data Security (Autonomous AI Database)](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/deep-data-security.html).
+
 ## IAM and shared-connection checks
 
 In **DDS create/change**, choose **OCI Application Identity** and enter the

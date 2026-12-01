@@ -432,7 +432,18 @@ ORDER BY DATA_ROLE, GRANTEE_TYPE, GRANTEE, ROLE_TYPE, START_TIME, END_TIME;`,'re
     recipe('grants','Data Grant 조회','Read Data Grants',`SELECT * FROM SYS.DBA_DATA_GRANTS
 WHERE OBJECT_OWNER = '<SCHEMA>' ORDER BY OWNER, GRANT_NAME, OBJECT_NAME;`,'repository/DeepDataSecurityRepository',{
       note:pair('DBA 뷰 접근이 없으면 ALL_DATA_GRANTS로 보이는 범위만 확인할 수 있습니다. 권한 부여나 최종 사용자 컨텍스트 설정은 수행하지 않습니다.','Without DBA visibility, ALL_DATA_GRANTS exposes only visible grants. This neither grants privileges nor attaches end-user context.')}),
-    recipe('applications','애플리케이션 매핑 조회','Read application identities',`SELECT * FROM SYS.DBA_APPLICATION_IDENTITIES ORDER BY APPLICATION_NAME;`,'repository/DeepDataSecurityRepository')
+    recipe('applications','애플리케이션 매핑 조회','Read application identities',`SELECT * FROM SYS.DBA_APPLICATION_IDENTITIES ORDER BY APPLICATION_NAME;`,'repository/DeepDataSecurityRepository'),
+    recipe('own-rows','로그인한 사용자 본인 데이터만 보는 Data Grant','Data Grant for the signed-in user\'s own data only',`-- Check the value first while signed in as the end user:
+SELECT ORA_END_USER_CONTEXT.username FROM DUAL;
+
+CREATE DATA GRANT "<SCHEMA>"."<GRANT_NAME>"
+  AS SELECT ON "<SCHEMA>"."<TABLE_NAME>"
+  WHERE "<OWNER_COLUMN>" = ORA_END_USER_CONTEXT.username
+  TO "<DATA_ROLE>";`,'model/DdsManagement',{risk:'ddl',doc:'https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/deep-data-security.html',
+      verify:`SELECT GRANT_NAME, OBJECT_NAME, PREDICATE, GRANTEE
+FROM SYS.DBA_DATA_GRANTS
+WHERE OWNER = '<SCHEMA>' AND GRANT_NAME = '<GRANT_NAME>';`,
+      note:pair('행의 담당·소유 컬럼 값이 로그인한 최종 사용자 이름과 같은 행만 보입니다. 컬럼 값은 ORA_END_USER_CONTEXT.username이 반환하는 값(대소문자 포함)과 같아야 합니다. 화면: Deep Data Security → DDS 생성·변경 → 비교값 종류 "로그인한 사용자 본인 데이터만".','Shows only rows whose owner/assignee column equals the signed-in end user\'s name. Column values must match what ORA_END_USER_CONTEXT.username returns, including case. Screen: Deep Data Security → Create and edit DDS → value kind "Only the signed-in user\'s own data".')})
   ],
   functions:[
     recipe('list','함수 목록 조회','Read functions',`SELECT DISTINCT p.OBJECT_NAME, p.PROCEDURE_NAME

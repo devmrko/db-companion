@@ -24,3 +24,13 @@ test('DDS mutation text is safe and translations cover all four languages',()=>{
   const messages=JSON.parse(fs.readFileSync('tools/i18n/feature-dds-management.json','utf8'));
   for(const [key,values] of Object.entries(messages)){assert.equal(values.length,4,key);values.forEach((v,i)=>{assert.ok(v.trim(),key);if(i)assert.doesNotMatch(v,/[가-힣]/u,key);});}
 });
+test('DDS own-rows option reads the signed-in end-user predicate and rejects mixed conditions',()=>{
+  const row={GRANT_NAME:'G',OBJECT_NAME:'T',GRANTEE:'R',PREDICATE:'"ASSIGNEE" = ORA_END_USER_CONTEXT.username'};
+  const draft=grantDraft(row,'APP');
+  assert.equal(draft.valueType,'END_USER');assert.equal(draft.column,'ASSIGNEE');assert.equal(draft.value,'');
+  assert.equal(grantDraft({...row,PREDICATE:'ASSIGNEE = ora_end_user_context.USERNAME'},'APP').valueType,'END_USER');
+  assert.throws(()=>grantDraft({...row,PREDICATE:'ASSIGNEE = ORA_END_USER_CONTEXT.username OR 1=1'},'APP'));
+  assert.throws(()=>grantDraft({...row,PREDICATE:'ASSIGNEE = ORA_END_USER_CONTEXT.hr.ctx.emp'},'APP'));
+  const html=fs.readFileSync('src/main/resources/templates/deep-data-security.html','utf8');
+  assert.match(html,/<option value="END_USER" th:text="#\{ddsManage.ownRows\}">/);
+});

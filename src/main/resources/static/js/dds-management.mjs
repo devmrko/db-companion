@@ -3,7 +3,10 @@ import {t} from './i18n.mjs';
 const label=k=>t('ddsManage.'+k,k);
 export const canApply=(plan,confirmation,consent,busy)=>!!plan&&confirmation===plan.confirmation&&consent&&!busy;
 export function roleMapping(value){if(!value)return {mode:'LOCAL',group:''};const at=value.indexOf('=');const mode=value.slice(0,at).toUpperCase();if(!['IAM_OAUTH_GROUP','IAM_GROUP_NAME'].includes(mode))throw new Error(label('mappingInvalid'));return {mode,group:value.slice(at+1)};}
+export const END_USER_PREDICATE=/^\s*"?([A-Z][A-Z0-9_]{0,127})"?\s*=\s*ORA_END_USER_CONTEXT\s*\.\s*"?username"?\s*$/i;
 export function grantDraft(row,schema){
+  const own=END_USER_PREDICATE.exec(row.PREDICATE??'');
+  if(own&&own[1]===own[1].toUpperCase())return {schema,kind:'GRANT',action:'UPDATE',name:row.GRANT_NAME,table:row.OBJECT_NAME,role:row.GRANTEE,column:own[1],valueType:'END_USER',value:'',enabled:false};
   const match=/^\s*"?([A-Z][A-Z0-9_]{0,127})"?\s*=\s*(-?[0-9]+(?:\.[0-9]+)?|'(?:[^']|'')*')\s*$/.exec(row.PREDICATE??'');
   if(!match)throw new Error(label('unsupported'));
   const text=match[2].startsWith("'");
@@ -16,9 +19,10 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ddsm]').forEac
   function controls(){root.querySelectorAll('button,input,select').forEach(n=>n.disabled=busy);get('apply').disabled=!canApply(plan,get('confirm').value,get('consent').checked,busy);get('name').readOnly=get('action').value==='UPDATE';}
   function invalidate(){plan=null;get('review').hidden=true;get('consent').checked=false;get('confirm').value='';controls();}
   function options(select,values){select.replaceChildren(...values.map(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;return option;}));}
-  function columns(){options(get('column'),state.columns.filter(r=>r.TABLE_NAME===get('table').value&&['NUMBER','VARCHAR2','CHAR','NVARCHAR2','NCHAR'].includes(r.DATA_TYPE)).map(r=>r.COLUMN_NAME));}
+  function columns(){const current=get('column').value,types=get('value-type').value==='END_USER'?['VARCHAR2','CHAR','NVARCHAR2','NCHAR']:['NUMBER','VARCHAR2','CHAR','NVARCHAR2','NCHAR'];options(get('column'),state.columns.filter(r=>r.TABLE_NAME===get('table').value&&types.includes(r.DATA_TYPE)).map(r=>r.COLUMN_NAME));if([...get('column').options].some(o=>o.value===current))get('column').value=current;}
+  function valueMode(){const own=get('value-type').value==='END_USER';get('value-field').hidden=own;get('own-help').hidden=!own;if(own)get('value').value='';if(state)columns();}
   function mappingMode(){const local=get('role-mode').value==='LOCAL';get('group-field').hidden=local;get('enabled-field').hidden=!local;}
-  function fill(d){get('name').value=d.name;if(d.kind==='APPLICATION'){get('client').value=d.mapping.replace(/^IAM_OAUTH_CLIENT_ID=/i,'');return;}get('enabled').checked=d.enabled;get('table').value=d.table;columns();get('role').value=d.role;get('column').value=d.column;get('value-type').value=d.valueType||'NUMBER';get('value').value=d.value;const m=roleMapping(d.mapping);get('role-mode').value=m.mode;get('group').value=m.group;mappingMode();}
+  function fill(d){get('name').value=d.name;if(d.kind==='APPLICATION'){get('client').value=d.mapping.replace(/^IAM_OAUTH_CLIENT_ID=/i,'');return;}get('enabled').checked=d.enabled;get('table').value=d.table;columns();get('role').value=d.role;get('column').value=d.column;get('value-type').value=d.valueType||'NUMBER';valueMode();get('column').value=d.column;get('value').value=d.value;const m=roleMapping(d.mapping);get('role-mode').value=m.mode;get('group').value=m.group;mappingMode();}
   function selected(){
     if(get('action').value!=='UPDATE')return;
     if(get('kind').value==='APPLICATION'){
@@ -45,7 +49,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ddsm]').forEac
   get('refresh').addEventListener('click',()=>run(load));
   get('form').addEventListener('input',invalidate);
   get('kind').addEventListener('change',mode);get('action').addEventListener('change',mode);
-  get('existing').addEventListener('change',selected);get('table').addEventListener('change',columns);
+  get('existing').addEventListener('change',selected);get('value-type').addEventListener('change',valueMode);get('table').addEventListener('change',columns);
   get('role-mode').addEventListener('change',mappingMode);
   get('form').addEventListener('submit',e=>{e.preventDefault();run(()=>preview(draft()));});
   get('confirm').addEventListener('input',controls);get('consent').addEventListener('change',controls);

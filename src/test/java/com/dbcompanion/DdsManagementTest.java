@@ -27,6 +27,17 @@ class DdsManagementTest {
         assertThat(DdsManagement.sql(d,state(List.of()),"APP")).contains("\"TXT\" = '한국어 '' 🧪'");
         var r=grant("\"TXT\" = '한국어 '' 🧪'");DdsManagement.verify(d,state(List.of(r)));
     }
+    @Test void ownRowsOptionComparesTextColumnWithSignedInEndUser(){
+        var d=new Draft("APP","GRANT","CREATE","G","T","R","TXT","END_USER","",false);
+        assertThat(DdsManagement.sql(d,state(List.of()),"APP")).isEqualTo("CREATE DATA GRANT \"APP\".\"G\" AS SELECT ON \"APP\".\"T\" WHERE \"TXT\" = ORA_END_USER_CONTEXT.username TO \"R\"");
+        assertThatThrownBy(()->DdsManagement.sql(new Draft("APP","GRANT","CREATE","G","T","R","C","END_USER","",false),state(List.of()),"APP")).hasMessage("columnType");
+        assertThatThrownBy(()->DdsManagement.sql(new Draft("APP","GRANT","CREATE","G","T","R","TXT","END_USER","x' OR '1'='1",false),state(List.of()),"APP")).hasMessage("invalid");
+        var stored=state(List.of(grant("\"TXT\" = ORA_END_USER_CONTEXT.\"USERNAME\"")));
+        DdsManagement.verify(d,stored);
+        var previous=DdsManagement.previous(new Draft("APP","GRANT","UPDATE","G","T","R","TXT","TEXT","A",false),stored);
+        assertThat(previous.valueType()).isEqualTo("END_USER");assertThat(previous.column()).isEqualTo("TXT");
+        assertThatThrownBy(()->DdsManagement.previous(d,state(List.of(grant("TXT = ORA_END_USER_CONTEXT.username OR 1=1"))))).hasMessage("unsupported");
+    }
     @Test void replacementAndRestorePreserveSupportedOriginalValues(){
         var before=state(List.of(grant("\"C\" = 10")));var update=draft("UPDATE","20");
         var previous=DdsManagement.previous(update,before);assertThat(previous.value()).isEqualTo("10");
