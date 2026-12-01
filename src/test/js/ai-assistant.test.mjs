@@ -59,3 +59,12 @@ test('assistant translations are complete and preserve placeholder arguments',()
     values.forEach((value,i)=>{assert.ok(value.trim());assert.deepEqual(args(value),args(values[0]));if(i)assert.doesNotMatch(value,/[가-힣]/u);});
   }
 });
+test('only document-analysis validation errors retain the bounded untrusted reply',()=>{
+  const payload={error:'Rejected JSON',rawResponse:'<script>untrusted text</script>'};
+  const own=assistantError(payload,422,'/business-glossary/document/analyze');
+  assert.equal(own.rawResponse,payload.rawResponse);
+  assert.equal(own.message,'Rejected JSON');
+  assert.equal(assistantError(payload,422,'/other').rawResponse,undefined);
+  assert.equal(assistantError(payload,503,'/business-glossary/document/analyze').rawResponse,undefined);
+  assert.equal(assistantError({...payload,rawResponse:'x'.repeat(2000001)},422,'/business-glossary/document/analyze').rawResponse,undefined);
+});

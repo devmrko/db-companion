@@ -89,7 +89,12 @@ public class GlossaryDocumentService {
                 String result = assistant.explain(profiles.packageOwner(before.selection().owner()), before.selection().name(), GlossaryDocument.prompt(draft.language(), draft.preview().source()), executionSettings.generateTimeoutSeconds());
                 var payload = json.readTree(draft.preview().source());
                 List<GlossaryDocument.Chunk> sent = json.readerForListOf(GlossaryDocument.Chunk.class).readValue(payload.get("chunks"));
-                return GlossaryDocument.validate(result, sent, json);
+                try { return GlossaryDocument.validate(result, sent, json); }
+                catch (AiAssistant.Failure failure) {
+                    // Preserve the already-paid reply for the originating caller. Never log it,
+                    // silently repair evidence, write it to the dictionary, or repeat the AI call.
+                    throw new GlossaryDocument.RejectedResponse(failure.getMessage(), result);
+                }
             });
         } finally { state.finish(); }
     }
