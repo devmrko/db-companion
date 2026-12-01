@@ -1,0 +1,76 @@
+{
+  "templateType": "DB_COMPANION_DATABASE_TOOLS_DDS_PLAN",
+  "formatVersion": 1,
+  "status": "NOT_APPLIED",
+  "target": {
+    "region": "<region-identifier>",
+    "compartmentId": "<target-compartment-ocid>",
+    "databaseId": "<target-database-ocid>",
+    "dataOwner": "<DATA_OWNER>",
+    "businessTable": "<BUSINESS_TABLE>",
+    "identityColumn": "<IDENTITY_COLUMN>"
+  },
+  "iam": {
+    "domainId": "<identity-domain-ocid>",
+    "domainName": "<identity-domain-name>",
+    "existingGroupName": "<existing-iam-group>",
+    "mcpApplicationRole": "MCP_User",
+    "dataRoleMappingType": "IAM_GROUP_NAME",
+    "mappedGroup": "<domain-name>/<existing-iam-group>"
+  },
+  "connection": {
+    "id": "<database-tools-connection-ocid>",
+    "databaseAuthentication": "TOKEN",
+    "runtimeIdentity": "AUTHENTICATED_PRINCIPAL",
+    "iam.db.token.scope": "urn:oracle:db::id::<target-compartment-ocid>::<target-database-ocid>"
+  },
+  "mcpServer": {
+    "id": "<database-tools-mcp-server-ocid>",
+    "runtimeIdentity": "AUTHENTICATED_PRINCIPAL",
+    "objectStorageBucket": "<selected-resource-bucket>",
+    "asynchronousRequests": false
+  },
+  "databaseAuthorization": {
+    "identityProvider": "OCI_IAM",
+    "existingProviderAction": "INSPECT_BEFORE_CHANGE",
+    "dataRole": "<DATA_ROLE_NAME>",
+    "logonDatabaseRole": "<LOGON_ROLE_NAME>",
+    "logonPrivilege": "CREATE SESSION",
+    "dataGrant": "<DATA_GRANT_NAME>",
+    "predicateMode": "END_USER_IDENTITY"
+  },
+  "client": {
+    "registrationType": "PUBLIC",
+    "publicClientId": "<registered-public-client-id>",
+    "serverUrl": "<server-url-from-client-registration-details>",
+    "redirectUri": "<actual-client-callback-uri>",
+    "scope": "<scope-from-client-registration-details>"
+  },
+  "initialTools": [
+    {
+      "name": "inspect_end_user",
+      "type": "CUSTOM_SQL",
+      "allowedApplicationRoles": ["MCP_User"],
+      "sql": "SELECT ORA_END_USER_CONTEXT.username AS end_user FROM dual"
+    },
+    {
+      "name": "inspect_active_data_roles",
+      "type": "CUSTOM_SQL",
+      "allowedApplicationRoles": ["MCP_User"],
+      "sql": "SELECT role_name FROM v$end_user_data_role ORDER BY role_name"
+    },
+    {
+      "name": "count_visible_business_rows",
+      "type": "CUSTOM_SQL",
+      "allowedApplicationRoles": ["MCP_User"],
+      "sql": "SELECT COUNT(*) AS visible_rows FROM <DATA_OWNER>.<BUSINESS_TABLE>"
+    }
+  ],
+  "acceptance": {
+    "identitySequence": ["<actual-user-A>", "<actual-user-B>", "<actual-user-A>"],
+    "expectedVisibleRowsA": null,
+    "expectedVisibleRowsB": null,
+    "providerAiCallsRequired": false,
+    "verified": false
+  }
+}
