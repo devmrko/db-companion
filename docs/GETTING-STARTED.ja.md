@@ -10,7 +10,7 @@
 
 ## 2. 担当と順序
 
-空の専用実習スキーマでは、まず **開始 → 実習データの準備**（`/db/demo-data`）で状況・質問・ルール・基準日・行数を入力してプロンプトを取得します。CodexでDDL・合成データ・検証SQL・業務ルールのファイルを作成して確認し、実際のDBと所有者を確認してからSQLclで実行します。SQLはUTF-8で保存し、読み込む前に `SET ENCODING UTF-8` を実行します。この画面はテキストを生成するだけで、AI呼び出しやDB変更はしません。データ作成後、同じ対象に定義・プロファイル・履歴を設定します。管理者の事前作業と履歴の違いは [English guide](GETTING-STARTED.md#feature-specific-administrator-preparation) を参照してください。
+空の専用実習スキーマでは、まず **開始 → 仮想データ生成**（`/db/demo-data`）で状況・質問・ルール・基準日・行数を入力してプロンプトを取得します。CodexでDDL・合成データ・検証SQL・業務ルールのファイルを作成して確認し、実際のDBと所有者を確認してからSQLclで実行します。SQLはUTF-8で保存し、読み込む前に `SET ENCODING UTF-8` を実行します。この画面はテキストを生成するだけで、AI呼び出しやDB変更はしません。データ作成後、同じ対象に定義・プロファイル・履歴を設定します。管理者の事前作業と履歴の違いは [English guide](GETTING-STARTED.md#feature-specific-administrator-preparation) を参照してください。
 
 | 担当 | 最初に行うこと |
 | --- | --- |

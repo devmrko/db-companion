@@ -35,7 +35,7 @@ If Semantic Release storage exists without a deployed version, execution can be 
 
 ## Optional features
 
-The same **Prepare practice data** screen also offers registered Wallet/TNS selection,
+The same **Generate synthetic data** screen also offers registered Wallet/TNS selection,
 industry, dates and a prefix, plus prompt/configuration downloads for local Claude Code/Codex.
 Generating these prompt/configuration downloads does not write to the DB; the separate reviewed screen-execution path does. Existing objects must never be altered or deleted by the data-generation workflow.
 Follow [account preparation and local execution](scenario-data.en.md) before running them.
