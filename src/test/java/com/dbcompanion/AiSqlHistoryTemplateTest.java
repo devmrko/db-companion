@@ -17,18 +17,28 @@ class AiSqlHistoryTemplateTest {
         return render(source,page,policies,locale,Match.all);
     }
     private String render(Source source, Page page, Policies policies, Locale locale, Match match) {
+        return render(source,page,policies,locale,match,false);
+    }
+    private String render(Source source, Page page, Policies policies, Locale locale, Match match,boolean scoped) {
         var resolver = new ClassLoaderTemplateResolver(); resolver.setPrefix("templates/"); resolver.setSuffix(".html"); resolver.setCharacterEncoding("UTF-8");
         var engine = new SpringTemplateEngine(); engine.setTemplateEngineMessageSource(com.dbcompanion.common.i18n.UiMessages.source()); engine.setTemplateResolver(resolver);
         engine.setLinkBuilder(new org.thymeleaf.linkbuilder.StandardLinkBuilder() {
             @Override protected String computeContextPath(org.thymeleaf.context.IExpressionContext context, String base, java.util.Map<String,Object> parameters) { return ""; }
         });
         var context = new Context(locale); context.setVariable("info", new DatabaseInfo("ADMIN", "OTHER", "LOW", "DB"));
+        if(scoped){context.setVariable("info",new DatabaseInfo("APP_TEST","APP_TEST","LOW","DB"));context.setVariable("ownSqlCacheScope",true);}
         context.setVariable("activePage", "executions"); context.setVariable("result", page); context.setVariable("policies", policies);
         context.setVariable("q", new Query(source,LocalDate.of(2026,9,15),LocalDate.of(2026,9,21),"","<script>filter</script>","",page==null?1:page.number(),match));
         context.setVariable("awrAllowed", false); context.setVariable("load", page != null);
         var allowed=com.dbcompanion.service.AiSqlHistoryAccessService.Access.allowed();
         context.setVariable("sqlCapabilities", java.util.Map.of("mapping",allowed,"cache",allowed,"awr",allowed,"audit",allowed,"policies",allowed));
         return engine.process("ai-sql-history",context);
+    }
+    @Test void ordinaryCacheRendersScopeAndSameDatabaseAdminHandoffInEveryLanguage(){
+        for(var locale:List.of(Locale.KOREAN,Locale.ENGLISH,Locale.SIMPLIFIED_CHINESE,Locale.JAPANESE)){
+            var html=render(Source.cache,null,null,locale,Match.all,true);
+            assertThat(html).contains("ADMIN.DBC_OWN_SQL_CACHE","historyTarget=APP_TEST","historyDb=DB","#companion-grants").doesNotContain("??","th:");
+        }
     }
     private Page page(Failure failure) { return new Page(List.of(),1,false,Instant.parse("2026-09-21T00:00:00Z"),failure); }
     @Test void everySourceRendersInAllFourLanguagesWithNoMissingMessages() {
