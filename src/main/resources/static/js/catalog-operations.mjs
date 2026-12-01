@@ -52,6 +52,40 @@ export function mountDialog(root,onRegistered){
   };
 }
 
+export const catalogActions=enabled=>[['YES','Y','TRUE','1','ENABLED'].includes(String(enabled).toUpperCase())?'DISABLE':'ENABLE','UNMOUNT'];
+export const canApplyChange=(plan,typed,consent,busy)=>!!plan&&typed===plan.confirmation&&consent&&!busy;
+// Existing registration only: IS_ENABLED property or UNMOUNT, each through a server preview and typed confirmation.
+export function catalogChanges(host,entry,base,csrf,onChanged){
+  const box=el('section',undefined,'app-catalog-changes'),actions=el('div',undefined,'app-assistant-actions'),review=el('div'),status=el('p',undefined,'app-filter-message');
+  status.setAttribute('role','status');review.hidden=true;let plan=null,busy=false;
+  const sql=el('pre',undefined,'app-preview-source'),warn=el('p',undefined,'app-alert'),confirmLabel=el('label'),typed=el('input',undefined,'form-control');
+  typed.autocomplete='off';typed.spellcheck=false;const consentLabel=el('label',undefined,'app-check-field'),consent=el('input');consent.type='checkbox';consentLabel.append(consent,el('span',label('changeConsent')));
+  const apply=button(label('changeApply'),()=>run(),'btn app-btn app-btn-primary');confirmLabel.append(el('span'),typed);
+  review.append(warn,sql,confirmLabel,consentLabel,apply);
+  const controls=()=>{apply.disabled=!canApplyChange(plan,typed.value,consent.checked,busy);actions.querySelectorAll('button').forEach(b=>{b.disabled=busy;});};
+  typed.addEventListener('input',controls);consent.addEventListener('change',controls);
+  for(const action of catalogActions(entry.enabled)){
+    const b=button(label('action.'+action),()=>preview(action),action==='UNMOUNT'?'btn app-btn app-btn-danger':'btn app-btn');actions.append(b);
+  }
+  async function preview(action){
+    if(busy)return;busy=true;plan=null;review.hidden=true;controls();status.textContent=t('ui.8bf609c884ca','불러오는 중…');
+    try{plan=await assistantApi(base+'/catalogs/change/preview',assistantPost(csrf,{catalog:entry.name,action}));
+      sql.textContent=plan.sql;warn.textContent=label('warn.'+action);confirmLabel.firstChild.textContent=t('catalogOps.changeConfirm','확인 문구 입력: {0}',plan.confirmation);
+      typed.value='';consent.checked=false;review.hidden=false;status.textContent=label('changeReview');
+    }catch(ex){status.textContent=ex.message;}finally{busy=false;controls();}
+  }
+  async function run(){
+    if(!canApplyChange(plan,typed.value,consent.checked,busy))return;const current=plan;plan=null;busy=true;controls();status.textContent=t('ui.8bf609c884ca','불러오는 중…');
+    try{const receipt=await assistantApi(base+'/catalogs/change/apply',assistantPost(csrf,{token:current.token,confirmation:typed.value}));
+      review.hidden=true;status.textContent=receipt.status==='VERIFIED'?label('changeVerified'):[label('changeUncertain'),receipt.error].filter(Boolean).join(' · ');
+      await onChanged(current.action==='UNMOUNT'?null:current.catalog);
+    }catch(ex){review.hidden=true;status.textContent=ex.message+' '+label('checkList');}finally{busy=false;controls();}
+  }
+  const help=el('details',undefined,'app-dds-help'),summary=el('summary','?');summary.setAttribute('aria-label',label('changeHelpTitle'));
+  const helpBody=el('div');helpBody.append(el('p',label('changeHelp')));help.append(summary,helpBody);actions.append(help);
+  box.append(el('h3',label('changeTitle'),'app-attribute-title'),actions,status,review);host.append(box);controls();
+}
+
 function metadataGrid(host,data,level,onSelect){
   host.replaceChildren();let page=1,selected=null;const fields=metadataFields(data,level);
   const filter=el('input',undefined,'form-control');filter.type='search';filter.placeholder=label('search');filter.setAttribute('aria-label',label(level)+' '+label('search'));

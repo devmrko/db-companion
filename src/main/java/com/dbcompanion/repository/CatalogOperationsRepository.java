@@ -25,6 +25,23 @@ public class CatalogOperationsRepository {
         var methods=jdbc.queryForList("SELECT PROCEDURE_NAME FROM SYS.ALL_PROCEDURES WHERE OWNER = ? AND OBJECT_NAME = ? AND PROCEDURE_NAME = 'MOUNT_DB_LINK'",String.class,target.owner(),target.name());
         if(methods.isEmpty())throw new UnsupportedOperationException("MOUNT_DB_LINK is not visible");
     }
+    public void requireApi(MountedCatalogsRepository.Target target,String method){
+        var methods=jdbc.queryForList("SELECT PROCEDURE_NAME FROM SYS.ALL_PROCEDURES WHERE OWNER = ? AND OBJECT_NAME = ? AND PROCEDURE_NAME = ?",String.class,target.owner(),target.name(),method);
+        if(methods.isEmpty())throw new UnsupportedOperationException(method+" is not visible");
+    }
+    public static String method(Action action){return action==Action.UNMOUNT?"UNMOUNT":"UPDATE_CATALOG_PROPERTY";}
+    public static String changeSql(MountedCatalogsRepository.Target api,Action action){
+        return action==Action.UNMOUNT?"BEGIN "+api.sql()+".UNMOUNT(catalog_name => ?); END;"
+            :"BEGIN "+api.sql()+".UPDATE_CATALOG_PROPERTY(catalog_name => ?, catalog_property => "+api.sql()+".PROP_IS_ENABLED, new_value => ?); END;";
+    }
+    public static String changePreviewSql(MountedCatalogsRepository.Target api,Action action,String catalog){
+        if(action==Action.UNMOUNT)return "BEGIN\n  "+api.sql()+".UNMOUNT(\n    catalog_name => '"+literal(catalog)+"'\n  );\nEND;\n/";
+        return "BEGIN\n  "+api.sql()+".UPDATE_CATALOG_PROPERTY(\n    catalog_name => '"+literal(catalog)+"',\n    catalog_property => "+api.sql()+".PROP_IS_ENABLED,\n    new_value => '"+(action==Action.ENABLE?"YES":"NO")+"'\n  );\nEND;\n/";
+    }
+    public void change(MountedCatalogsRepository.Target api,Action action,String catalog){
+        if(action==Action.UNMOUNT)jdbc.update(changeSql(api,action),catalog);
+        else jdbc.update(changeSql(api,action),catalog,action==Action.ENABLE?"YES":"NO");
+    }
     public Link link(String user,String owner,String name){
         var rows=jdbc.query("SELECT OWNER, DB_LINK, USERNAME, HOST, CREATED FROM (SELECT SYS_CONTEXT('USERENV','SESSION_USER') OWNER, DB_LINK, USERNAME, HOST, CREATED FROM SYS.USER_DB_LINKS UNION ALL SELECT OWNER, DB_LINK, USERNAME, HOST, CREATED FROM SYS.ALL_DB_LINKS WHERE OWNER = 'PUBLIC') WHERE DB_LINK = ?",
             (r,n)->new Link(r.getString(1),r.getString(2),fingerprint(Arrays.asList(r.getString(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5)))),name);

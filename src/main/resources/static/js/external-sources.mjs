@@ -1,6 +1,6 @@
 import {t} from './i18n.mjs';
 import {pageOf} from './table-list.mjs';
-import {canMountLink,mountDialog,catalogExplorer} from './catalog-operations.mjs';
+import {canMountLink,mountDialog,catalogExplorer,catalogChanges} from './catalog-operations.mjs';
 
 export const entryKey=entry=>JSON.stringify(entry.acl?[entry.acl,entry.mapping??null]:[entry.owner,entry.name]);
 export function aclEntries(items){return items.map(acl=>({name:acl.host,owner:acl.principal,description:[acl.privilege,acl.grantType,acl.status,acl.lowerPort,acl.upperPort,acl.invertedPrincipal,acl.principalType].filter(Boolean).join(' '),acl}));}
@@ -150,6 +150,9 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-external]').fo
       ...data.fields.map(field=>[t('catalog.field.'+field.key,field.key),field.value])
     ]));
     host.append(node('p',data.source,'app-filter-message'));
+    catalogChanges(host,data.entry,root.dataset.base,root.querySelector('[data-catalog-csrf]'),async name=>{
+      await list(true);const entry=name&&items.find(item=>item.name===name);if(entry)await select(entry);else hideDetail();
+    });
     disposeExplorer=catalogExplorer(host,data.entry,root.dataset.base);
   }
   async function select(entry){
