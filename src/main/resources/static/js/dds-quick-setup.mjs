@@ -1,5 +1,6 @@
 import {assistantApi} from './ai-assistant.mjs';
 import {t} from './i18n.mjs';
+import {canManageKind,setRoleCapability,capabilitySummary} from './dds-admin-context.mjs';
 
 const modes=['IAM_OAUTH_GROUP','IAM_GROUP_NAME','LOCAL'];
 export function quickMapping(mode,domain,group) {
@@ -10,6 +11,10 @@ export function quickMapping(mode,domain,group) {
 }
 export function quickRoles(roles,mode) {
   return roles.filter(row=>mode==='LOCAL'?!row.MAPPED_TO:typeof row.MAPPED_TO==='string'&&row.MAPPED_TO.toUpperCase().startsWith(mode+'='));
+}
+export function sameMapping(left,right) {
+  const canonical=value=>{const at=typeof value==='string'?value.indexOf('='):-1;if(at<0)return value;const mode=value.slice(0,at).toUpperCase(),group=value.slice(at+1);return mode+'='+(mode==='IAM_GROUP_NAME'?group.replace(/^default\//i,''):group);};
+  return canonical(left)===canonical(right);
 }
 export function mappedGroup(row) {
   const raw=row?.MAPPED_TO??'',at=raw.indexOf('=');return at<0?'':raw.slice(at+1);
@@ -34,13 +39,12 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-dds-quick]').f
   function controls(){
     get('load').disabled=busy||!modes.includes(chosen());
     let mappingValid=false;try{quickMapping(chosen(),get('domain').value,get('group').value);mappingValid=true;}catch{}
-    get('role-preview').disabled=busy||!state||root.dataset.adminContext!=='true'||!mappingValid;
+    get('role-preview').disabled=busy||!state||!canManageKind(root,'ROLE')||!mappingValid;
     const raw=get('condition').value==='RAW',valid=raw?!!get('value').value.trim()&&get('value').value.length<=4000:!!get('column').value;
     get('grant-preview').disabled=busy||!state||get('role-choice').value!=='EXISTING'||!get('role').value||!get('table').value||!valid;
   }
   function change(){
     document.dispatchEvent(new CustomEvent('dds-preset-changed'));
-    if(root.dataset.adminContext!=='true')get('role-choice').value='EXISTING';
     const local=chosen()==='LOCAL',create=get('role-choice').value==='NEW';
     document.querySelectorAll('[data-dds-local-guide]').forEach(section=>section.hidden=!local);
     document.querySelectorAll('[data-ddsi]').forEach(section=>section.hidden=!local||root.dataset.adminContext!=='true');
@@ -55,7 +59,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-dds-quick]').f
     controls();
   }
   function listRoles(){let roles=quickRoles(state?.roles??[],chosen());
-    if(chosen()!=='LOCAL'&&get('group').value){try{const mapping=quickMapping(chosen(),get('domain').value,get('group').value);roles=roles.filter(row=>row.MAPPED_TO===mapping);}catch{roles=[];}}
+    if(chosen()!=='LOCAL'&&get('group').value){try{const mapping=quickMapping(chosen(),get('domain').value,get('group').value);roles=roles.filter(row=>sameMapping(row.MAPPED_TO,mapping));}catch{roles=[];}}
     values(get('role'),roles.map(row=>row.DATA_ROLE));
     const groups=quickRoles(state?.roles??[],chosen()).map(row=>mappedGroup(row));
     const names=chosen()==='IAM_GROUP_NAME'?groups.map(value=>value.includes('/')?value.slice(value.indexOf('/')+1):value):groups;
@@ -63,7 +67,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-dds-quick]').f
     get('domains').replaceChildren(...[...new Set(groups.filter(value=>value.includes('/')).map(value=>value.slice(0,value.indexOf('/'))))].map(name=>{const option=document.createElement('option');option.value=name;return option;}));
   }
   async function load(){if(busy)return;const generation=++loadGeneration;busy=true;controls();get('message').textContent=t('ddsManage.working','Working');
-    try{const result=await assistantApi('/db/security/manage/state');state=result.state;
+    try{setRoleCapability(root,null);get('capabilities').textContent=t('ddsManage.capabilityUnknown','권한 미확인');const capability=await assistantApi('/db/security/manage/capabilities');if(generation!==loadGeneration)return;setRoleCapability(root,capability);get('capabilities').textContent=capabilitySummary(capability,key=>t('ddsManage.'+key));const result=await assistantApi('/db/security/manage/state');state=result.state;
       context=chosen()==='LOCAL'?null:await assistantApi('/db/security/manage/runtime-readiness').catch(()=>({domainStatus:'UNVERIFIED'}));
       if(generation!==loadGeneration)return;listRoles();values(get('table'),[...new Set(state.columns.map(row=>row.TABLE_NAME))]);columns();get('content').hidden=false;
       get('oauth-domain').value=context?.configuredDomainUrl||(context?.domainStatus==='MISSING'?label('domainMissing','DB OAuth 도메인이 설정되지 않았습니다.'):label('domainUnverified','DB의 OAuth 도메인을 확인하지 못했습니다.'));

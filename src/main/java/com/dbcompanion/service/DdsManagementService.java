@@ -23,6 +23,12 @@ public class DdsManagementService {
     private String owner(PoolSession s){String user=s.metadata().info().username();DdsManagement.require(user.equals(s.metadata().selectedSchema()),"ownSchema");return user;}
     private <T>T run(PoolSession s,Supplier<T> work){source.bind(s.pool(),owner(s));try{return work.get();}finally{source.clear();}}
     public State state(PoolSession s){synchronized(s){return run(s,()->repository.state(owner(s)));}}
+    public Map<String,Object> capabilities(PoolSession s){synchronized(s){return run(s,()->{
+        var privileges=repository.privileges(owner(s));
+        return Map.of("privileges",privileges,"canCreateRole",privileges.contains("CREATE DATA ROLE"),
+                "canCreateGrant",privileges.contains("CREATE DATA GRANT"),
+                "canAdministerGrant",privileges.contains("ADMINISTER ANY DATA GRANT"));
+    });}}
     private void identityAdmin(PoolSession s){DdsManagement.require("ADMIN".equals(owner(s)),"adminRole");}
     public DdsIdentity.State identities(PoolSession s){synchronized(s){identityAdmin(s);return run(s,repository::identities);}}
     public Map<String,Object> identityProbeTargets(PoolSession s,String targetOwner){synchronized(s){

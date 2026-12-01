@@ -25,14 +25,14 @@
     <summary th:text="#{ddsManage.title}">DDS 생성·변경</summary>
     <p th:text="#{ddsManage.scope}"></p>
     <p th:text="#{ddsManage.adminHelp}"></p>
-    <p class="app-alert" th:if="${ddsAdminContext != true}" th:text="#{ddsLocal.adminRequired}"></p>
+    <p class="app-muted" data-dm-capabilities th:text="#{ddsManage.capabilityUnknown}"></p>
     <a class="btn app-btn app-btn-secondary" th:href="@{/db/accounts}" th:text="#{accountSetup.title}"></a>
     <input type="hidden" data-dm-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
     <button type="button" class="btn app-btn" data-dm-refresh th:text="#{ddsManage.refresh}"></button>
     <p role="status" data-dm-message></p>
     <form data-dm-form hidden>
       <div class="app-creation-grid">
-        <label class="app-field"><span th:text="#{ddsManage.kind}"></span><select class="form-select" data-dm-kind><option value="GRANT">SELECT Data Grant</option><option value="ROLE" th:disabled="${ddsAdminContext != true}">Data Role · ADMIN</option><option value="APPLICATION" th:disabled="${ddsAdminContext != true}">OCI Application Identity · ADMIN</option></select></label>
+        <label class="app-field"><span th:text="#{ddsManage.kind}"></span><select class="form-select" data-dm-kind><option value="GRANT">SELECT Data Grant</option><option value="ROLE">Data Role</option><option value="APPLICATION" th:disabled="${ddsAdminContext != true}">OCI Application Identity · ADMIN</option></select></label>
         <label class="app-field"><span th:text="#{ddsManage.action}"></span><select class="form-select" data-dm-action><option value="CREATE" th:text="#{ddsManage.create}"></option><option value="UPDATE" th:text="#{ddsManage.update}"></option></select></label>
         <label class="app-field"><span th:text="#{ddsManage.existing}"></span><select class="form-select" data-dm-existing></select></label>
         <label class="app-field"><span th:text="#{ddsManage.name}"></span><input class="form-control" data-dm-name required maxlength="128" pattern="[A-Z][A-Z0-9_]{0,127}"></label>

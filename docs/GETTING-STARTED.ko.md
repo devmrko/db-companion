@@ -6,12 +6,12 @@
 
 ## 실행 파일로 시작
 
-[alpha.21 릴리스](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.21)에서 ZIP을 내려받아 압축을 풉니다. Java 21 이상이 필요하며, 실행 파일을 사용할 때 Maven·Node.js 설치는 필요하지 않습니다.
+[alpha.22 릴리스](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.22)에서 ZIP을 내려받아 압축을 풉니다. Java 21 이상이 필요하며, 실행 파일을 사용할 때 Maven·Node.js 설치는 필요하지 않습니다.
 
 `.env.example`을 `.env`로 복사하고 `ORACLE_WALLET_PATH`에 압축을 푼 본인 Wallet 폴더를 지정합니다. 해당 폴더에서 다음 명령으로 실행하세요.
 
 ```sh
-java -jar db-manage-companion-0.1.0-alpha.21.jar
+java -jar db-manage-companion-0.1.0-alpha.22.jar
 ```
 
 브라우저에서 `http://127.0.0.1:8080/login`을 엽니다. 기존 소스 설치를 사용한다면 [빌드·실행 안내](../README.md#build-and-run)를 따르세요.

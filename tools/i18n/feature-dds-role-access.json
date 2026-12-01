@@ -1,0 +1,4 @@
+{
+  "ddsAccess.rolePreset": ["DDS Data Role 생성 · CREATE DATA ROLE + 역할 목록 조회", "DDS data-role creation · CREATE DATA ROLE + role catalogue", "DDS Data Role 创建 · CREATE DATA ROLE 和角色目录", "DDS Data Role 作成・CREATE DATA ROLE とロール一覧"],
+  "ddsAccess.roleGrantScope": ["DDS Data Role 생성 권한은 DB 전역 역할 생성 권한입니다. Full에 자동 포함되지 않으며 필요한 계정에만 별도로 선택하세요. Data Grant 작성은 별도의 DDS 권한과 대상 소유 스키마의 DDS 정책 권한이 필요합니다.", "CREATE DATA ROLE allows database-wide data-role creation. It is not included in Full; select it separately only for designated accounts. Data grants require the separate DDS set and DDS policy authority on the owned schema.", "CREATE DATA ROLE 是数据库范围的数据角色创建权限，不自动包含在 Full 中；仅为指定账户单独选择。Data Grant 还需要独立的 DDS 权限及所有模式的 DDS 策略权限。", "CREATE DATA ROLE はデータベース全体のデータロール作成権限です。Full に含めず必要なアカウントに個別指定します。Data Grant には別の DDS 権限と所有スキーマの DDS ポリシー権限が必要です。"]
+}

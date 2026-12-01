@@ -5,7 +5,8 @@
     <option value="" th:text="#{ddsQuick.choose}"></option><option value="IAM_OAUTH_GROUP" th:text="#{ddsQuick.oauth}"></option><option value="IAM_GROUP_NAME" th:text="#{ddsQuick.iam}"></option><option value="LOCAL" th:text="#{ddsQuick.local}"></option>
   </select></label>
   <button type="button" class="btn app-btn app-btn-secondary" data-dq-load th:text="#{ddsQuick.load}"></button>
-  <p class="app-alert" th:if="${ddsAdminContext != true}" th:text="#{ddsQuick.roleAdmin}"></p>
+  <p class="app-muted" data-dq-capabilities th:text="#{ddsManage.capabilityUnknown}"></p>
+  <a th:href="@{/db/accounts}" th:text="#{accountSetup.title}"></a>
   <p role="status" aria-live="polite" data-dq-message></p>
   <div data-dq-content hidden>
     <p class="app-muted" data-dq-directory></p>
@@ -18,7 +19,7 @@
     <a class="btn app-btn app-btn-secondary" href="#dds-login-role" data-dds-logon-open data-dq-logon-link hidden th:text="#{ddsLocal.connectLogin}"></a>
     <details data-dq-directory-help><summary th:text="#{ddsQuick.findGroup}"></summary><p th:text="#{ddsQuick.groupLocation}"></p><a href="https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/create-data-role.html" target="_blank" rel="noopener noreferrer" th:text="#{ddsQuick.mappingDocs}"></a></details>
     <p class="app-alert" th:if="${ddsAdminContext == true}" th:text="#{ddsQuick.ownerNext}"></p>
-    <label class="app-field"><span th:text="#{ddsQuick.roleChoice}"></span><select class="form-select" data-dq-role-choice><option value="EXISTING" th:text="#{ddsQuick.existing}"></option><option value="NEW" th:if="${ddsAdminContext == true}" th:text="#{ddsQuick.new}"></option></select></label>
+    <label class="app-field"><span th:text="#{ddsQuick.roleChoice}"></span><select class="form-select" data-dq-role-choice><option value="EXISTING" th:text="#{ddsQuick.existing}"></option><option value="NEW" th:text="#{ddsQuick.new}"></option></select></label>
     <label class="app-field" data-dq-existing-field><span th:text="#{ddsManage.role}"></span><select class="form-select" data-dq-role></select></label>
     <p class="app-muted" data-dq-role-note></p>
     <form class="app-config-form" data-dq-role-form hidden>

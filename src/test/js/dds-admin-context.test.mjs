@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {adminContext,canManageKind,requireAdminContext} from '../../main/resources/static/js/dds-admin-context.mjs';
+import {adminContext,canManageKind,requireAdminContext,setRoleCapability,capabilitySummary} from '../../main/resources/static/js/dds-admin-context.mjs';
 
 test('only an explicit server-provided ADMIN context enables administrator controls',()=>{
   for(const value of [undefined,'false','TRUE','1']){
@@ -13,7 +13,26 @@ test('only an explicit server-provided ADMIN context enables administrator contr
   }
   const control={disabled:false},root={dataset:{adminContext:'true'},querySelectorAll:()=>[control]};
   assert.equal(requireAdminContext(root),true);assert.equal(control.disabled,false);
-  for(const kind of ['ROLE','APPLICATION','GRANT'])assert.equal(canManageKind(root,kind),true);
+  for(const kind of ['APPLICATION','GRANT'])assert.equal(canManageKind(root,kind),true);
+  assert.equal(canManageKind(root,'ROLE'),false);
+});
+test('capability summary separately identifies all three required privileges',()=>{
+  assert.equal(capabilitySummary({canCreateRole:true,canCreateGrant:false,canAdministerGrant:true,privileges:['P']},key=>key),'roleCapabilityReady · grantCapabilityMissing · administerCapabilityReady');
+  assert.equal(capabilitySummary({canCreateRole:false,canCreateGrant:true,canAdministerGrant:false},key=>key),'roleCapabilityMissing · grantCapabilityReady · administerCapabilityMissing');
+});
+test('role creation uses verified capability while administrator-only actions remain restricted',()=>{
+  const root={dataset:{adminContext:'false'}};
+  setRoleCapability(root,{canCreateRole:true});assert.equal(canManageKind(root,'ROLE'),true);
+  assert.equal(canManageKind(root,'APPLICATION'),false);
+  for(const capabilities of [null,{}, {canCreateRole:false},{canCreateRole:'true'}]){setRoleCapability(root,capabilities);assert.equal(canManageKind(root,'ROLE'),false);}
+  for(const module of ['dds-management.mjs','dds-quick-setup.mjs']){
+    const code=fs.readFileSync('src/main/resources/static/js/'+module,'utf8');
+    assert.ok(code.indexOf("assistantApi('/db/security/manage/capabilities')")<code.indexOf("assistantApi('/db/security/manage/state')"));
+    assert.ok(code.includes("get('capabilities').textContent"));
+  }
+  const html=fs.readFileSync('src/main/resources/templates/fragments/dds-quick-setup.html','utf8');
+  assert.match(html,/<option value="NEW" th:text=/);
+  assert.doesNotMatch(html,/<option value="NEW" th:if=/);
 });
 test('administrator-only modules stop before binding requests or busy-state unlocks',()=>{
   for(const module of ['dds-identities.mjs','dds-logon-role.mjs','dds-runtime.mjs']){

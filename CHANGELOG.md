@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-alpha.22
+
+- Allow an own-schema account holding `CREATE DATA ROLE` to prepare local or IAM
+  group-mapped data roles, using actual privileges instead of the ADMIN account name.
+  Keep application identity, local end-user and authentication setup ADMIN-only.
+- Show effective DDS capabilities independently of role/table catalogue reads. Add
+  an explicitly selected `DDS_ROLE` privilege set for database-wide data-role creation
+  and role-catalogue reads; do not add it to Full automatically.
+- Automated checks cover delegated previews, missing privileges and retained ADMIN
+  boundaries. IAM membership, token login and live Data Grant application require
+  separate database verification.
+
 ## 0.1.0-alpha.21
 
 Released on 2026-12-01 as a pre-release. Includes an executable JAR and a ZIP

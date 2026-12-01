@@ -99,7 +99,7 @@ public final class DdsManagement {
             return "CREATE "+(update?"OR REPLACE ":"")+"APPLICATION IDENTITY "+id(d.name())+" MAPPED TO "+literal(mapped);
         }
         if(d.kind().equals("ROLE")){
-            require("ADMIN".equals(username),"adminRole");require(state.privileges().contains("CREATE DATA ROLE"),"rolePrivilege");
+            require(state.privileges().contains("CREATE DATA ROLE"),"rolePrivilege");
             String mapped=mapping(d.mapping());
             require(old==null||blank(old.mapping())==blank(mapped),"roleType");
             require(blank(mapped)||state.roles().stream().noneMatch(r->!d.name().equals(r.get("DATA_ROLE"))&&mapped.equalsIgnoreCase(Objects.toString(r.get("MAPPED_TO"),""))),"mappingExists");

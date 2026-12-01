@@ -29,6 +29,7 @@ public class DdsManagementController {
     public void setProbe(com.dbcompanion.service.DdsIdentityProbeService probe){this.probe=probe;}
     public DdsManagementController(DdsManagementService service){this.service=service;}
     @GetMapping("/state") @ResponseBody public ResponseEntity<?> state(HttpServletRequest r){return call(r,s->{var state=service.state(s);return Map.of("state",state,"revision",OrdsManagement.digest(state));});}
+    @GetMapping("/capabilities") @ResponseBody public ResponseEntity<?> capabilities(HttpServletRequest r){return call(r,service::capabilities);}
     @PostMapping("/preview") @ResponseBody public ResponseEntity<?> preview(@RequestBody PreviewRequest d,HttpServletRequest r){return call(r,s->service.preview(s,d));}
     @PostMapping("/apply") @ResponseBody public ResponseEntity<?> apply(@RequestBody Apply a,HttpServletRequest r){return call(r,s->service.apply(s,a));}
     @GetMapping("/identities") @ResponseBody public ResponseEntity<?> identities(HttpServletRequest r){return call(r,s->{var state=service.identities(s);return Map.of("state",state,"revision",OrdsManagement.digest(state));});}

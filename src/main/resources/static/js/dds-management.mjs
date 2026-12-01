@@ -1,6 +1,6 @@
 import {assistantApi,assistantPost} from './ai-assistant.mjs';
 import {t} from './i18n.mjs';
-import {canManageKind} from './dds-admin-context.mjs';
+import {canManageKind,setRoleCapability,capabilitySummary} from './dds-admin-context.mjs';
 const label=k=>t('ddsManage.'+k,k);
 export const canApply=(plan,confirmation,consent,busy)=>!!plan&&confirmation===plan.confirmation&&consent&&!busy;
 export function roleMapping(value){if(!value)return {mode:'LOCAL',group:''};const at=value.indexOf('=');const mode=value.slice(0,at).toUpperCase();if(!['IAM_OAUTH_GROUP','IAM_GROUP_NAME'].includes(mode))throw new Error(label('mappingInvalid'));return {mode,group:value.slice(at+1)};}
@@ -17,6 +17,8 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ddsm]').forEac
   let state=null,revision='',plan=null,busy=false,restore=null,restoreRevision='',presetGeneration=0;
   const message=text=>get('message').textContent=text;
   const allowedKind=kind=>canManageKind(root,kind);
+  const denied=kind=>kind==='ROLE'?label('roleCapabilityMissing'):t('ddsLocal.adminRequired','ADMIN으로 로그인하고 ADMIN 스키마에서 설정하세요.');
+  async function capabilities(){setRoleCapability(root,null);get('capabilities').textContent=label('capabilityUnknown');try{const value=await assistantApi('/db/security/manage/capabilities');setRoleCapability(root,value);get('capabilities').textContent=capabilitySummary(value,label);}catch(error){get('capabilities').textContent=label('capabilityUnknown')+' · '+error.message;throw error;}}
   function controls(){root.querySelectorAll('button,input,select,textarea').forEach(n=>n.disabled=busy);const raw=get('value-type').value==='RAW';get('column').parentElement.hidden=raw;get('column').required=get('kind').value==='GRANT'&&!raw;get('value').maxLength=raw?4000:500;get('value').required=get('kind').value==='GRANT'&&raw;get('value').disabled=busy||get('value-type').value==='END_USER';get('raw-help').hidden=!raw;get('preview').disabled=busy||!allowedKind(get('kind').value);get('apply').disabled=!allowedKind(get('kind').value)||!canApply(plan,get('confirm').value,get('consent').checked,busy);get('name').readOnly=get('action').value==='UPDATE';}
   function invalidate(){plan=null;get('review').hidden=true;get('consent').checked=false;get('confirm').value='';controls();}
   function options(select,values){select.replaceChildren(...values.map(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;return option;}));}
@@ -36,7 +38,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ddsm]').forEac
     catch(e){get('name').value='';message(e.message);}
   }
   function mode(){
-    if(!allowedKind(get('kind').value)){get('kind').value='GRANT';message(t('ddsLocal.adminRequired','ADMIN으로 로그인하고 ADMIN 스키마에서 설정하세요.'));}
+    if(!allowedKind(get('kind').value)){const kind=get('kind').value;get('kind').value='GRANT';message(denied(kind));}
     invalidate();const role=get('kind').value==='ROLE',update=get('action').value==='UPDATE';
     const app=get('kind').value==='APPLICATION';
     get('role-field').hidden=!role;get('grant-fields').hidden=role||app;get('client-field').hidden=!app;get('client').required=app;get('existing').parentElement.hidden=!update;
@@ -44,21 +46,21 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ddsm]').forEac
     if(update)selected();else get('name').value='';
   }
   async function run(action){if(busy)return;busy=true;controls();message(label('working'));try{await action();}catch(e){invalidate();message(e.message);}finally{busy=false;controls();}}
-  async function load(){invalidate();const data=await assistantApi('/db/security/manage/state');state=data.state;revision=data.revision;get('form').hidden=false;options(get('table'),[...new Set(state.columns.map(r=>r.TABLE_NAME))]);options(get('role'),state.roles.map(r=>r.DATA_ROLE));columns();mode();message(label('loaded'));}
+  async function load(){invalidate();get('form').hidden=true;await capabilities();const data=await assistantApi('/db/security/manage/state');state=data.state;revision=data.revision;get('form').hidden=false;options(get('table'),[...new Set(state.columns.map(r=>r.TABLE_NAME))]);options(get('role'),state.roles.map(r=>r.DATA_ROLE));columns();mode();message(label('loaded'));}
   function draft(){return {schema:root.dataset.schema,kind:get('kind').value,action:get('action').value,name:get('name').value,table:get('table').value,role:get('role').value,column:get('column').value,valueType:get('value-type').value,value:get('value-type').value==='END_USER'?'':get('value').value,enabled:get('enabled').checked,mapping:get('kind').value==='APPLICATION'?'IAM_OAUTH_CLIENT_ID='+get('client').value:get('role-mode').value==='LOCAL'?'':get('role-mode').value+'='+get('group').value};}
-  async function preview(d,expectedPreset=null){invalidate();if(!allowedKind(d.kind)){message(t('ddsLocal.adminRequired','ADMIN으로 로그인하고 ADMIN 스키마에서 설정하세요.'));return;}const prepared=await post('preview',{draft:d,revision});if(expectedPreset!==null&&expectedPreset!==presetGeneration)return;plan=prepared;get('sql').textContent=plan.sql+';';get('before').textContent=plan.previous?JSON.stringify(plan.previous,null,2):'';get('confirm-label').textContent=plan.confirmation;get('review').hidden=false;message(label('review'));}
+  async function preview(d,expectedPreset=null){invalidate();await capabilities();if(!allowedKind(d.kind)){message(denied(d.kind));return;}const prepared=await post('preview',{draft:d,revision});if(expectedPreset!==null&&expectedPreset!==presetGeneration)return;plan=prepared;get('sql').textContent=plan.sql+';';get('before').textContent=plan.previous?JSON.stringify(plan.previous,null,2):'';get('confirm-label').textContent=plan.confirmation;get('review').hidden=false;message(label('review'));}
   get('refresh').addEventListener('click',()=>run(load));
-  document.querySelectorAll('[data-dds-manage-kind]').forEach(button=>button.addEventListener('click',()=>{if(!allowedKind(button.dataset.ddsManageKind)){message(t('ddsLocal.adminRequired','ADMIN으로 로그인하고 ADMIN 스키마에서 설정하세요.'));return;}run(async()=>{
-    root.open=true;await load();get('kind').value=button.dataset.ddsManageKind;get('action').value='CREATE';mode();
+  document.querySelectorAll('[data-dds-manage-kind]').forEach(button=>button.addEventListener('click',()=>{run(async()=>{
+    root.open=true;await load();if(!allowedKind(button.dataset.ddsManageKind)){message(denied(button.dataset.ddsManageKind));return;}get('kind').value=button.dataset.ddsManageKind;get('action').value='CREATE';mode();
     if(button.dataset.ddsRoleMode){get('role-mode').value=button.dataset.ddsRoleMode;mappingMode();}
     root.scrollIntoView({block:'start',behavior:'smooth'});
   });}));
   get('form').addEventListener('input',()=>{presetGeneration++;invalidate();});
   document.addEventListener('dds-preset-changed',()=>{presetGeneration++;invalidate();});
   document.addEventListener('dds-editor-preset',event=>{
-    const d=event.detail;if(!d||!['ROLE','GRANT'].includes(d.kind)||!allowedKind(d.kind))return;
+    const d=event.detail;if(!d||!['ROLE','GRANT'].includes(d.kind))return;
     const generation=presetGeneration;
-    run(async()=>{root.open=true;await load();if(generation!==presetGeneration)return;
+    run(async()=>{root.open=true;await load();if(generation!==presetGeneration)return;if(!allowedKind(d.kind)){message(denied(d.kind));return;}
       get('kind').value=d.kind;get('action').value='CREATE';mode();get('name').value=d.name;
       if(d.kind==='ROLE'){const mapped=roleMapping(d.mapping);get('role-mode').value=mapped.mode;get('group').value=mapped.group;get('enabled').checked=true;mappingMode();}
       else{get('table').value=d.table;get('role').value=d.role;get('value-type').value=d.valueType;columns();get('column').value=d.column;get('value').value=d.value;}

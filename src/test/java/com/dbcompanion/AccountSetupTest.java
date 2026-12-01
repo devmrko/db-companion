@@ -63,6 +63,8 @@ class AccountSetupTest {
         assertThat(full).containsAll(AccountSetupService.privilegeSql("APP_TEST","SELECT_AI"))
             .containsAll(AccountSetupService.privilegeSql("APP_TEST","SEMANTIC"));
         assertThat(AccountSetupService.privilegeSql("APP_TEST","DDS")).containsExactly("GRANT CREATE DATA GRANT TO \"APP_TEST\"","GRANT SELECT ON SYS.DBA_DATA_ROLES TO \"APP_TEST\"");
+        assertThat(AccountSetupService.privilegeSql("APP_TEST","DDS_ROLE")).containsExactly("GRANT CREATE DATA ROLE TO \"APP_TEST\"","GRANT SELECT ON SYS.DBA_DATA_ROLES TO \"APP_TEST\"");
+        assertThat(String.join("\n",full)).doesNotContain("CREATE DATA ROLE");
         assertThat(AccountSetupService.privilegeSql("APP_TEST","DDS_POLICY")).containsExactly("GRANT ADMINISTER ANY DATA GRANT ON SCHEMA \"APP_TEST\" TO \"APP_TEST\"");
         assertThat(AccountSetupService.privilegeSql("APP_TEST","VPD")).containsExactly("GRANT EXECUTE ON SYS.DBMS_RLS TO \"APP_TEST\"");
         assertThat(AccountSetup.grants(new Input("APP_LIMITED",Preset.LIMITED))).containsExactly("GRANT CREATE SESSION TO \"APP_LIMITED\"");

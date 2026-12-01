@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {quickMapping,quickRoles,mappedGroup,quickColumns,quickPredicate} from '../../main/resources/static/js/dds-quick-setup.mjs';
+import {quickMapping,quickRoles,mappedGroup,quickColumns,quickPredicate,sameMapping} from '../../main/resources/static/js/dds-quick-setup.mjs';
 
 test('IAM mapping prefixes are assembled from mode, domain and group without changing case',()=>{
   assert.equal(quickMapping('IAM_OAUTH_GROUP','configured-domain','FinanceGroup'),'IAM_OAUTH_GROUP=FinanceGroup');
@@ -16,6 +16,18 @@ test('existing choices are DB data roles for the chosen identity mode, not an OC
   assert.deepEqual(quickRoles(roles,'LOCAL').map(row=>row.DATA_ROLE),['L']);
   assert.deepEqual(quickRoles(roles,'IAM_OAUTH_GROUP').map(row=>row.DATA_ROLE),['O']);
   assert.equal(mappedGroup(roles[2]),'Other/Finance');
+});
+test('Oracle lowercase mapping prefixes match while domain and group identifiers stay exact',()=>{
+  const mapping=quickMapping('IAM_GROUP_NAME','Default','MixedCaseGroup');
+  const roles=[{DATA_ROLE:'MATCH',MAPPED_TO:'iam_group_name=Default/MixedCaseGroup'},{DATA_ROLE:'OTHER',MAPPED_TO:'iam_group_name=Default/mixedcasegroup'}];
+  assert.deepEqual(quickRoles(roles,'IAM_GROUP_NAME').filter(row=>sameMapping(row.MAPPED_TO,mapping)).map(row=>row.DATA_ROLE),['MATCH']);
+  assert.equal(sameMapping('iam_oauth_group=MixedCaseGroup','IAM_OAUTH_GROUP=MixedCaseGroup'),true);
+  assert.equal(sameMapping('iam_group_name=default/MixedCaseGroup',mapping),true);
+  assert.equal(sameMapping('iam_group_name=Default/MixedCaseGroup','IAM_GROUP_NAME=MixedCaseGroup'),true);
+  assert.equal(sameMapping('iam_group_name=Business/MixedCaseGroup','IAM_GROUP_NAME=MixedCaseGroup'),false);
+  assert.equal(sameMapping('iam_group_name=Business/MixedCaseGroup','IAM_GROUP_NAME=business/MixedCaseGroup'),false);
+  assert.equal(sameMapping('iam_oauth_group=Default/MixedCaseGroup','IAM_OAUTH_GROUP=MixedCaseGroup'),false);
+  assert.equal(roles[0].MAPPED_TO,'iam_group_name=Default/MixedCaseGroup');
 });
 test('row conditions offer only compatible columns from the selected table',()=>{
   const columns=[{TABLE_NAME:'T',COLUMN_NAME:'WHO',DATA_TYPE:'VARCHAR2'},{TABLE_NAME:'T',COLUMN_NAME:'N',DATA_TYPE:'NUMBER'},{TABLE_NAME:'T',COLUMN_NAME:'WHEN',DATA_TYPE:'DATE'},{TABLE_NAME:'OTHER',COLUMN_NAME:'OTHER_N',DATA_TYPE:'NUMBER'}];

@@ -69,11 +69,13 @@ class DdsManagementTest {
         actual.put("TAG_NAME",null);actual.put("GRANT_TYPE","OTHER");
         assertThatThrownBy(()->DdsManagement.previous(draft("UPDATE","20"),state(List.of(actual)))).hasMessage("unsupported");
     }
-    @Test void localRoleManagementRequiresAdminAndRejectsMappedRoles(){
+    @Test void roleManagementUsesActualPrivilegeAndRejectsRoleTypeChanges(){
         var create=new Draft("ADMIN","ROLE","CREATE","NEW_ROLE","","","","","",false);
         assertThat(DdsManagement.sql(create,state(List.of()),"ADMIN")).isEqualTo("CREATE DATA ROLE \"NEW_ROLE\" DISABLED");
         var ordinary=new Draft("APP","ROLE","CREATE","NEW_ROLE","","","","","",false);
-        assertThatThrownBy(()->DdsManagement.sql(ordinary,state(List.of()),"APP")).hasMessage("adminRole");
+        assertThat(DdsManagement.sql(ordinary,state(List.of()),"APP")).isEqualTo("CREATE DATA ROLE \"NEW_ROLE\" DISABLED");
+        var withoutRolePrivilege=new State(List.of(),List.of(),List.of(),Set.of("CREATE DATA GRANT"));
+        assertThatThrownBy(()->DdsManagement.sql(ordinary,withoutRolePrivilege,"APP")).hasMessage("rolePrivilege");
         var mapped=new State(List.of(row("DATA_ROLE","R","MAPPED_TO","IAM_OAUTH_GROUP=x","ENABLED_BY_DEFAULT","TRUE")),List.of(),List.of(),Set.of("CREATE DATA ROLE"));
         assertThatThrownBy(()->DdsManagement.sql(new Draft("ADMIN","ROLE","UPDATE","R","","","","","",false),mapped,"ADMIN")).hasMessage("roleType");
     }
@@ -103,6 +105,7 @@ class DdsManagementTest {
         final SessionDataSource source=new SessionDataSource();
         final DdsManagementRepository repository=new DdsManagementRepository(new JdbcTemplate(source)){
             @Override public State state(String owner){return current;}
+            @Override public Set<String> privileges(String owner){return current.privileges();}
             @Override public void execute(String sql){writes++;if(fail)throw new IllegalStateException("synthetic uncertain DDL");current=DdsManagementTest.state(List.of(grant("C=10")));}
         };
         final DdsManagementService service=new DdsManagementService(source,repository);

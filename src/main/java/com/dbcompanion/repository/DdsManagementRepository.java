@@ -20,10 +20,15 @@ public class DdsManagementRepository {
         var roles=rows("SELECT * FROM SYS.DBA_DATA_ROLES ORDER BY DATA_ROLE FETCH FIRST 5001 ROWS ONLY");
         var grants=rows("SELECT * FROM SYS.ALL_DATA_GRANTS WHERE OWNER = ? ORDER BY GRANT_NAME, PRIVILEGE, COLUMN_NAME, GRANTEE FETCH FIRST 5001 ROWS ONLY",owner);
         var columns=rows("SELECT c.TABLE_NAME,c.COLUMN_NAME,c.DATA_TYPE FROM ALL_TAB_COLUMNS c JOIN ALL_TABLES t ON t.OWNER=c.OWNER AND t.TABLE_NAME=c.TABLE_NAME WHERE c.OWNER=? AND t.NESTED='NO' AND t.SECONDARY='N' ORDER BY c.TABLE_NAME,c.COLUMN_ID FETCH FIRST 5001 ROWS ONLY",owner);
-        var privileges=new TreeSet<>(jdbc.queryForList("SELECT PRIVILEGE FROM SESSION_PRIVS",String.class));
-        privileges.addAll(jdbc.queryForList("SELECT PRIVILEGE FROM SESSION_SCHEMA_PRIVS WHERE SCHEMA = ?",String.class,owner));
+        var privileges=privileges(owner);
         return new State(roles,grants,columns,privileges,
                 "ADMIN".equals(owner)?rows("SELECT APPLICATION_NAME,MAPPED_TO FROM SYS.DBA_APPLICATION_IDENTITIES ORDER BY APPLICATION_NAME FETCH FIRST 5001 ROWS ONLY"):List.of());
+    }
+    public Set<String> privileges(String owner){
+        com.dbcompanion.model.DdsManagement.id(owner);
+        var privileges=new TreeSet<>(jdbc.queryForList("SELECT PRIVILEGE FROM SESSION_PRIVS",String.class));
+        privileges.addAll(jdbc.queryForList("SELECT PRIVILEGE FROM SESSION_SCHEMA_PRIVS WHERE SCHEMA = ?",String.class,owner));
+        return Collections.unmodifiableSet(privileges);
     }
     public void execute(String sql){jdbc.execute((ConnectionCallback<Void>)c->{try(var statement=c.createStatement()){statement.setQueryTimeout(30);statement.execute(sql);}return null;});}
     /** ADMIN metadata only; the probe itself must use the independently authenticated end user. */

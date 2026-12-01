@@ -123,10 +123,10 @@
     "選択ロールに行アクセスを設定"
   ],
   "ddsQuick.ownerStep": [
-    "역할 생성·매핑은 ADMIN, 테이블 행 권한은 데이터 소유자로 로그인해 설정합니다. 먼저 역할을 만든 경우 적용 후 기존 역할로 선택해 이어갑니다.",
-    "Create/map roles as ADMIN; configure row grants as the table owner. After creating and applying a role, continue with it as an existing role.",
-    "以 ADMIN 创建或映射角色，以表所有者配置行权限。新角色应用后将作为现有角色继续选择。",
-    "ロール作成・マッピングは ADMIN、表の行権限はデータ所有者で設定します。新規ロール適用後は既存ロールとして続けます。"
+    "역할 생성·매핑은 CREATE DATA ROLE 보유 계정, 테이블 행 권한은 데이터 소유자로 설정합니다. 역할 적용 후 기존 역할로 선택해 이어갑니다.",
+    "Create/map roles with an account holding CREATE DATA ROLE; configure row grants as the table owner. After applying a role, select it as an existing role.",
+    "使用具有 CREATE DATA ROLE 权限的账户创建或映射角色，由表所有者配置行权限。应用角色后，将其选为现有角色继续。",
+    "CREATE DATA ROLE を持つアカウントでロール作成・マッピングを行い、表の所有者で行権限を設定します。適用後は既存ロールとして選択します。"
   ],
   "ddsQuick.condition": [
     "행을 허용할 조건",
@@ -171,10 +171,10 @@
     "既存エディターの確認画面を開くだけで、変更には確認・同意・適用が必要です。自分の行の条件は列値と実際の最終ユーザー ID の一致が必要です。データ値や IAM 設定は自動変更しません。"
   ],
   "ddsQuick.roleAdmin": [
-    "새 역할 생성은 ADMIN으로 로그인하고 ADMIN 스키마에서 진행합니다. 기존 역할의 행 권한은 데이터 소유자로 설정합니다.",
-    "New role creation requires ADMIN. Configure row grants for an existing role as the data owner.",
-    "创建新角色需要 ADMIN。现有角色的行权限应由数据所有者配置。",
-    "新規ロール作成には ADMIN 接続が必要です。既存ロールの行権限はデータ所有者で設定します。"
+    "새 역할 생성에는 현재 계정의 CREATE DATA ROLE 권한이 필요합니다. 행 권한은 데이터 소유자로 설정합니다.",
+    "New role creation requires CREATE DATA ROLE for the signed-in account. Configure row grants as the data owner.",
+    "创建新角色需要当前账户拥有 CREATE DATA ROLE。请以数据所有者配置行权限。",
+    "新規ロール作成には現在のアカウントの CREATE DATA ROLE が必要です。行権限はデータ所有者で設定します。"
   ],
   "ddsQuick.domainUnverified": [
     "DB의 OAuth 도메인을 확인하지 못했습니다.",
