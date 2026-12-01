@@ -4,6 +4,8 @@ const label=k=>t('ddsManage.'+k,k);
 export const canApply=(plan,confirmation,consent,busy)=>!!plan&&confirmation===plan.confirmation&&consent&&!busy;
 export function roleMapping(value){if(!value)return {mode:'LOCAL',group:''};const at=value.indexOf('=');const mode=value.slice(0,at).toUpperCase();if(!['IAM_OAUTH_GROUP','IAM_GROUP_NAME'].includes(mode))throw new Error(label('mappingInvalid'));return {mode,group:value.slice(at+1)};}
 export function grantDraft(row,schema){
+  const context=/^\s*"?([A-Z][A-Z0-9_]{0,127})"?\s*=\s*ORA_END_USER_CONTEXT\."?USERNAME"?\s*$/i.exec(row.PREDICATE??'');
+  if(context)return {schema,kind:'GRANT',action:'UPDATE',name:row.GRANT_NAME,table:row.OBJECT_NAME,role:row.GRANTEE,column:context[1],valueType:'END_USER',value:'',enabled:false};
   const match=/^\s*"?([A-Z][A-Z0-9_]{0,127})"?\s*=\s*(-?[0-9]+(?:\.[0-9]+)?|'(?:[^']|'')*')\s*$/.exec(row.PREDICATE??'');
   if(!match)throw new Error(label('unsupported'));
   const text=match[2].startsWith("'");
@@ -13,7 +15,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ddsm]').forEac
   const get=k=>root.querySelector(`[data-dm-${k}]`),post=(path,data)=>assistantApi('/db/security/manage/'+path,assistantPost(get('csrf'),data));
   let state=null,revision='',plan=null,busy=false,restore=null,restoreRevision='';
   const message=text=>get('message').textContent=text;
-  function controls(){root.querySelectorAll('button,input,select').forEach(n=>n.disabled=busy);get('apply').disabled=!canApply(plan,get('confirm').value,get('consent').checked,busy);get('name').readOnly=get('action').value==='UPDATE';}
+  function controls(){root.querySelectorAll('button,input,select').forEach(n=>n.disabled=busy);get('value').disabled=busy||get('value-type').value==='END_USER';get('apply').disabled=!canApply(plan,get('confirm').value,get('consent').checked,busy);get('name').readOnly=get('action').value==='UPDATE';}
   function invalidate(){plan=null;get('review').hidden=true;get('consent').checked=false;get('confirm').value='';controls();}
   function options(select,values){select.replaceChildren(...values.map(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;return option;}));}
   function columns(){options(get('column'),state.columns.filter(r=>r.TABLE_NAME===get('table').value&&['NUMBER','VARCHAR2','CHAR','NVARCHAR2','NCHAR'].includes(r.DATA_TYPE)).map(r=>r.COLUMN_NAME));}
@@ -40,7 +42,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ddsm]').forEac
   }
   async function run(action){if(busy)return;busy=true;controls();message(label('working'));try{await action();}catch(e){invalidate();message(e.message);}finally{busy=false;controls();}}
   async function load(){invalidate();const data=await assistantApi('/db/security/manage/state');state=data.state;revision=data.revision;get('form').hidden=false;options(get('table'),[...new Set(state.columns.map(r=>r.TABLE_NAME))]);options(get('role'),state.roles.map(r=>r.DATA_ROLE));columns();mode();message(label('loaded'));}
-  function draft(){return {schema:root.dataset.schema,kind:get('kind').value,action:get('action').value,name:get('name').value,table:get('table').value,role:get('role').value,column:get('column').value,valueType:get('value-type').value,value:get('value').value,enabled:get('enabled').checked,mapping:get('kind').value==='APPLICATION'?'IAM_OAUTH_CLIENT_ID='+get('client').value:get('role-mode').value==='LOCAL'?'':get('role-mode').value+'='+get('group').value};}
+  function draft(){return {schema:root.dataset.schema,kind:get('kind').value,action:get('action').value,name:get('name').value,table:get('table').value,role:get('role').value,column:get('column').value,valueType:get('value-type').value,value:get('value-type').value==='END_USER'?'':get('value').value,enabled:get('enabled').checked,mapping:get('kind').value==='APPLICATION'?'IAM_OAUTH_CLIENT_ID='+get('client').value:get('role-mode').value==='LOCAL'?'':get('role-mode').value+'='+get('group').value};}
   async function preview(d){invalidate();plan=await post('preview',{draft:d,revision});get('sql').textContent=plan.sql+';';get('before').textContent=plan.previous?JSON.stringify(plan.previous,null,2):'';get('confirm-label').textContent=plan.confirmation;get('review').hidden=false;message(label('review'));}
   get('refresh').addEventListener('click',()=>run(load));
   get('form').addEventListener('input',invalidate);

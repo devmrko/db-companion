@@ -26,6 +26,10 @@ public final class DdsManagement {
     public static String literal(String value){require(value!=null&&value.length()<=500&&value.codePoints().noneMatch(Character::isISOControl),"invalid");return "'"+value.replace("'","''")+"'";}
     public static String predicate(Draft d){
         String col=id(d.column());
+        if("END_USER".equals(d.valueType())){
+            require(d.value()==null||d.value().isEmpty(),"invalid");
+            return col+" = ORA_END_USER_CONTEXT.username";
+        }
         if("NUMBER".equals(d.valueType())){
             require(d.value()!=null&&d.value().matches("-?[0-9]{1,30}(\\.[0-9]{1,8})?"),"invalid");
             return col+" = "+new BigDecimal(d.value()).stripTrailingZeros().toPlainString();
@@ -53,6 +57,8 @@ public final class DdsManagement {
         require(keys.equals(expected)&&!truth(r.get("CROSS_TABLE_DATA_GRANT"))&&!truth(r.get("USE_DATA_GRANTS_ONLY")),"unsupported");
         require(d.schema().equals(r.get("OWNER"))&&d.schema().equals(r.get("OBJECT_OWNER"))&&"TABLE".equals(r.get("OBJECT_TYPE"))&&"SELECT".equals(r.get("PRIVILEGE"))&&"DATA ROLE".equals(r.get("GRANTEE_TYPE")),"unsupported");
         for(String key:List.of("COLUMN_NAME","GRANTED_WITH_ALL_COLUMNS_EXCEPT","START_TIME","END_TIME","INVALID_COLUMN_NAME"))require(blank(r.get(key)),"unsupported");
+        var context=Pattern.compile("^\\s*\"?([A-Z][A-Z0-9_]{0,127})\"?\\s*=\\s*ORA_END_USER_CONTEXT\\.\"?USERNAME\"?\\s*$",Pattern.CASE_INSENSITIVE).matcher(Objects.toString(r.get("PREDICATE"),""));
+        if(context.matches())return new Draft(d.schema(),"GRANT","UPDATE",d.name(),r.get("OBJECT_NAME"),r.get("GRANTEE"),context.group(1),"END_USER","",false);
         var matcher=Pattern.compile("^\\s*\"?([A-Z][A-Z0-9_]{0,127})\"?\\s*=\\s*(-?[0-9]+(?:\\.[0-9]+)?|'(?:[^']|'')*')\\s*$").matcher(Objects.toString(r.get("PREDICATE"),""));
         require(matcher.matches(),"unsupported");String value=matcher.group(2);boolean text=value.startsWith("'");
         return new Draft(d.schema(),"GRANT","UPDATE",d.name(),r.get("OBJECT_NAME"),r.get("GRANTEE"),matcher.group(1),text?"TEXT":"NUMBER",text?value.substring(1,value.length()-1).replace("''","'"):value,false);
@@ -94,6 +100,7 @@ public final class DdsManagement {
         require(state.privileges().contains("ADMINISTER ANY DATA GRANT"),"policyPrivilege");
         require(state.roles().stream().anyMatch(r->Objects.equals(r.get("DATA_ROLE"),d.role())),"localRole");
         require(old==null||Objects.equals(old.table(),d.table()),"unsupported");
+        require(Set.of("NUMBER","TEXT","END_USER").contains(d.valueType()),"invalid");
         require(state.columns().stream().anyMatch(r->Objects.equals(r.get("TABLE_NAME"),d.table())&&Objects.equals(r.get("COLUMN_NAME"),d.column())&&("NUMBER".equals(d.valueType())?"NUMBER".equals(r.get("DATA_TYPE")):Set.of("VARCHAR2","CHAR","NVARCHAR2","NCHAR").contains(r.get("DATA_TYPE")))),"columnType");
         return "CREATE "+(update?"OR REPLACE ":"")+"DATA GRANT "+id(d.schema())+"."+id(d.name())+" AS SELECT ON "+id(d.schema())+"."+id(d.table())+" WHERE "+predicate(d)+" TO "+id(d.role());
     }

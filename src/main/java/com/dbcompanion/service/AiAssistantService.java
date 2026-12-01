@@ -19,16 +19,22 @@ public class AiAssistantService {
     private final ProfileHistoryRepository profiles;
     private final FunctionCatalogService functions;
     private final TransactionTemplate read,generate,write;
+    private final com.dbcompanion.common.config.SelectAiExecutionSettings executionSettings;
     public AiAssistantService(SessionDataSource source,AiAssistantRepository repository,ProfileHistoryRepository profiles,FunctionCatalogService functions){
+        this(source,repository,profiles,functions,new com.dbcompanion.common.config.SelectAiExecutionSettings(com.dbcompanion.common.config.SelectAiExecutionSettings.DEFAULT_SECONDS));
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public AiAssistantService(SessionDataSource source,AiAssistantRepository repository,ProfileHistoryRepository profiles,FunctionCatalogService functions,com.dbcompanion.common.config.SelectAiExecutionSettings executionSettings){
+        this.executionSettings=executionSettings;
         this.source=source;this.repository=repository;this.profiles=profiles;this.functions=functions;
         var manager=new DataSourceTransactionManager(source);
         read=new TransactionTemplate(manager);read.setReadOnly(true);read.setTimeout(10);
-        generate=new TransactionTemplate(manager);generate.setReadOnly(true);generate.setTimeout(90);
+        generate=new TransactionTemplate(manager);generate.setReadOnly(true);generate.setTimeout(executionSettings.generateTransactionTimeoutSeconds());
         write=new TransactionTemplate(manager);write.setTimeout(10);
     }
     private <T>T query(PoolSession session,boolean generating,Supplier<T> work){
         source.bind(session.pool(),session.metadata().info().username(),session.metadata().assistant());
-        try{return (generating?generate:read).execute(status->work.get());}finally{source.clear();}
+        try{return (generating?generate:read).execute(status->generating?JdbcNetworkTimeout.execute(source,executionSettings.generateNetworkTimeoutMillis(),work):work.get());}finally{source.clear();}
     }
     public String profileVersion(PoolSession session,String name){
         synchronized(session){
@@ -42,7 +48,11 @@ public class AiAssistantService {
         synchronized(session){var metadata=session.metadata();var state=metadata.assistant();
             var choices=state.profiles(refresh,()->query(session,false,repository::profiles));
             var selected=state.selected();
-            TokenSettings tokens=selected==null?null:query(session,false,()->new TokenSettings(selected.name(),repository.profile(selected).version(),repository.maxTokens(selected.name()),state.maxTokens()));
+            TokenSettings tokens=selected==null?null:query(session,false,()->{
+                var profile=repository.profile(selected);
+                return new TokenSettings(selected.name(),profile.version(),repository.maxTokens(selected.name()),state.maxTokens(),
+                        com.dbcompanion.common.config.AiOutputTokens.defaultFor(profile.provider(),profile.model()));
+            });
             return new Options(metadata.info().username(),selected,choices,tokens);
         }
     }
@@ -126,7 +136,7 @@ public class AiAssistantService {
                 var before=draft.preview().profile();var now=repository.profile(before.selection());
                 if(!before.equals(now))throw AiAssistant.stale();
                 String owner=profiles.packageOwner(before.selection().owner());
-                String result=repository.explain(owner,before.selection().name(),AiAssistant.prompt(draft));
+                String result=repository.explain(owner,before.selection().name(),AiAssistant.prompt(draft),executionSettings.generateTimeoutSeconds());
                 return new Result(draft.preview().reference(),before.selection().owner()+"."+before.selection().name(),result);
             });
         }finally{state.finish();}

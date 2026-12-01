@@ -50,6 +50,15 @@ SELECT DBC_AI_QUERY.ASK(
   p_use_glossary =&gt; 1, p_use_ontology =&gt; 1,
   p_tables =&gt; :table_names_json, p_mode =&gt; 'CONTEXT') AS RESPONSE FROM DUAL;</pre>
     <a href="https://docs.oracle.com/en-us/iaas/database-tools/doc/database-tools-mcp-toolsets.html" target="_blank" rel="noopener noreferrer">Oracle Database Tools MCP</a>
+    <details class="app-disclosure"><summary th:text="#{externalSetup.title}"></summary><div class="app-disclosure-body">
+      <p th:text="#{externalSetup.scope}"></p>
+      <h3 th:text="#{externalSetup.apex}"></h3><ol><li th:text="#{externalSetup.apexStep1}"></li><li th:text="#{externalSetup.apexStep2}"></li><li th:text="#{externalSetup.apexStep3}"></li></ol>
+      <a href="https://github.com/oracle-devrel/oracle-autonomous-database-samples/tree/main/apex/Ask-Oracle-Select-AI-Chatbot" target="_blank" rel="noopener noreferrer" th:text="#{externalSetup.officialApex}"></a>
+      <a href="https://docs.oracle.com/en/database/oracle/apex/26.2/htmdb/configuring-deep-data-security-with-apex.html" target="_blank" rel="noopener noreferrer" th:text="#{externalSetup.officialDds}"></a>
+      <h3 th:text="#{externalSetup.mcp}"></h3><ol><li th:text="#{externalSetup.mcpStep1}"></li><li th:text="#{externalSetup.mcpStep2}"></li><li th:text="#{externalSetup.mcpStep3}"></li></ol>
+      <a href="https://docs.oracle.com/en-us/iaas/database-tools/doc/tutorial.html" target="_blank" rel="noopener noreferrer" th:text="#{externalSetup.officialMcp}"></a>
+      <a href="https://docs.oracle.com/en-us/iaas/database-tools/doc/connecting-mcp-server.html" target="_blank" rel="noopener noreferrer" th:text="#{externalSetup.officialClient}"></a>
+    </div></details>
     <a href="https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/dbms-cloud-ai-agent-package.html" target="_blank" rel="noopener noreferrer">Select AI Agent CREATE_TOOL</a>
   </section>
   <dialog class="app-preview-dialog" data-ca-dialog aria-labelledby="callable-dialog-title"><div class="app-preview-header"><h2 id="callable-dialog-title" data-ca-dialog-title></h2><button class="btn app-btn" data-ca-close th:text="#{businessGlossary.close}">닫기</button></div><div class="app-preview-body"><p data-ca-dialog-note></p><pre data-ca-preview></pre><div data-ca-confirm><label class="app-assistant-consent"><input type="checkbox" data-ca-consent><span data-ca-consent-label></span></label><button class="btn app-btn app-btn-primary" data-ca-apply disabled th:text="#{callable.confirm}">확인 후 실행</button></div></div></dialog>

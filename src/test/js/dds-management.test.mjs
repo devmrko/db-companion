@@ -19,6 +19,12 @@ test('DDS supported predicate form preserves unicode and quotes without executin
   assert.equal(grantDraft({...row,PREDICATE:'C = 10'},'APP').valueType,'NUMBER');
   assert.throws(()=>grantDraft({...row,PREDICATE:'C = 1 OR 1=1'},'APP'));
 });
+test('DDS own-row predicate uses trusted runtime identity with no arbitrary expression',()=>{
+ const row={GRANT_NAME:'G',OBJECT_NAME:'T',GRANTEE:'R',PREDICATE:'"ASSIGNED_USER" = ORA_END_USER_CONTEXT.username'};
+ assert.equal(grantDraft(row,'APP').valueType,'END_USER');assert.equal(grantDraft(row,'APP').value,'');
+ assert.throws(()=>grantDraft({...row,PREDICATE:row.PREDICATE+' OR 1=1'},'APP'));
+ assert.throws(()=>grantDraft({...row,PREDICATE:'ASSIGNED_USER = SYS_CONTEXT(\'USERENV\',\'SESSION_USER\')'},'APP'));
+});
 test('DDS mutation text is safe and translations cover all four languages',()=>{
   const code=fs.readFileSync('src/main/resources/static/js/dds-management.mjs','utf8');assert.doesNotMatch(code,/innerHTML|insertAdjacentHTML|eval\(/);
   const messages=JSON.parse(fs.readFileSync('tools/i18n/feature-dds-management.json','utf8'));

@@ -63,6 +63,8 @@ ADB에서 새 일반 계정을 준비할 때는 **계정 생성·권한 설정**
 
 Resource Principal을 사용할 때는 ADB ADMIN이 해당 실습 계정에 `DBMS_CLOUD_ADMIN.ENABLE_RESOURCE_PRINCIPAL`을 실행하고, OCI 관리자가 해당 ADB의 모델 호출 정책·리전·구획을 준비합니다. Credential 목록에 이름이 보이는 것만으로 OCI 권한과 모델 호출이 검증되지는 않습니다. API Key 본문을 앱이나 문서에 붙이지 않습니다.
 
+외부 앱에서 이어서 사용하려면 [APEX Ask Oracle 설치·첫 조회·DDS 로그인](how-to/apex-ask-oracle-setup.md) 또는 [OCI Database Tools 원격 MCP 설정](how-to/oci-database-tools-mcp-setup.md)을 따릅니다. 전자는 APEX Workspace·Import·앱 설정, 후자는 OCI Connection·Server·Toolset·Client·OAuth 준비입니다. SQLcl 로컬 MCP와 OCI 원격 MCP는 별도 실행 경로입니다. 설치 담당자와 최종 사용자, 준비 완료와 실제 A/B 접근 검증을 구분합니다.
+
 전역 CUSTOM 용어 콜백은 전역 응답 계약을 따라야 합니다. DB Companion 생성 함수는 `term`/`definition`을 반환합니다. 전역 응답에 `applies_to`를 넣은 구버전은 Source 생성이 성공해도 실제 SQL 생성에서 거절될 수 있으므로 **업무 용어 검색 함수**에서 상태·업데이트 SQL을 확인합니다. **설정 변경 이력**은 Source의 설정 전후 값과 생성 콜백의 설치 버전·해시·결과를 기록합니다. 프로필 연결·업무 용어 이력과 구별하며, 함수 원문은 Git에서 관리합니다. [설정 변경과 설치 기록](semantic-source-history.md)을 참고하세요.
 
 ### 메타데이터 변경 이력 준비

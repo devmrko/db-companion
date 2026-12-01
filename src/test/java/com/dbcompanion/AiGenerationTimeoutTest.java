@@ -34,6 +34,8 @@ class AiGenerationTimeoutTest {
         default->throw new UnsupportedOperationException(m.getName());
     });
     private final Connection connection=(Connection)Proxy.newProxyInstance(Connection.class.getClassLoader(),new Class[]{Connection.class},(p,m,a)->switch(m.getName()){
+        case "prepareStatement" -> OntologyCatalogRepositoryTest.proxy(java.sql.PreparedStatement.class,(s,n,b)->n.getName().equals("executeQuery")
+                ? new OntologyCatalogRepositoryTest().result(java.util.List.of(),2) : OntologyCatalogRepositoryTest.empty(n.getReturnType()));
         case "prepareCall"->{sql=(String)a[0];yield call;}
         case "close"->null;
         case "isClosed"->false;
@@ -51,9 +53,9 @@ class AiGenerationTimeoutTest {
         }
         assertThat(executions).isEqualTo(3);assertThat(clobFrees).isEqualTo(3);assertThat(closed).isEqualTo(3);
     }
-    @Test void otherScreensKeepExistingDefaultBudget(){
+    @Test void otherScreensUseTheSharedThreeMinuteDefaultBudget(){
         repository.generate("CLOUD","PROFILE","question",Action.SQL);
-        assertThat(timeout).isEqualTo(90);
+        assertThat(timeout).isEqualTo(180);
     }
     @Test void sessionOverrideIsBoundJsonAndDoesNotAlterTheDatabaseProfile(){
         var source=new com.dbcompanion.common.db.SessionDataSource(){@Override public Connection getConnection(){return connection;}};

@@ -1,6 +1,7 @@
 import {t} from './i18n.mjs';
 import {pageOf} from './table-list.mjs';
 import {canMountLink,mountDialog,catalogExplorer} from './catalog-operations.mjs';
+import {catalogLifecycle,externalTableEditor} from './external-management.mjs';
 
 export const entryKey=entry=>JSON.stringify(entry.acl?[entry.acl,entry.mapping??null]:[entry.owner,entry.name]);
 export function aclEntries(items){return items.map(acl=>({name:acl.host,owner:acl.principal,description:[acl.privilege,acl.grantType,acl.status,acl.lowerPort,acl.upperPort,acl.invertedPrincipal,acl.principalType].filter(Boolean).join(' '),acl}));}
@@ -52,10 +53,13 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-external]').fo
     kind='catalogs';hideDetail();navigation();get('filter').value='';await list(true);
     const entry=items.find(item=>item.name===name);if(entry)await select(entry);
   });
+  const createHost=node('div');root.prepend(createHost);
+  const tableEditor=externalTableEditor(createHost,{schema:root.dataset.schema,base:root.dataset.base,csrf:root.querySelector('[data-catalog-csrf]'),created:()=>list(true)});
   function navigation(){
     const path=externalReturn(kind,aclView);history.replaceState(null,'',path);
     document.querySelectorAll('input[name="returnTo"]').forEach(input=>{input.value=path;});
     tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.externalTab===kind)));
+    createHost.hidden=kind!=='tables';tableEditor.open=false;
     get('acl-help').hidden=kind!=='acl';get('acl-mode').hidden=kind!=='acl';get('acl-mode').value=aclView;
     get('catalog-help').hidden=kind!=='catalogs';get('capabilities').hidden=kind!=='catalogs';get('capabilities').textContent='';
     get('scope').textContent=kind==='catalogs'||kind==='acl'&&aclView==='all'?get('scope').dataset.login:root.dataset.schema;
@@ -150,7 +154,8 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-external]').fo
       ...data.fields.map(field=>[t('catalog.field.'+field.key,field.key),field.value])
     ]));
     host.append(node('p',data.source,'app-filter-message'));
-    disposeExplorer=catalogExplorer(host,data.entry,root.dataset.base);
+    const stopChange=catalogLifecycle(host,data.entry,root.dataset.base,root.querySelector('[data-catalog-csrf]'),()=>list(true));
+    const stopBrowse=catalogExplorer(host,data.entry,root.dataset.base);disposeExplorer=()=>{stopChange();stopBrowse();};
   }
   async function select(entry){
     disposeExplorer();

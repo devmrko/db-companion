@@ -85,7 +85,11 @@ public final class DemoDataPrompt {
                 실행 후 실제 객체와 건수·기준값을 조회하고 성공/실패를 보고하세요.
                 데이터 준비가 끝나면 DB Companion에서 대상 객체를 새로고침하세요.
                 그다음 메타데이터·용어·Select AI 프로필·CUSTOM Semantic Context·이력·DDS를 순서대로 구성합니다.
-                """, owner, input.scenario().strip(), input.questions().strip(), input.rules().strip(), input.date(), input.rows());
+                """, owner, input.scenario().strip(), input.questions().strip(), input.rules().strip(), input.date(), input.rows()) + "\n\n" + questionRequirements();
+    }
+    private static String questionRequirements() {
+        try { return new ClassPathResource("scenario/question-requirements.md").getContentAsString(StandardCharsets.UTF_8); }
+        catch (java.io.IOException ex) { throw new IllegalStateException("Missing mandatory question artifact contract",ex); }
     }
     private static boolean valid(String value, int limit) {
         return value != null && !value.isBlank() && value.length() <= limit && value.indexOf('\0') < 0;

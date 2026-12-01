@@ -156,6 +156,8 @@ QUERY uses Oracle's native `OPEN ... FOR` SELECT cursor rather than a Java SQL g
 
 ## External calls
 
+Before registering the SQL below, complete the [OCI Database Tools remote MCP setup guide](how-to/oci-database-tools-mcp-setup.md) (Korean): connection, server, toolset, application roles, client registration and OAuth. SQLcl local MCP is a different deployment. For an APEX consumer, use the [Ask Oracle setup and DDS sign-in guide](how-to/apex-ask-oracle-setup.md) (Korean). The app's **External setup steps** disclosure links to the current official procedures; it does not create external resources.
+
 Create a parameterized custom SQL tool in **OCI Database Tools MCP**. Prefer fixed profile/options/table scope with just a question parameter. Bind parameters; do not interpolate end-user text into SQL.
 
 ```sql

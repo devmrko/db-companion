@@ -57,7 +57,9 @@ public class OraclePoolFactory {
             config.addDataSourceProperty("oracle.net.wallet_location", wallet.toUri().toString());
             config.addDataSourceProperty("oracle.net.ssl_server_dn_match", "true");
             config.addDataSourceProperty("oracle.net.CONNECT_TIMEOUT", "8000");
-            config.addDataSourceProperty("oracle.jdbc.ReadTimeout", "15000");
+            // AI statements have their own configurable timeout. A shorter socket limit
+            // would abort them first and can leave the provider result uncertain.
+            config.addDataSourceProperty("oracle.jdbc.ReadTimeout", "210000");
             pool = new HikariDataSource(config);
             var session = new PoolSession(pool, alias, selected.id(), selected.name(), () -> release(id));
             synchronized (sessions) {

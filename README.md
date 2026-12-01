@@ -24,6 +24,7 @@ vendor support commitment. Product names identify the systems with which it work
 - [Explicit query-result retention](docs/select-ai-result-history.md): save displayed rows with their question, SQL and execution time, then reopen them from execution history after signing in again. Unsaved historical rows cannot be reconstructed from generated SQL.
 - [Native Select AI and Agent history](docs/native-select-ai-history.md): inspect saved conversations, tool inputs/outputs and audit details. The optional [Ask Oracle DDS history patch](docs/ask-oracle-dds-history.md) restores conversation navigation and prompt search in an existing compatible app copy.
 - [Fresh-database rehearsal](docs/fresh-environment-rehearsal.md): prepare a new account and synthetic data, verify administrator prerequisites, create a profile through chat, attach governed definitions, execute and retain a checked result. APEX/DDS prerequisites are tracked separately.
+- External setup guides (Korean): [APEX Ask Oracle installation and DDS sign-in](docs/how-to/apex-ask-oracle-setup.md) and [OCI Database Tools remote MCP setup](docs/how-to/oci-database-tools-mcp-setup.md). These cover external administration and validation; they do not install those services. Local SQLcl MCP validation is separate from the OCI remote service.
 - Live activity indicator and per-stage server timings for single-profile Select AI
   requests and query execution. The last eight timing records remain in the login
   session, including the failed stage; status polling makes no database or AI calls.
@@ -190,7 +191,7 @@ ORACLE_WALLET_PATHS=["/absolute/path/to/Wallet_DB1","/absolute/path/to/Wallet_DB
 Restart the app after changing the configured Wallet list. Session state is not
 persistent, so a restart requires a new database login.
 
-Select AI test queries default to a 300-second SQL execution timeout. Set
+Select AI test queries default to a 180-second SQL execution timeout. Set
 `SELECT_AI_SQL_TIMEOUT_SECONDS` in `.env` or the process environment (1–3600 seconds)
 and restart to change it. The SQL review dialog shows the effective value. Invalid
 values fail startup rather than silently enabling unlimited queries. The execution
@@ -198,13 +199,33 @@ network wait allowance is SQL timeout + 30 seconds and its transaction budget is
 SQL timeout + 60 seconds; the connection's previous network timeout is restored
 after execution. These are different JDBC limits, not one end-to-end deadline.
 Select AI test generation (SQL, chat, SHOWPROMPT, AI review and A/B comparison)
-has a separate 300-second limit configured by `SELECT_AI_GENERATE_TIMEOUT_SECONDS`
+has a separate 180-second limit configured by `SELECT_AI_GENERATE_TIMEOUT_SECONDS`
 (1–3600 seconds, restart required). Its network wait allowance is generation
 timeout + 30 seconds and its transaction budget is generation timeout + 60 seconds.
 The previous network timeout is restored on success or failure; failed AI requests
-are not retried automatically. Other screens, SQL text, profile options and
-result-size limits are unchanged. Longer allowances do not optimize SQL or
-guarantee a provider response or rule out DB-side cancellation.
+are not retried automatically. Document-to-glossary analysis and function explanations
+use the same generation setting. The connection's normal socket read allowance is
+210 seconds, so it cannot cut a default AI request off after 15 seconds.
+These are JDBC budgets, not a strict end-to-end wall-clock deadline: cancellation
+and transaction cleanup can take longer than the 180-second statement budget.
+
+For `gpt-5-mini` and `gpt-5-mini-2025-08-07` (including their OCI `openai.` names),
+app AI requests default to an output ceiling of 100,000 tokens when the profile
+does not set `max_tokens`. This is below the model vendor's documented 128,000-token
+output capacity. Explicit profile limits and session overrides are preserved.
+Unknown models retain their provider/profile default; the app does not guess that
+they support a 100,000-token request. OCI deployment-specific limits can still differ.
+The output ceiling does not guarantee that all those tokens can be generated within
+three minutes. Response transport accepts up to 2,000,000 characters; individual
+workflows still validate their own response structure and size. None of these app
+defaults writes or changes an existing database profile.
+
+Document import is upload → AI preview → consented candidate generation → candidate
+review → explicit dictionary save. Uploading a file alone does not save terms or
+connect them to a profile. Preparation, AI response and uncertain-save errors are
+reported separately, with a safe reference code; paid requests are never retried
+automatically. Longer budgets do not guarantee a provider response or rule out
+DB-side cancellation.
 
 ```sh
 ./shutdown.sh

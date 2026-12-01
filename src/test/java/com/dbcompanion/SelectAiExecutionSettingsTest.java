@@ -25,15 +25,15 @@ class SelectAiExecutionSettingsTest {
         context.register(SelectAiExecutionSettings.class);
         return context;
     }
-    @Test void springDefaultIsFiveMinutesWithLargerRelatedBudgets() throws Exception {
+    @Test void springDefaultIsThreeMinutesWithLargerCleanupBudgets() throws Exception {
         try(var context=context(null)){
             context.refresh();var settings=context.getBean(SelectAiExecutionSettings.class);
-            assertThat(settings.sqlTimeoutSeconds()).isEqualTo(300);
-            assertThat(settings.networkTimeoutMillis()).isEqualTo(330_000);
-            assertThat(settings.transactionTimeoutSeconds()).isEqualTo(360);
-            assertThat(settings.generateTimeoutSeconds()).isEqualTo(300);
-            assertThat(settings.generateNetworkTimeoutMillis()).isEqualTo(330_000);
-            assertThat(settings.generateTransactionTimeoutSeconds()).isEqualTo(360);
+            assertThat(settings.sqlTimeoutSeconds()).isEqualTo(180);
+            assertThat(settings.networkTimeoutMillis()).isEqualTo(210_000);
+            assertThat(settings.transactionTimeoutSeconds()).isEqualTo(240);
+            assertThat(settings.generateTimeoutSeconds()).isEqualTo(180);
+            assertThat(settings.generateNetworkTimeoutMillis()).isEqualTo(210_000);
+            assertThat(settings.generateTransactionTimeoutSeconds()).isEqualTo(240);
         }
     }
     @Test void environmentOverrideReachesAllThreeBudgets() throws Exception {
@@ -42,7 +42,7 @@ class SelectAiExecutionSettingsTest {
             assertThat(settings.sqlTimeoutSeconds()).isEqualTo(600);
             assertThat(settings.networkTimeoutMillis()).isEqualTo(630_000);
             assertThat(settings.transactionTimeoutSeconds()).isEqualTo(660);
-            assertThat(settings.generateTimeoutSeconds()).isEqualTo(300);
+            assertThat(settings.generateTimeoutSeconds()).isEqualTo(180);
         }
     }
     @Test void generationOverrideIsIndependentOfSqlExecution() throws Exception {
@@ -73,7 +73,7 @@ class SelectAiExecutionSettingsTest {
             var settings=new SelectAiExecutionSettings(seconds);
             assertThat(settings.networkTimeoutMillis()).isEqualTo((seconds+30)*1000);
             assertThat(settings.transactionTimeoutSeconds()).isEqualTo(seconds+60);
-            assertThat(settings.generateTimeoutSeconds()).isEqualTo(300);
+            assertThat(settings.generateTimeoutSeconds()).isEqualTo(180);
             var generation=new SelectAiExecutionSettings(300,seconds);
             assertThat(generation.generateNetworkTimeoutMillis()).isEqualTo((seconds+30)*1000);
             assertThat(generation.generateTransactionTimeoutSeconds()).isEqualTo(seconds+60);

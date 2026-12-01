@@ -23,8 +23,8 @@ import static org.assertj.core.api.Assertions.*;
 /** Synthetic service paths: safe Oracle detail belongs in error, not persistence-facing code. */
 class SelectAiTestServiceErrorContractTest {
     private int networkTimeout = 15_000;
-    private int expectedTimeout = 300;
-    private int expectedGenerationTimeout = 300;
+    private int expectedTimeout = 180;
+    private int expectedGenerationTimeout = 180;
     private int generationCalls;
     private String lastPrompt;
     private Action lastAction;

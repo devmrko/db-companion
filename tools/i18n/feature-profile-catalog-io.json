@@ -1,0 +1,8 @@
+{
+  "profileCreate.catalogIoError": [
+    "OCI 응답을 받기 전에 DB 통신 I/O가 중단됐습니다. 연결 상태와 읽기 제한시간을 확인한 후 목록 조회를 다시 시도하세요. 이 오류만으로 IAM 권한 문제를 확정할 수 없습니다.",
+    "Database communication I/O was interrupted before the OCI response was received. Check the connection and read timeout, then retry the catalogue lookup. This error alone does not establish an IAM permission failure.",
+    "收到OCI响应前数据库通信I/O中断。请检查连接和读取超时后重试目录查询。仅凭此错误无法确定是IAM权限问题。",
+    "OCI応答を受け取る前にDB通信I/Oが中断されました。接続と読み取りタイムアウトを確認して一覧を再取得してください。このエラーだけでIAM権限の問題とは断定できません。"
+  ]
+}
