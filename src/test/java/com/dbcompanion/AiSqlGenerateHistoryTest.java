@@ -36,14 +36,14 @@ class AiSqlGenerateHistoryTest {
                 "begin DBMS_CLOUD_AI.GENERATE_SQL(:1); end;", "begin DBMS_CLOUD_AI_AGENT.GENERATE(:1); end;",
                 "select DBMS_CLOUD_AI.GENERATE_REPORT(:1) from dual", "begin DBMS_CLOUD_AI.SET_PROFILE(:1); end;"))
             assertThat(pattern.matcher(sql).find()).as(sql).isFalse();
-        for(var source:Source.values()) for(var match:Match.values()) {
+        for(var source:Source.values()) for(var match:List.of(Match.all,Match.select_ai,Match.generate)) {
             var stmt=AiSqlHistoryRepository.listStatement(query(source,match),"AUDSYS.UNIFIED_AUDIT_TRAIL");
             assertThat(pattern.matcher(stmt.sql()).find()).isFalse();
             assertThat(stmt.sql()).doesNotContain(AiSqlHistoryRepository.GENERATE_PATTERN);
         }
     }
     @Test void allListBranchesUseFullTextAndCorrectOrderedBinds() {
-        for(var source:Source.values()) for(var match:Match.values()) {
+        for(var source:Source.values()) for(var match:List.of(Match.all,Match.select_ai,Match.generate)) {
             var stmt=AiSqlHistoryRepository.listStatement(query(source,match),"AUDSYS.UNIFIED_AUDIT_TRAIL");
             var expected=new ArrayList<Object>();
             if(source!=Source.awr && match==Match.all)expected.add(AiSqlHistoryRepository.GENERATE_PATTERN);
@@ -60,7 +60,7 @@ class AiSqlGenerateHistoryTest {
         }
     }
     @Test void detailRetainsOriginalMatchAndAllCompositeKeys() {
-        for(var source:Source.values()) for(var match:Match.values()) {
+        for(var source:Source.values()) for(var match:List.of(Match.all,Match.select_ai,Match.generate)) {
             var keys=switch(source){case cache->List.of("sql","0","3","address","loaded");case awr->List.of("1","sql","2","3");case audit->List.of("1","2","3","4","5","date","7","8");};
             var row=new Item(UUID.randomUUID().toString(),"","","","","","",keys);
             var stmt=AiSqlHistoryRepository.detailStatement(new Selection(query(source,match),row),"AUDSYS.UNIFIED_AUDIT_TRAIL");

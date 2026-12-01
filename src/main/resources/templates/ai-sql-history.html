@@ -28,6 +28,7 @@
         <option value="all" th:selected="${q.match.name() == 'all'}" th:text="#{sqlh.match.all}"></option>
         <option value="select_ai" th:selected="${q.match.name() == 'select_ai'}">SELECT AI</option>
         <option value="generate" th:selected="${q.match.name() == 'generate'}">DBMS_CLOUD_AI.GENERATE</option>
+        <option th:if="${kind == 'cache'}" value="executed" th:selected="${q.match.name() == 'executed'}" th:text="#{sqlh.match.executed}"></option>
       </select></div>
       <div><label for="sqlh-from" th:text="${#messages.msg('sqlh.from.' + (kind == 'audit' ? 'utc' : 'db'))}"></label><input class="form-control app-input" type="date" id="sqlh-from" name="from" th:value="${q.from}" required></div>
       <div><label for="sqlh-to" th:text="${#messages.msg('sqlh.to.' + (kind == 'audit' ? 'utc' : 'db'))}"></label><input class="form-control app-input" type="date" id="sqlh-to" name="to" th:value="${q.to}" required></div>
@@ -37,6 +38,7 @@
       <label th:if="${kind == 'awr'}" class="app-sql-history-consent"><input type="checkbox" name="awrAllowed" value="true" th:checked="${awrAllowed}" required><span th:text="#{sqlh.awr.allow}"></span></label>
       <button type="submit" class="btn app-btn app-btn-secondary" th:text="#{ui.4b8d541ebe6d}">검색</button>
     </form>
+    <p class="app-muted" th:if="${kind == 'cache' && sqlSourceBlocked != true}" th:text="#{sqlh.help.executed}"></p>
     <p class="app-muted app-sql-scope" th:if="${kind == 'cache' && sqlSourceBlocked != true}" th:text="${#messages.msg(ownSqlCacheScope == true ? 'ownSqlCache.scope' : 'sqlh.cache.scope')}"></p>
     <div class="app-alert is-error" role="alert" th:if="${inputError}" th:text="${inputError}"></div>
     <p class="app-card-note" th:if="${result == null && inputError == null && sqlSourceBlocked != true}" th:text="#{sqlh.start}"></p>
@@ -83,11 +85,11 @@
       </th:block>
     </section>
     <dialog class="app-preview-dialog app-execution-dialog" data-execution-dialog aria-labelledby="sqlh-detail-title">
-      <header class="app-preview-header"><h2 id="sqlh-detail-title" th:text="#{ui.6a4bea28cafb}"></h2><button class="btn app-btn app-btn-quiet" type="button" data-execution-close th:text="#{ui.1e8c10206f5b}"></button></header>
+      <header class="app-preview-header"><h2 id="sqlh-detail-title" th:text="${#messages.msg(q.match.name() == 'executed' ? 'sqlh.detail.executedTitle' : 'ui.6a4bea28cafb')}"></h2><button class="btn app-btn app-btn-quiet" type="button" data-execution-close th:text="#{ui.1e8c10206f5b}"></button></header>
       <div class="app-execution-body"><p role="status" data-execution-message></p><div data-execution-detail hidden>
         <p class="app-muted app-execution-content" data-execution-source-note hidden></p>
         <section class="app-execution-content" data-execution-mappings hidden><h3 th:text="#{sqlh.detail.mapped}"></h3><p data-execution-mapping-status></p><div data-execution-mapping-items></div></section>
-        <dl class="app-detail-list" data-execution-summary></dl><section class="app-execution-content"><h3 th:text="#{sqlh.detail.callSql}"></h3><pre data-execution-prompt></pre></section>
+        <dl class="app-detail-list" data-execution-summary></dl><section class="app-execution-content"><h3 th:text="${#messages.msg(q.match.name() == 'executed' ? 'sqlh.match.executed' : 'sqlh.detail.callSql')}"></h3><pre data-execution-prompt></pre></section>
         <section class="app-execution-content" data-execution-binds hidden><h3 th:text="#{nativeHistory.audit.binds}">기록된 바인드 값</h3><pre></pre></section>
         <section class="app-execution-content" data-sql-candidates hidden>
           <h3 th:text="#{sqlh.candidates.title}"></h3>

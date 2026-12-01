@@ -102,4 +102,10 @@ class AiSqlHistoryTemplateTest {
         assertThat(render(Source.awr,page(null),null,Locale.KOREAN)).contains("colspan=\"5\"");
         assertThat(render(Source.audit,page(null),null,Locale.KOREAN)).contains("colspan=\"5\"");
     }
+    @Test void executedSelectChoiceAndDetailTitleRenderOnlyForCache() {
+        var row=new Item("id","observed","123456789abcd","APP","SELECT","1","SELECT COUNT(*) FROM ORDERS",List.of());
+        String html=render(Source.cache,new Page(List.of(row),1,false,Instant.now(),null),null,Locale.KOREAN,Match.executed);
+        assertThat(html).contains("value=\"executed\" selected=\"selected\"", "실행 SQL 상세", "실행한 SELECT", "SELECT COUNT(*) FROM ORDERS", "match=executed");
+        assertThat(render(Source.awr,page(null),null,Locale.KOREAN)).doesNotContain("value=\"executed\"");
+    }
 }

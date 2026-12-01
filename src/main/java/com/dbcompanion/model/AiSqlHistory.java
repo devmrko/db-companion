@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 public final class AiSqlHistory {
     private AiSqlHistory() {}
     public enum Source { cache, awr, audit }
-    public enum Match { all, select_ai, generate }
+    public enum Match { all, select_ai, generate, executed }
     public record Query(Source source, LocalDate from, LocalDate to, String sqlId, String text, String actor, int page, Match match) {
         public Query(Source source, LocalDate from, LocalDate to, String sqlId, String text, String actor, int page) {
             this(source, from, to, sqlId, text, actor, page, Match.all);
@@ -25,6 +25,7 @@ public final class AiSqlHistory {
                 throw new IllegalArgumentException("Invalid SQL history filter");
             if (source == Source.audit && !sqlId.isEmpty()) throw new IllegalArgumentException("Audit source has no SQL ID");
             if (source == Source.awr && !actor.isEmpty()) throw new IllegalArgumentException("AWR text has no execution user");
+            if (match == Match.executed && source != Source.cache) throw new IllegalArgumentException("Executed SELECT filter requires SQL cache");
         }
         public static Query parse(String source, String from, String to, String id, String text, String actor, String page, LocalDate today) {
             return parse(source, from, to, id, text, actor, page, "all", today);

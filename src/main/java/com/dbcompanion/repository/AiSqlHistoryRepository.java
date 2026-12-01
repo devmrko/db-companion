@@ -21,6 +21,7 @@ public class AiSqlHistoryRepository {
     public Candidates candidates(Selection selected) { return new AiSqlCandidates(jdbc).find(selected); }
     private static final String AI = "'^[[:space:]]*select[[:space:]]+ai([[:space:]]|$)'";
     private static String ai(String column) { return "REGEXP_LIKE(" + column + ", " + AI + ", 'i')"; }
+    private static String executed(String column) { return "REGEXP_LIKE(" + column + ", '^[[:space:]]*(SELECT|WITH)([[:space:](]|$)', 'i')"; }
     // Bound instead of embedded: the history query must not find its own search expression.
     public static final String GENERATE_PATTERN = "(^|[^[:alnum:]_$#])\"?DBMS_CLOUD_AI\"?[[:space:]]*[.][[:space:]]*\"?GENERATE\"?[[:space:]]*[(]";
     private static String generate(String column, List<Object> args) {
@@ -31,6 +32,7 @@ public class AiSqlHistoryRepository {
         return switch (q.match()) {
             case select_ai -> ai(column);
             case generate -> generate(column, args);
+            case executed -> executed(column);
             case all -> "(" + ai(column) + " OR " + generate(column, args)
                     + (q.source() == Source.audit ? " OR a.OBJECT_NAME='DBMS_CLOUD_AI'" : "") + ")";
         };
@@ -39,12 +41,14 @@ public class AiSqlHistoryRepository {
         return switch (q.match()) {
             case select_ai -> "'SELECT AI'";
             case generate -> "'DBMS_CLOUD_AI.GENERATE'";
+            case executed -> "'SELECT'";
             case all -> "CASE WHEN " + ai(column) + " THEN 'SELECT AI' WHEN " + generate(column, args)
                     + " THEN 'DBMS_CLOUD_AI.GENERATE' ELSE 'DBMS_CLOUD_AI' END";
         };
     }
     /** CASE short-circuits the costly regex for unrelated cached SQL, without truncating CLOBs. */
     private static String cacheMatch(Query q, List<Object> args) {
+        if (q.match() == Match.executed) return "s.EXECUTIONS>0 AND " + executed("s.SQL_FULLTEXT");
         if (q.match() == Match.select_ai) return ai("s.SQL_FULLTEXT");
         args.add("DBMS_CLOUD_AI");
         String call = generate("s.SQL_FULLTEXT", args);
@@ -132,7 +136,8 @@ public class AiSqlHistoryRepository {
                     + "ROUND(s.ELAPSED_TIME/NULLIF(s.EXECUTIONS,0)/1000000,6) ELAPSED_SECONDS_PER_EXECUTION, "
                     + "ROUND(s.CPU_TIME/1000000,6) CPU_SECONDS_TOTAL, ROUND(s.PLSQL_EXEC_TIME/1000000,6) PLSQL_SECONDS_TOTAL, "
                     + "s.ROWS_PROCESSED, "+(scoped?"CAST(NULL AS VARCHAR2(64)) MODULE, CAST(NULL AS VARCHAR2(64)) ACTION":"s.MODULE, s.ACTION")+", s.SQL_FULLTEXT FULL_SQL "
-                    + "FROM "+(scoped?com.dbcompanion.model.OwnSqlCacheView.QUALIFIED:"SYS.V_$SQL")+" s WHERE s.SQL_ID=? AND s.CHILD_NUMBER=TO_NUMBER(?) AND s.CON_ID=TO_NUMBER(?) AND RAWTOHEX(s.CHILD_ADDRESS)=? AND s.FIRST_LOAD_TIME=? AND " + match(selected.query(), "s.SQL_FULLTEXT", args);
+                    + "FROM "+(scoped?com.dbcompanion.model.OwnSqlCacheView.QUALIFIED:"SYS.V_$SQL")+" s WHERE s.SQL_ID=? AND s.CHILD_NUMBER=TO_NUMBER(?) AND s.CON_ID=TO_NUMBER(?) AND RAWTOHEX(s.CHILD_ADDRESS)=? AND s.FIRST_LOAD_TIME=? AND " + match(selected.query(), "s.SQL_FULLTEXT", args)
+                    + (selected.query().match()==Match.executed?" AND s.EXECUTIONS>0":"");
             case awr -> sql = "SELECT t.DBID, t.SQL_ID, t.CON_DBID, t.CON_ID, t.SQL_TEXT FULL_SQL FROM SYS.DBA_HIST_SQLTEXT t "
                     + "WHERE t.DBID=TO_NUMBER(?) AND t.SQL_ID=? AND NVL(TO_CHAR(t.CON_DBID),'-')=? AND NVL(TO_CHAR(t.CON_ID),'-')=? AND " + match(selected.query(), "t.SQL_TEXT", args);
             case audit -> sql = "SELECT a.DBID, a.INSTANCE_ID, a.SESSIONID, a.ENTRY_ID, a.STATEMENT_ID, a.EXECUTION_ID, a.SCN, "

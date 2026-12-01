@@ -54,13 +54,27 @@ class AiSqlHistoryTest {
             assertThat(statement.sql().chars().filter(c -> c == '?').count()).isEqualTo(statement.args().size());
             String predicate = statement.sql().substring(statement.sql().indexOf("FROM SYS.V_$SQL"));
             assertThat(predicate).doesNotContain("SUBSTR", "s.SQL_TEXT", "FETCH FIRST", "DBMS_CLOUD_AI");
-            if (match == Match.select_ai) {
+            if (match == Match.executed) {
+                assertThat(predicate).contains("s.EXECUTIONS>0", "(SELECT|WITH)").doesNotContain("WHEN INSTR");
+            } else if (match == Match.select_ai) {
                 assertThat(predicate).doesNotContain("INSTR");
             } else {
                 assertThat(predicate).contains("WHEN INSTR(UPPER(s.SQL_FULLTEXT), ?) = 0 THEN 0 WHEN REGEXP_LIKE(s.SQL_FULLTEXT, ?, 'i') THEN 1 ELSE 0 END = 1");
                 assertThat(statement.args()).containsSubsequence("DBMS_CLOUD_AI", AiSqlHistoryRepository.GENERATE_PATTERN);
             }
         }
+    }
+    @Test void executedSelectFilterIncludesOrdinaryQueriesUsingTheSameOwnerScopedView() {
+        var q=new Query(Source.cache,TODAY,TODAY,"123456789abcd","DEMO_SHIPMENT","APP",1,Match.executed);
+        var selected=new Selection(q,item(List.of("123456789abcd","0","75","address","loaded")));
+        for(var statement:List.of(AiSqlHistoryRepository.listStatement(q,"",true),AiSqlHistoryRepository.detailStatement(selected,"",true))){
+            assertThat(statement.sql()).contains("\"ADMIN\".\"DBC_OWN_SQL_CACHE\"","s.EXECUTIONS>0","(SELECT|WITH)")
+                    .doesNotContain("SYS.V_$SQL", "DBMS_CLOUD_AI", "ALL_USERS");
+            assertThat(statement.sql().chars().filter(c->c=='?').count()).isEqualTo(statement.args().size());
+        }
+        assertThat(AiSqlHistoryRepository.listStatement(q,"",true).args()).contains("123456789abcd","DEMO_SHIPMENT","APP");
+        for(var source:List.of(Source.awr,Source.audit))
+            assertThatThrownBy(()->new Query(source,TODAY,TODAY,"","","",1,Match.executed)).isInstanceOf(IllegalArgumentException.class);
     }
     @Test void scopedCacheListAndDetailUseOnlyPinnedAdminViewWithoutMappingOrUserLookup() {
         var q=query(Source.cache,"","","OTHER",1);
