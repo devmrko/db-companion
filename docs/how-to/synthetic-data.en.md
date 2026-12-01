@@ -20,7 +20,7 @@ DB ADMIN and OCI IAM administration are different roles. Refer to [Oracle Resour
 
 Ask for fictional users, activity and payments, specifying representative questions, exceptions, dates, row counts, a table prefix and a reproducibility seed. The model can prepare a partial recipe and ask about missing conditions. It must not claim that rows exist before Apply.
 
-1. Open **Prepare practice data → Create synthetic data**, or continue in the assistant workspace. Review the scenario, questions, rules, dates, prefix and seed.
+1. Open **Generate synthetic data → Generate and verify within the app (optional)**, or continue in the assistant workspace. Review the scenario, questions, rules, dates, prefix and seed.
 2. Continue to the table design. Use unprefixed base table names: the server adds the prefix once. Each table gets an automatic ID primary key. Review column generators and references.
 3. If shared execution-history storage is missing, review its setup SQL and explicitly create it in your own schema.
 4. Review the target database/schema, recipe, sample rows and generated SQL. SQL is built by the server from the bounded recipe; model-supplied arbitrary SQL is not executed. Values are inserted through binds.

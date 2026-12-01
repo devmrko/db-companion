@@ -1,4 +1,4 @@
-# Prepare practice data with a local agent
+# Generate synthetic data with a local agent
 
 The default workflow is **business criteria → review/copy prompt → Codex user/schema setup → tables and synthetic data → verification**. Asking chat to prepare practice data opens this menu. [Bounded in-app generation](how-to/synthetic-data.en.md) is optional. No-execution statements below apply to prompt creation.
 
@@ -11,7 +11,7 @@ this app feature makes no AI calls or database writes.
 
 ## Generate the files
 
-1. Sign in, select the login owner's schema and open **Start → Prepare practice data** (`/db/demo-data`). ADMIN can also prepare a prompt naming a new ordinary practice account before it exists. Old `/db/scenario-data` bookmarks redirect here.
+1. Sign in, select the login owner's schema and open **Start → Generate synthetic data** (`/db/demo-data`). ADMIN can also prepare a prompt naming a new ordinary practice account before it exists. Old `/db/scenario-data` bookmarks redirect here.
 2. Select a wallet registered through `ORACLE_WALLET_PATH` or `ORACLE_WALLET_PATHS`
    and an alias from its `tnsnames.ora`. This reuses the login wallet catalog.
 3. Select e-commerce, logistics, hospital, school, public sector or a custom description.

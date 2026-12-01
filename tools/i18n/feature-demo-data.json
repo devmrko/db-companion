@@ -12,10 +12,10 @@
     "アプリ内で生成・検証（任意）"
   ],
   "demoData.promptHandoff": [
-    "실습 데이터 준비 메뉴에서 업무 조건을 입력하고 ‘프롬프트 만들기’를 선택하세요. 프롬프트를 검토·복사해 Codex에 전달하면 별도 사용자·스키마 준비, 최소 권한·용량 설정, 테이블·가상 데이터 생성과 검증을 순서대로 진행하도록 안내합니다.",
-    "In Prepare practice data, enter the criteria and select Create prompt. Review and copy it into Codex for dedicated user/schema setup, minimal privileges and quota, tables, synthetic data and verification in order.",
-    "在准备练习数据页面输入条件并生成提示词，审阅后复制到Codex，依次准备专用用户和模式、最小权限和配额、表、模拟数据及验证。",
-    "実習データの準備で条件を入力し、プロンプトを作成・確認してCodexに渡します。専用ユーザー・スキーマ、最小権限・容量、表・仮想データ、検証の順に進めます。"
+    "가상 데이터 생성 메뉴에서 업무 조건을 입력하고 ‘프롬프트 만들기’를 선택하세요. 프롬프트를 검토·복사해 Codex에 전달하면 별도 사용자·스키마 준비, 최소 권한·용량 설정, 테이블·가상 데이터 생성과 검증을 순서대로 진행하도록 안내합니다.",
+    "In Generate synthetic data, enter the criteria and select Create prompt. Review and copy it into Codex for dedicated user/schema setup, minimal privileges and quota, tables, synthetic data and verification in order.",
+    "在生成模拟数据页面输入条件并生成提示词，审阅后复制到Codex，依次准备专用用户和模式、最小权限和配额、表、模拟数据及验证。",
+    "仮想データ生成で条件を入力し、プロンプトを作成・確認してCodexに渡します。専用ユーザー・スキーマ、最小権限・容量、表・仮想データ、検証の順に進めます。"
   ],
   "demoData.export.targetOwner": [
     "데이터 생성 대상 계정 (전용 실습 계정)",
@@ -30,10 +30,10 @@
     "ADMINでも新しい実習アカウント名で準備できます。アカウント設定はADMIN、表・データは専用スキーマ、DDSのアクセス制限確認はエンドユーザーで実施します。"
   ],
   "demoData.title": [
-    "실습 데이터 준비",
-    "Prepare practice data",
-    "准备练习数据",
-    "実習データの準備"
+    "가상 데이터 생성",
+    "Generate synthetic data",
+    "生成模拟数据",
+    "仮想データ生成"
   ],
   "demoData.help": [
     "업무 조건으로 프롬프트를 만들어 Codex에 전달합니다. 사용자·스키마 준비부터 테이블·가상 데이터 생성·검증까지 안내하며, 프롬프트 만들기 자체는 DB 변경이나 AI 호출 없이 진행됩니다.",

@@ -11,7 +11,7 @@ vendor support commitment. Product names identify the systems with which it work
 
 ## Features
 
-- [Prepare synthetic practice data](docs/scenario-data.en.md) (`/db/demo-data`): describe a scenario in chat to open the preparation menu. Review and copy a prompt for Codex to prepare a dedicated user/schema, minimal grants and quota, tables, synthetic data and verification. Prompt creation exports text and password-free configuration only. [Bounded generation within the app](docs/how-to/synthetic-data.en.md) is optional.
+- [Generate synthetic data](docs/scenario-data.en.md) (`/db/demo-data`): describe a scenario in chat to open the preparation menu. Review and copy a prompt for Codex to prepare a dedicated user/schema, minimal grants and quota, tables, synthetic data and verification. Prompt creation exports text and password-free configuration only. [Bounded generation within the app](docs/how-to/synthetic-data.en.md) is optional.
 - Wallet selection at login and database connections scoped to the login session.
 - [Schema permission sets](docs/how-to/schema-permission-sets.md): ADMIN can preview and apply a Basic subset, feature subsets, or a Full set for schema development and operations to new or existing accounts. DDS administration and OCI setup have separate workflows.
 - Table/view filtering by schema, name, or Select AI profile object list.

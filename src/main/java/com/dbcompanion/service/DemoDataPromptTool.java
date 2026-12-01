@@ -12,7 +12,7 @@ public final class DemoDataPromptTool {
     private DemoDataPromptTool(){}
     @Tool(name="demo_data_prompt",description="Default entry for creating practice, sample or synthetic data. Open the existing practice-data menu, where the user enters a scenario, questions and rules, reviews/copies an execution prompt and uses it in Codex. ADMIN may prepare a prompt for an explicitly named ordinary target account. No DB changes, SQL execution or extra AI calls. No account prerequisite for opening this menu. Use demo_data_prepare only if the user explicitly requests the optional in-app bounded generator.",returnDirect=true)
     public Map<String,Object> open(){
-        String answer=com.dbcompanion.common.i18n.UiMessages.text("demoData.promptHandoff","실습 데이터 준비 메뉴에서 업무 조건을 입력하고 ‘프롬프트 만들기’를 선택하세요. 생성한 프롬프트를 복사해 Codex에서 사용하면 됩니다. 실제 실행 전에는 지정한 대상 계정과 권한을 준비하세요.");
+        String answer=com.dbcompanion.common.i18n.UiMessages.text("demoData.promptHandoff","가상 데이터 생성 메뉴에서 업무 조건을 입력하고 ‘프롬프트 만들기’를 선택하세요. 생성한 프롬프트를 복사해 Codex에서 사용하면 됩니다. 실제 실행 전에는 지정한 대상 계정과 권한을 준비하세요.");
         return Map.of("prepared",true,"databaseChanged",false,"action","demo-prompt","arguments",Map.of("path","/db/demo-data"),"answer",answer);
     }
     public static boolean matches(String name){return CALLBACK.getToolDefinition().name().equals(name);}
