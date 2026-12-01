@@ -39,7 +39,7 @@ test('document UI progresses through consent, candidates, review and completion 
     return {ok:!fail,status:fail?503:200,headers:{get:()=> 'application/json'},json:async()=>fail?{error:'Model unavailable'}:data[key]};
   };
   try{
-    let busy=false;mountGlossaryDocument(root,{csrf:{dataset:{csrfHeader:'X-CSRF'},value:'test'},busy:()=>busy,setBusy:v=>{busy=v;},canWrite:()=>true,reload:async()=>{}});
+    let busy=false,writable=false;const mounted=mountGlossaryDocument(root,{csrf:{dataset:{csrfHeader:'X-CSRF'},value:'test'},busy:()=>busy,setBusy:v=>{busy=v;},canWrite:()=>writable,reload:async()=>{}});
     const all=()=>host.all(),button=title=>all().find(n=>n.tag==='button'&&n.textContent===title);
     const check=title=>all().find(n=>n.tag==='label'&&text(n)===title).children[0];
     const stage=()=>all().filter(n=>n.dataset.documentStep!==undefined&&!n.hidden).map(n=>Number(n.dataset.documentStep));
@@ -48,6 +48,9 @@ test('document UI progresses through consent, candidates, review and completion 
     assert.equal(visible(button('검토한 항목 저장')),false);
     upload.files=[new File(['Revenue rules'],'example.txt')];await upload.fire('change');assert.deepEqual(calls,[]);
     await button('문서 분석 준비').fire('click');assert.deepEqual(calls,['upload']);assert.deepEqual(stage(),[1]);
+    assert.equal(button('AI 전송 미리보기').disabled,true);
+    await button('AI 전송 미리보기').fire('click');assert.deepEqual(calls,['upload']);
+    writable=true;mounted.controls();
     await button('로컬 임베딩 모델 조회').fire('click');
     const modelNotice=all().find(n=>n.textContent.startsWith('사용 가능한 로컬 모델'));
     assert.equal(modelNotice.parent.tag,'div');assert.equal(modelNotice.parent.parent.tag,'details');
@@ -57,6 +60,11 @@ test('document UI progresses through consent, candidates, review and completion 
     await button('요약·용어 후보 생성 (AI 1회)').fire('click');assert.deepEqual(stage(),[2]);assert.equal(consent.checked,false);
     assert.equal(visible(button('검토한 항목 저장')),false);
     const candidateCheck=all().find(n=>n.type==='checkbox'&&n.value==='0');candidateCheck.checked=true;await candidateCheck.fire('change');
+    await button('분석 설정 다시 보기').fire('click');assert.deepEqual(stage(),[1]);
+    await button('기존 분석 결과로 돌아가기 (AI 호출 없음)').fire('click');assert.deepEqual(stage(),[2]);assert.equal(candidateCheck.checked,true);
+    writable=false;mounted.controls();assert.equal(button('선택 후보 · 기존 사전과 비교').disabled,true);
+    writable=true;mounted.controls();assert.equal(button('선택 후보 · 기존 사전과 비교').disabled,false);
+    assert.equal(candidateCheck.checked,true);assert.equal(calls.filter(x=>x==='analyze').length,1);
     await button('선택 후보 · 기존 사전과 비교').fire('click');assert.deepEqual(stage(),[3]);assert.equal(button('검토한 항목 저장').disabled,true);
     await button('후보 선택으로 돌아가기').fire('click');assert.deepEqual(stage(),[2]);
     await button('선택 후보 · 기존 사전과 비교').fire('click');
