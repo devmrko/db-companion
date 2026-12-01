@@ -1,0 +1,122 @@
+{
+  "sqlh.binds.title": [
+    "수집된 커서 바인드",
+    "Captured cursor binds",
+    "已捕获的游标绑定值",
+    "収集されたカーソル・バインド"
+  ],
+  "sqlh.binds.note": [
+    "일부 시점의 수집값이며 이 실행의 전체 입력을 증명하지 않습니다. CLOB 등은 미수집일 수 있어 과거 질문·생성 SQL을 정확히 복원할 수 없습니다.",
+    "Samples do not establish all inputs for this execution. CLOB values may not be captured; past questions and generated SQL cannot be reconstructed exactly.",
+    "采样值不能证明本次执行的全部输入。CLOB 等可能未捕获，无法准确还原历史问题和生成 SQL。",
+    "一部時点の収集値であり、この実行の全入力を証明しません。CLOB などは未収集の場合があり、過去の質問・生成 SQL を正確に復元できません。"
+  ],
+  "sqlh.binds.found": [
+    "수집된 바인드 정보입니다. 매 실행의 전체 입력값은 아닙니다.",
+    "Captured bind metadata; not the complete inputs for each execution.",
+    "已捕获的绑定信息，并非每次执行的全部输入。",
+    "収集されたバインド情報です。各実行の全入力ではありません。"
+  ],
+  "sqlh.binds.notCaptured": [
+    "바인드 위치는 확인했지만 값이 수집되지 않았습니다.",
+    "Bind positions were found, but values were not captured.",
+    "已找到绑定位置，但未捕获值。",
+    "バインド位置は確認できましたが、値は収集されていません。"
+  ],
+  "sqlh.binds.notFound": [
+    "조회 가능한 수집 바인드가 없습니다. 바인드가 없었다는 뜻은 아닙니다.",
+    "No captured binds are available. This does not mean no binds were used.",
+    "没有可读取的捕获绑定信息，不代表未使用绑定变量。",
+    "参照できる収集バインドがありません。バインドがなかったとは限りません。"
+  ],
+  "sqlh.binds.unavailable": [
+    "현재 계정에서 바인드 수집 정보를 조회할 수 없습니다.",
+    "This account cannot access captured bind information.",
+    "当前账户无法读取绑定捕获信息。",
+    "現在のアカウントではバインド収集情報を参照できません。"
+  ],
+  "sqlh.binds.unconfirmed": [
+    "바인드 수집 정보를 확인하지 못했습니다.",
+    "Captured bind information could not be confirmed.",
+    "未能确认绑定捕获信息。",
+    "バインド収集情報を確認できませんでした。"
+  ],
+  "sqlh.binds.name": [
+    "이름",
+    "Name",
+    "名称",
+    "名前"
+  ],
+  "sqlh.binds.position": [
+    "위치",
+    "Position",
+    "位置",
+    "位置"
+  ],
+  "sqlh.binds.type": [
+    "자료형",
+    "Data type",
+    "数据类型",
+    "データ型"
+  ],
+  "sqlh.binds.capture": [
+    "수집 여부",
+    "Capture status",
+    "捕获状态",
+    "収集状態"
+  ],
+  "sqlh.binds.lastCaptured": [
+    "마지막 수집 시각",
+    "Last captured",
+    "最后捕获时间",
+    "最終収集時刻"
+  ],
+  "sqlh.binds.value": [
+    "수집된 값",
+    "Captured value",
+    "捕获值",
+    "収集値"
+  ],
+  "sqlh.binds.captured": [
+    "수집됨",
+    "Captured",
+    "已捕获",
+    "収集済み"
+  ],
+  "sqlh.binds.notCapturedFlag": [
+    "미수집",
+    "Not captured",
+    "未捕获",
+    "未収集"
+  ],
+  "sqlh.binds.noValue": [
+    "값 미수집",
+    "Value not captured",
+    "未捕获值",
+    "値は未収集"
+  ],
+  "sqlh.binds.valueUnavailable": [
+    "값 미제공(NULL 여부 미확정)",
+    "Value unavailable (NULL is not confirmed)",
+    "未提供值（无法确认是否为 NULL）",
+    "値未提供（NULL かは未確認）"
+  ],
+  "sqlh.binds.more": [
+    "표시 한도를 넘는 바인드가 있습니다. 전체 목록이 아닙니다.",
+    "More binds exist beyond the display limit; this is not the full list.",
+    "绑定信息超出显示上限，此列表不完整。",
+    "表示上限を超えるバインドがあります。全件ではありません。"
+  ],
+  "sqlh.binds.captureUnknown": [
+    "확인불가",
+    "Unknown",
+    "无法确认",
+    "確認不可"
+  ],
+  "sqlh.binds.valueUnknown": [
+    "값 확인불가",
+    "Value unknown",
+    "无法确认值",
+    "値は確認不可"
+  ]
+}

@@ -36,6 +36,7 @@ class GlossaryTransferServiceTest {
     private boolean failHistory;
     private boolean rejectRdf;
     private int rdfChecks;
+    private int readbacks;
     private final BusinessGlossaryHistoryRepository history=new BusinessGlossaryHistoryRepository(new JdbcTemplate(source),null,json){
         @Override public void require(String owner){}
         @Override public void append(String owner,BusinessGlossary.Term before,BusinessGlossary.Term after){
@@ -46,6 +47,7 @@ class GlossaryTransferServiceTest {
     private final GlossaryTransferService service=new GlossaryTransferService(source,repo,history,json);
     private class Repo extends BusinessGlossaryRepository {
         List<BusinessGlossary.Term> terms=List.of();
+        List<BusinessGlossary.Term> written=new ArrayList<>();
         Repo(){super(new JdbcTemplate(source),json);}
         @Override public void requireTable(String owner){assertThat(owner).isEqualTo("APP");}
         @Override public void validateRdf(String owner,com.dbcompanion.model.GlossaryRdf.Definition rdf){
@@ -53,9 +55,10 @@ class GlossaryTransferServiceTest {
         }
         @Override public List<BusinessGlossary.Term> transferTerms(String owner){return terms;}
         @Override public void lockTransfer(String owner){events.add("lock");}
-        @Override public BusinessGlossary.Term save(String owner,String id,long revision,BusinessGlossary.Draft value){
-            events.add("save");return term(id==null?"new":id,revision+1,value);
+        @Override public String writeTerm(String owner,String id,long revision,BusinessGlossary.Draft value){
+            events.add("save");var saved=term(id==null?"new-"+written.size():id,revision+1,value);written.add(saved);return saved.id();
         }
+        @Override public List<BusinessGlossary.Term> writtenTerms(String owner,List<String> ids){readbacks++;assertThat(ids).hasSize(written.size());return written;}
     }
     private BusinessGlossary.Draft draft(String definition){return new BusinessGlossary.Draft("Users",List.of(),definition,"",false);}
     private BusinessGlossary.Term term(String id,long revision,BusinessGlossary.Draft value){return new BusinessGlossary.Term(id,revision,value.term(),value.aliases(),value.definition(),value.criteria(),value.enabled(),"time");}
@@ -80,6 +83,19 @@ class GlossaryTransferServiceTest {
             var p=preview(s);events.clear();failHistory=true;
             assertThatThrownBy(()->service.apply(s,p,new GlossaryTransfer.Apply(p.token(),List.of(0),true))).isInstanceOf(IllegalStateException.class);
             assertThat(events).containsExactly("lock","save","history","rollback");
+        }
+    }
+    @Test void seventeenImportedTermsShareOneReadbackAndCommitHistoryAtomically(){
+        try(var s=session()){
+            var terms=java.util.stream.IntStream.range(0,17).mapToObj(i->new BusinessGlossary.Draft("Term "+i,List.of(),"definition","",true)).toList();
+            var p=service.preview(s,json.writeValueAsString(new GlossaryTransfer.Document(GlossaryTransfer.FORMAT,1,terms)));
+            events.clear();
+            assertThat(service.apply(s,p,new GlossaryTransfer.Apply(p.token(),java.util.stream.IntStream.range(0,17).boxed().toList(),true))).isEqualTo(17);
+            assertThat(readbacks).isEqualTo(1);
+            assertThat(events.stream().filter("save"::equals).count()).isEqualTo(17);
+            assertThat(events.stream().filter("history"::equals).count()).isEqualTo(17);
+            assertThat(events.getLast()).isEqualTo("commit");
+            assertThat(events.subList(1,18)).containsOnly("save");
         }
     }
     @Test void exportKeepsInactiveTermsAndMalformedOrOversizedInputHasNoWrites(){

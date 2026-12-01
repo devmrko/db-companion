@@ -1,0 +1,19 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<section th:fragment="logonRole" id="dds-login-role" class="app-card app-module-card" data-dds-logon th:attr="data-admin-context=${ddsAdminContext == true}">
+  <h2 th:text="#{ddsLocal.connectLogin}"></h2><p th:text="#{ddsLocal.loginHelp}"></p>
+  <p class="app-alert" th:if="${ddsAdminContext != true}" th:text="#{ddsLocal.adminReturn}"></p>
+  <fieldset th:if="${ddsAdminContext == true}">
+  <input type="hidden" data-dl-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
+  <button type="button" class="btn app-btn app-btn-secondary" data-dl-load th:text="#{ddsManage.refresh}"></button>
+  <p role="status" data-dl-message th:text="#{ddsLocal.notLoaded}"></p>
+  <div data-dl-empty hidden><p th:text="#{ddsLocal.noEligibleRole}"></p><button type="button" class="btn app-btn app-btn-secondary" data-dds-manage-kind="ROLE" th:text="#{ddsLocal.createRoleFirst}"></button></div>
+  <form class="app-config-form" data-dl-form hidden>
+    <label><span th:text="#{ddsLocal.databaseRole}"></span><input class="form-control" data-dl-db-role placeholder="DDS_CONNECT_ROLE" pattern="[A-Z][A-Z0-9_]{0,127}" maxlength="128" required></label>
+    <label><span th:text="#{ddsManage.role}"></span><select class="form-select" data-dl-data-role required></select></label>
+    <button class="btn app-btn" type="submit" data-dl-preview disabled th:text="#{ddsManage.preview}"></button>
+  </form>
+  <section data-dl-review hidden><pre class="app-preview-value" data-dl-sql></pre>
+    <label><input type="checkbox" data-dl-consent><span th:text="#{ddsManage.consent}"></span></label>
+    <button type="button" class="btn app-btn" data-dl-apply disabled th:text="#{ddsManage.apply}"></button>
+  </section></fieldset>
+</section></body></html>

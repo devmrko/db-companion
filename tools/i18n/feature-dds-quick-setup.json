@@ -1,0 +1,221 @@
+{
+  "ddsQuick.predicate": ["행 접근 조건", "Row access predicate", "行访问条件", "行アクセス条件"],
+  "ddsQuick.predicateHelp": ["실제 사용자 열을 선택하면 본인 행 조건을 채웁니다. 열·조건·값을 바꿔 편집할 수 있습니다. 다음 SQL 미리보기에서 확인하며 기존 Data Grant를 자동으로 덮어쓰지 않습니다.", "Choose the actual user column to fill the own-row predicate. Edit the column, condition or value, then review the SQL preview. Existing data grants are not overwritten automatically.", "选择实际用户列以填入本人行条件。可修改列、条件或值，并在 SQL 预览中确认。不会自动覆盖现有 Data Grant。", "実際のユーザー列を選択すると自分の行の条件を設定します。列・条件・値を編集し、SQL プレビューで確認してください。既存 Data Grant は自動上書きしません。"],
+  "ddsQuick.ownerNext": ["ADMIN에서는 Data Role과 필요한 접속 권한을 준비합니다. 행 조건은 해당 테이블의 소유자로 로그인한 뒤 실제 테이블·열을 선택해 만드세요.", "Prepare the data role and required logon privileges as ADMIN. Then sign in as the table owner to choose the actual table and column for the row predicate.", "以 ADMIN 准备 Data Role 和所需连接权限，再以表所有者登录，选择实际表和列创建行条件。", "ADMIN で Data Role と必要な接続権限を準備し、表の所有者でログインして実際の表・列から行条件を作成してください。"],
+  "ddsQuick.title": [
+    "인증 방식·그룹으로 DDS 구성",
+    "Configure DDS by identity mode and group",
+    "按认证方式与组配置 DDS",
+    "認証方式・グループで DDS を設定"
+  ],
+  "ddsQuick.help": [
+    "기존 신원과 DB 매핑을 선택해 Data Role과 행 접근 권한의 SQL을 준비합니다. IAM 사용자에게 로컬 최종 사용자 생성을 요구하지 않습니다. DB 인증 설정·토큰 발급·실제 로그인 성공은 별도 확인 대상입니다.",
+    "Choose identity and DB mappings to prepare data-role and row-grant SQL. IAM users do not require local end-user creation. DB authentication configuration, token issuance and successful login require separate verification.",
+    "选择身份和数据库映射，准备 Data Role 与行权限 SQL。IAM 用户无需创建本地最终用户。数据库认证设置、令牌签发和实际登录需另行确认。",
+    "既存 ID と DB マッピングを選び、Data Role と行アクセス権限の SQL を準備します。IAM ユーザーにローカルユーザー作成は要求しません。DB 認証設定・トークン発行・実ログインは別途確認します。"
+  ],
+  "ddsQuick.auth": [
+    "사용할 인증 방식",
+    "Identity mode",
+    "认证方式",
+    "認証方式"
+  ],
+  "ddsQuick.choose": [
+    "인증 방식 선택",
+    "Choose identity mode",
+    "选择认证方式",
+    "認証方式を選択"
+  ],
+  "ddsQuick.oauth": [
+    "OCI Domain OAuth 2.0",
+    "OCI Domain OAuth 2.0",
+    "OCI Domain OAuth 2.0",
+    "OCI Domain OAuth 2.0"
+  ],
+  "ddsQuick.iam": [
+    "OCI IAM DB 인증 토큰",
+    "OCI IAM database auth token",
+    "OCI IAM 数据库认证令牌",
+    "OCI IAM DB 認証トークン"
+  ],
+  "ddsQuick.local": [
+    "로컬 DDS 사용자 · 별도 실습",
+    "Local DDS users · separate practice",
+    "本地 DDS 用户 · 独立实习",
+    "ローカル DDS ユーザー・別の実習"
+  ],
+  "ddsQuick.load": [
+    "현재 DB 역할·대상 조회",
+    "Load DB roles and targets",
+    "读取数据库角色与目标",
+    "現在の DB ロール・対象を取得"
+  ],
+  "ddsQuick.oauthDomain": [
+    "DB에 설정된 OAuth 도메인 · 읽기 전용",
+    "Configured DB OAuth domain · read only",
+    "数据库已配置 OAuth 域 · 只读",
+    "DB に設定された OAuth ドメイン・読み取り専用"
+  ],
+  "ddsQuick.domain": [
+    "도메인 이름 · 기본 도메인은 생략 가능",
+    "Domain name · optional for default domain",
+    "域名 · 默认域可省略",
+    "ドメイン名・既定ドメインは省略可"
+  ],
+  "ddsQuick.group": [
+    "그룹 이름 · 기존 DB 매핑 제안 또는 직접 입력",
+    "Group name · DB-mapped suggestions or manual input",
+    "组名 · 现有数据库映射建议或手动输入",
+    "グループ名・既存 DB マッピング候補または直接入力"
+  ],
+  "ddsQuick.findGroup": [
+    "그룹을 어디서 확인하나요?",
+    "Where can I find the group?",
+    "在哪里查看组？",
+    "グループの確認先"
+  ],
+  "ddsQuick.groupLocation": [
+    "OCI 콘솔의 신원 및 보안 → 도메인 → 사용할 도메인 → 그룹에서 정확한 이름을 확인하세요. 이 화면의 제안은 DB에 이미 매핑된 그룹이며 OCI 전체 목록이 아닙니다. 토큰은 발급하지 않습니다.",
+    "In OCI Console, open Identity & Security → Domains → your domain → Groups and copy the exact name. Suggestions here are groups already mapped in this DB, not the whole OCI directory. No tokens are issued here.",
+    "在 OCI 控制台的 Identity & Security → Domains → 目标域 → Groups 查看准确名称。此处仅建议已映射到数据库的组，不是完整 OCI 目录，也不签发令牌。",
+    "OCI コンソールの Identity & Security → Domains → 対象ドメイン → Groups で正確な名前を確認してください。候補は DB にマップ済みのグループで、OCI 全体一覧ではありません。トークンは発行しません。"
+  ],
+  "ddsQuick.mappingDocs": [
+    "Oracle 그룹 매핑 형식",
+    "Oracle group-mapping formats",
+    "Oracle 组映射格式",
+    "Oracle グループマッピング形式"
+  ],
+  "ddsQuick.roleChoice": [
+    "Data Role 구성",
+    "Data role setup",
+    "Data Role 设置",
+    "Data Role の設定"
+  ],
+  "ddsQuick.existing": [
+    "기존 매핑 역할 선택",
+    "Use an existing mapped role",
+    "选择现有映射角色",
+    "既存マッピングロールを選択"
+  ],
+  "ddsQuick.new": [
+    "새 역할 이름으로 만들기",
+    "Create a newly named role",
+    "使用新角色名称创建",
+    "新しいロール名で作成"
+  ],
+  "ddsQuick.newRoleName": [
+    "새 Data Role 이름 · 영문 대문자",
+    "New data-role name · uppercase",
+    "新 Data Role 名称 · 大写英文",
+    "新 Data Role 名・英大文字"
+  ],
+  "ddsQuick.rolePreview": [
+    "역할 연결 SQL 미리보기",
+    "Preview role-mapping SQL",
+    "预览角色映射 SQL",
+    "ロールマッピング SQL を確認"
+  ],
+  "ddsQuick.rowGrant": [
+    "선택한 역할에 행 접근 권한 구성",
+    "Configure row access for the selected role",
+    "为所选角色配置行访问权限",
+    "選択ロールに行アクセスを設定"
+  ],
+  "ddsQuick.ownerStep": [
+    "역할 생성·매핑은 ADMIN, 테이블 행 권한은 데이터 소유자로 로그인해 설정합니다. 먼저 역할을 만든 경우 적용 후 기존 역할로 선택해 이어갑니다.",
+    "Create/map roles as ADMIN; configure row grants as the table owner. After creating and applying a role, continue with it as an existing role.",
+    "以 ADMIN 创建或映射角色，以表所有者配置行权限。新角色应用后将作为现有角色继续选择。",
+    "ロール作成・マッピングは ADMIN、表の行権限はデータ所有者で設定します。新規ロール適用後は既存ロールとして続けます。"
+  ],
+  "ddsQuick.condition": [
+    "행을 허용할 조건",
+    "Row access condition",
+    "允许行的条件",
+    "行を許可する条件"
+  ],
+  "ddsQuick.ownIdentity": [
+    "선택 열 = 로그인한 최종 사용자 신원",
+    "Selected column = logged-in end-user identity",
+    "所选列 = 登录最终用户身份",
+    "選択列 = ログインした最終ユーザー ID"
+  ],
+  "ddsQuick.textEquals": [
+    "선택 열 = 지정한 문자값",
+    "Selected column = specified text",
+    "所选列 = 指定文本值",
+    "選択列 = 指定した文字列"
+  ],
+  "ddsQuick.numberEquals": [
+    "선택 열 = 지정한 숫자값",
+    "Selected column = specified number",
+    "所选列 = 指定数值",
+    "選択列 = 指定した数値"
+  ],
+  "ddsQuick.grantName": [
+    "새 Data Grant 이름 · 영문 대문자",
+    "New data-grant name · uppercase",
+    "新 Data Grant 名称 · 大写英文",
+    "新 Data Grant 名・英大文字"
+  ],
+  "ddsQuick.grantPreview": [
+    "행 접근 SQL 미리보기",
+    "Preview row-access SQL",
+    "预览行访问 SQL",
+    "行アクセス SQL を確認"
+  ],
+  "ddsQuick.previewOnly": [
+    "기존 편집기의 미리보기만 열며, 검토·동의 후 적용 버튼을 눌러야 변경됩니다. 본인 행 조건은 선택 열의 값과 실제 전달되는 최종 사용자 신원이 일치해야 합니다. 데이터값이나 IAM 구성은 자동 변경하지 않습니다.",
+    "Only opens the existing editor preview; changes require review, consent and Apply. Own-row matching requires the column value to equal the actual end-user identity. Data and IAM configuration are not changed automatically.",
+    "仅打开现有编辑器预览，须检查、同意并点击应用后才会修改。本人行条件要求列值与实际最终用户身份一致，不会自动更改数据或 IAM 配置。",
+    "既存エディターの確認画面を開くだけで、変更には確認・同意・適用が必要です。自分の行の条件は列値と実際の最終ユーザー ID の一致が必要です。データ値や IAM 設定は自動変更しません。"
+  ],
+  "ddsQuick.roleAdmin": [
+    "새 역할 생성은 ADMIN으로 로그인하고 ADMIN 스키마에서 진행합니다. 기존 역할의 행 권한은 데이터 소유자로 설정합니다.",
+    "New role creation requires ADMIN. Configure row grants for an existing role as the data owner.",
+    "创建新角色需要 ADMIN。现有角色的行权限应由数据所有者配置。",
+    "新規ロール作成には ADMIN 接続が必要です。既存ロールの行権限はデータ所有者で設定します。"
+  ],
+  "ddsQuick.domainUnverified": [
+    "DB의 OAuth 도메인을 확인하지 못했습니다.",
+    "The database OAuth domain is unverified.",
+    "无法确认数据库 OAuth 域。",
+    "DB の OAuth ドメインを確認できません。"
+  ],
+  "ddsQuick.domainMissing": [
+    "DB OAuth 도메인이 설정되지 않았습니다.",
+    "The database OAuth domain is not configured.",
+    "数据库 OAuth 域尚未配置。",
+    "DB OAuth ドメインは未設定です。"
+  ],
+  "ddsQuick.directoryUnavailable": [
+    "OCI 전체 그룹 목록은 조회하지 못했습니다. 제안 목록은 현재 DB에 이미 매핑된 그룹이며, 새 그룹은 콘솔에서 이름을 확인해 입력하세요.",
+    "The OCI directory was not queried. Suggestions are groups already mapped in this database. Check the Console for a new group's exact name.",
+    "未查询 OCI 完整组目录。建议项仅为当前数据库已映射的组。新组请在控制台确认名称后输入。",
+    "OCI 全体グループ一覧は取得していません。候補は現在の DB にマップ済みのグループです。新しいグループ名はコンソールで確認して入力してください。"
+  ],
+  "ddsQuick.oauthDomainNote": [
+    "OAuth 그룹은 DB에 설정된 단일 도메인에서 해석됩니다. 이 화면에서 도메인을 변경하지 않습니다. 애플리케이션 DB 연결·OAuth 토큰과 실제 인증은 별도 준비·검증이 필요합니다.",
+    "OAuth groups resolve in the single domain configured for the database. This screen does not change it. App DB connections, OAuth tokens and actual authentication require separate preparation and verification.",
+    "OAuth 组在数据库已配置的单个域中解析，此处不会更改域。应用数据库连接、OAuth 令牌和实际认证需另行准备与验证。",
+    "OAuth グループは DB に設定された単一ドメインで解釈します。この画面では変更しません。アプリ DB 接続・OAuth トークン・実際の認証は別途準備・確認が必要です。"
+  ],
+  "ddsQuick.iamDomainNote": [
+    "기본 도메인은 이름을 생략할 수 있습니다. 지정하면 도메인/그룹 매핑을 앱이 구성합니다. 직접 DB 로그인에는 매핑 역할의 접속 권한과 실제 DB 인증 설정·유효한 토큰도 필요합니다.",
+    "The default domain can be omitted; otherwise the app assembles domain/group. Direct DB logon also requires logon privileges on the mapped role, DB authentication setup and a valid token.",
+    "默认域可省略，否则由应用组合域/组。直接数据库登录还需要映射角色的登录权限、数据库认证设置和有效令牌。",
+    "既定ドメイン名は省略できます。指定時はアプリがドメイン/グループを構成します。直接 DB 接続にはマッピングロールの接続権限、DB 認証設定、有効なトークンも必要です。"
+  ],
+  "ddsQuick.noMatchingRole": [
+    "조건에 맞는 기존 역할을 선택하거나 새 역할 만들기를 선택하세요.",
+    "Select a matching existing role or choose to create a new one.",
+    "请选择匹配的现有角色或创建新角色。",
+    "条件に合う既存ロールを選ぶか、新規作成を選択してください。"
+  ],
+  "ddsQuick.checkEditor": [
+    "아래 기존 편집기의 SQL 미리보기에서 대상과 내용을 확인하고, 동의 후 적용하세요.",
+    "Review target and SQL in the existing editor below, then consent and apply.",
+    "请在下方现有编辑器中检查目标和 SQL，再同意并应用。",
+    "下の既存エディターで対象と SQL を確認し、同意後に適用してください。"
+  ]
+}

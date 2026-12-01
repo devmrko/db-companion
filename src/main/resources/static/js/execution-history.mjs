@@ -1,5 +1,6 @@
 import {t} from './i18n.mjs';
 import {setupCandidates} from './sql-history-candidates.mjs';
+import {renderBindValues} from './sql-bind-values.mjs';
 export function detailFields(detail) {
   return [
     [t('ui.4a7849864c3b', "프로필"), detail.profile], [t('ui.01dfd369cfa7', "작업"), detail.action], [t('ui.5efd3ddd4584', "생성일"), detail.created], [t('ui.d3a98476e16a', "수정일"), detail.modified],
@@ -16,8 +17,8 @@ export function mappedSqlFields(detail) {
   ].map(([label, value]) => [label, value == null || value === '' ? '—' : String(value)]);
 }
 
-export function detailRequest(mode, schema, id) {
-  if (mode === 'history') return `/ai-executions/sql/sources/detail?${new URLSearchParams({id})}`;
+export function detailRequest(mode, schema, id, zone = '') {
+  if (mode === 'history') return `/ai-executions/sql/sources/detail?${new URLSearchParams(zone ? {id, zone} : {id})}`;
   return mode === 'sql' ? `/ai-executions/sql/detail?${new URLSearchParams({id})}`
     : `/ai-executions/detail?${new URLSearchParams({schema, id})}`;
 }
@@ -45,7 +46,10 @@ export function sourceFields(detail) {
   const priority = ['PARSING_USER_NAME', 'EXECUTIONS', 'ELAPSED_SECONDS_TOTAL', 'ELAPSED_SECONDS_PER_EXECUTION'];
   const fields = (detail.fields ?? []).filter(field => field.name !== 'SQL_BINDS');
   const ordered = [...priority.flatMap(name => fields.filter(field => field.name === name)), ...fields.filter(field => !priority.includes(field.name))];
-  return ordered.map(field => [labels[field.name] ? t(...labels[field.name]) : String(field.name), field.value == null || field.value === '' ? '—' : String(field.value)]);
+  return ordered.map(field => {
+    const value = detail.displayTimes?.[field.name] ?? field.value;
+    return [labels[field.name] ? t(...labels[field.name]) : String(field.name), value == null || value === '' ? '—' : String(value)];
+  });
 }
 
 export function mappingStatus(mapping) {
@@ -81,17 +85,18 @@ if (typeof document !== 'undefined') {
     const response = root.querySelector('[data-execution-response]');
     const sourceNote = root.querySelector('[data-execution-source-note]');
     const mappings = root.querySelector('[data-execution-mappings]');
+    const cursorBinds = root.querySelector('[data-execution-cursor-binds]');
     const mappingItems = root.querySelector('[data-execution-mapping-items]');
     const candidates = setupCandidates(root, dialog);
     let controller, version = 0;
-    const clear = () => { content.hidden = true; metadata.replaceChildren(); summary.replaceChildren(); prompt.textContent = ''; response.textContent = ''; if(sourceNote){sourceNote.hidden=true;sourceNote.textContent='';}if(mappings)mappings.hidden=true;mappingItems?.replaceChildren(); };
+    const clear = () => { content.hidden = true; metadata.replaceChildren(); summary.replaceChildren(); prompt.textContent = ''; response.textContent = ''; if(sourceNote){sourceNote.hidden=true;sourceNote.textContent='';}if(mappings)mappings.hidden=true;mappingItems?.replaceChildren();renderBindValues(cursorBinds,null); };
     dialog.addEventListener('close', () => { version++; controller?.abort(); clear(); });
     root.querySelector('[data-execution-close]').addEventListener('click', () => dialog.close());
     root.querySelectorAll('[data-execution-id]').forEach((button) => button.addEventListener('click', async () => {
       controller?.abort(); controller = new AbortController(); const current = ++version;
       clear(); candidates.reset(); message.textContent = t('ui.8bf609c884ca', "불러오는 중…"); dialog.showModal();
       try {
-        const result = await fetch(detailRequest(root.dataset.executionMode, root.dataset.schema, button.dataset.executionId), {signal: controller.signal, cache: 'no-store', headers: {Accept: 'application/json'}});
+        const result = await fetch(detailRequest(root.dataset.executionMode, root.dataset.schema, button.dataset.executionId, root.dataset.timeZone), {signal: controller.signal, cache: 'no-store', headers: {Accept: 'application/json'}});
         if (result.redirected || !result.headers.get('content-type')?.includes('application/json')) throw new Error(t('ui.9f0bb0f1f663', "다시 로그인해 주세요."));
         const data = await result.json();
         if (!result.ok) throw new Error(data.error || t('ui.e4596b202ad1', "기록을 조회하지 못했습니다."));
@@ -101,6 +106,7 @@ if (typeof document !== 'undefined') {
           term.textContent = label; text.textContent = value; row.append(term, text); (index < (sourceMode && data.source==='cache' ? 4 : 3) ? summary : metadata).append(row);
         });
         if (sourceMode) {
+          renderBindValues(cursorBinds, data.binds);
           prompt.textContent = data.sql ?? '—';
           const binds = root.querySelector('[data-execution-binds]');
           if(binds){binds.hidden=data.source!=='audit';binds.querySelector('pre').textContent=(data.fields??[]).find(field=>field.name==='SQL_BINDS')?.value ?? '—';}
@@ -108,6 +114,7 @@ if (typeof document !== 'undefined') {
           if(sourceNote && data.source==='cache'){
             sourceNote.textContent=t('sqlh.detail.cacheNote','공유 커서의 누적 통계입니다. 검색 기간이나 마지막 1회에 걸린 시간이 아닙니다. 파싱 사용자는 최초 커서 작성자이며 매 실행의 사용자 목록이 아닙니다. 시간에는 파싱·실행·인출이 포함되며 병렬 작업은 합산될 수 있습니다. GENERATE 호출 시간과 생성된 SQL의 조회 시간은 서로 다릅니다.');sourceNote.hidden=false;
           }
+          if(sourceNote && data.source==='own-cache'){sourceNote.textContent=t('ownSqlCache.scope','DB 로그인 사용자와 파싱 스키마로 제한한 커서 부분집합입니다. 전체 실행 이력이나 공유 계정의 최종 사용자별 이력이 아닙니다.');sourceNote.hidden=false;}
           if(sourceNote && data.source==='audit'){
             sourceNote.textContent=t('nativeHistory.audit.note','감사 기록의 호출 SQL·바인드 값입니다. 바인드 값은 반환 결과 보관이 아니며, RETURN_CODE=0만으로 AI·Tool 실행 성공을 판단할 수 없습니다.');sourceNote.hidden=false;
           }

@@ -47,6 +47,18 @@ class DemoDataExportTest {
         assertThat(output.prompt()).doesNotContain("synthetic-secret-never-export", root.toString());
     }
 
+    @Test void questionPeriodUsesSelectedBoundsAndPopulationFieldRatherThanCurrentQuarter() {
+        String prompt=export(input("D_","2026-01-01","2026-03-31",120,"logistics","Fictional shipments")).prompt();
+        assertThat(prompt).contains("Population start (inclusive): 2026-01-01 00:00:00",
+                "Population end (exclusive): 2026-04-01 00:00:00",
+                "Fixed status reference timestamp: 2026-03-31 23:59:59", "KST (UTC+09:00)",
+                "EVERY copyable question", "REGISTERED_AT", "not deliveries filtered by DELIVERED_AT",
+                "A shared file header alone is insufficient", "formulas and thresholds outside the question");
+        String leap=export(input("D_","2024-02-01","2024-02-29",12,"logistics","Fictional shipments")).prompt();
+        assertThat(leap).contains("Population end (exclusive): 2024-03-01 00:00:00",
+                "Fixed status reference timestamp: 2024-02-29 23:59:59").doesNotContain("2026-04-01");
+    }
+
     @Test void exportRetainsDedicatedAccountAndSameSchemaRules() {
         for (String owner : List.of("SYS", "ADMIN", "SYSTEM", "PUBLIC", "BAD;DROP", "A.B"))
             assertThatThrownBy(() -> DemoDataPrompt.export(owner, owner, valid(), catalog)).isInstanceOf(IllegalArgumentException.class);

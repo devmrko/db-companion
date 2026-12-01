@@ -12,6 +12,7 @@ export function assistantError(data,status,url=''){
   const remedy=adminRemedy(data,status,url,account);
   const error=new Error((data.error||`HTTP ${status}`)+(remedy?'\n'+remedy:''));
   error.status=status;
+  if(status===422&&url==='/business-glossary/document/analyze'&&typeof data.rawResponse==='string'&&data.rawResponse.length<=2000000)error.rawResponse=data.rawResponse;
   const diagnosticCode=typeof data.diagnostic==='string'?data.diagnostic:data.diagnostic?.code;
   if((status===422||data.diagnostic?.modelCalls!==undefined||/^CONVERSATION_[A-Z_]+$/.test(diagnosticCode||''))&&data.diagnostic)error.diagnostic=typeof data.diagnostic==='string'?{code:data.diagnostic}:data.diagnostic;
   return error;
@@ -41,9 +42,9 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-assistant-sett
       const empty=document.createElement('option');empty.value='';empty.textContent=t('assistant.select','프로필 선택');select.append(empty);
       for(const item of profiles){const option=document.createElement('option');option.value=item.name;option.textContent=profileLabel(item);select.append(option);}
       select.value=data.selected?.name??'';tokens=data.tokens??null;
-      get('tokens').value=tokens?.sessionMaxTokens??'';get('tokens').placeholder=tokens?.profileMaxTokens||t('assistant.tokens.default','기본값 (미설정)');
+      get('tokens').value=tokens?.sessionMaxTokens??'';get('tokens').placeholder=tokens?.profileMaxTokens||tokens?.defaultMaxTokens||t('assistant.tokens.default','기본값 (미설정)');
       get('tokens-consent').checked=false;
-      get('tokens-current').textContent=tokens?t('assistant.tokens.current','DB 프로필: {0} · 이 세션: {1}',tokens.profileMaxTokens||t('assistant.tokens.default','기본값 (미설정)'),tokens.sessionMaxTokens??t('assistant.tokens.inherit','프로필 값 사용')):'';
+      get('tokens-current').textContent=tokens?t('assistant.tokens.current','DB 프로필: {0} · 이 세션: {1}',tokens.profileMaxTokens||tokens.defaultMaxTokens||t('assistant.tokens.default','기본값 (미설정)'),tokens.sessionMaxTokens??t('assistant.tokens.inherit','프로필 값 사용')):'';
       current(data.selected);model();message(profiles.length?'':t('assistant.noProfiles','사용 가능한 활성 프로필이 없습니다.'));return true;
     }catch(ex){profiles=[];tokens=null;select.replaceChildren();get('model').textContent='';message(ex.message,true);return false;}finally{lock(false);model();}
   }

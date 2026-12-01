@@ -6,15 +6,15 @@ import org.springframework.stereotype.Component;
 /** App-local query and generation budgets; never changes database or profile settings. */
 @Component
 public final class SelectAiExecutionSettings {
-    public static final int DEFAULT_SECONDS=300;
     public static final int MAX_SECONDS=3600;
+    public static final int DEFAULT_SECONDS=180;
     private final int sqlTimeoutSeconds;
     private final int generateTimeoutSeconds;
 
     public SelectAiExecutionSettings(int seconds){this(seconds,DEFAULT_SECONDS);}
     @org.springframework.beans.factory.annotation.Autowired
-    public SelectAiExecutionSettings(@Value("${app.select-ai.sql-timeout-seconds:300}") int seconds,
-            @Value("${app.select-ai.generate-timeout-seconds:300}") int generateSeconds){
+    public SelectAiExecutionSettings(@Value("${app.select-ai.sql-timeout-seconds:180}") int seconds,
+            @Value("${app.select-ai.generate-timeout-seconds:180}") int generateSeconds){
         validate(seconds);validate(generateSeconds);sqlTimeoutSeconds=seconds;generateTimeoutSeconds=generateSeconds;
     }
     public static void validate(int seconds){

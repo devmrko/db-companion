@@ -9,17 +9,30 @@
     <details class="app-dds-help"><summary aria-label="Deep Data Security ?">?</summary><div th:text="#{dds.help}"></div></details>
   </div>
   <p class="app-alert is-error" th:if="${schemaError}" th:text="${schemaError}"></p>
-  <details class="app-card app-module-card" data-ddsm th:attr="data-schema=${selectedSchema},data-user=${info.username}">
+  <section th:replace="~{fragments/dds-quick-setup :: quickSetup}"></section>
+  <section class="app-card app-module-card" data-dds-local-guide hidden>
+    <h2 th:text="#{ddsLocal.title}"></h2><p th:text="#{ddsLocal.help}"></p>
+    <p class="app-alert" th:if="${ddsAdminContext != true}" th:text="#{ddsLocal.adminRequired}"></p>
+    <ol>
+      <li th:if="${ddsAdminContext == true}"><p th:text="#{ddsLocal.users}"></p><a class="btn app-btn app-btn-secondary" th:href="${ddsAdminContext == true ? '#dds-local-users' : null}" th:classappend="${ddsAdminContext != true ? 'disabled' : ''}" th:attr="aria-disabled=${ddsAdminContext != true}" data-dds-create-user th:text="#{ddsIdentity.create}"></a></li>
+      <li th:if="${ddsAdminContext == true}"><p th:text="#{ddsLocal.role}"></p><button class="btn app-btn app-btn-secondary" type="button" data-dds-manage-kind="ROLE" th:disabled="${ddsAdminContext != true}" th:text="#{ddsLocal.createRole}"></button> <a class="btn app-btn app-btn-secondary" th:href="${ddsAdminContext == true ? '#dds-login-role' : null}" th:classappend="${ddsAdminContext != true ? 'disabled' : ''}" th:attr="aria-disabled=${ddsAdminContext != true}" data-dds-logon-open th:text="#{ddsLocal.connectLogin}"></a> <a class="btn app-btn app-btn-secondary" th:href="${ddsAdminContext == true ? '#dds-local-users' : null}" th:classappend="${ddsAdminContext != true ? 'disabled' : ''}" th:attr="aria-disabled=${ddsAdminContext != true}" data-dds-assign-user th:text="#{ddsIdentity.grant}"></a></li>
+      <li th:if="${ddsAdminContext != true}"><p th:text="#{ddsLocal.grant}"></p><a class="btn app-btn app-btn-secondary" th:href="${ddsAdminContext == true} ? @{/db/accounts#companion-grants} : ${null}" th:classappend="${ddsAdminContext != true ? 'disabled' : ''}" th:attr="aria-disabled=${ddsAdminContext != true}" th:text="#{ddsLocal.prepareOwner}"></a> <button class="btn app-btn app-btn-secondary" type="button" data-dds-own-row th:text="#{ddsLocal.createGrant}"></button></li>
+      <li th:if="${ddsAdminContext == true}"><p th:text="#{ddsLocal.probe}"></p><a class="btn app-btn app-btn-secondary" th:href="${ddsAdminContext == true ? '#dds-local-users' : null}" th:classappend="${ddsAdminContext != true ? 'disabled' : ''}" th:attr="aria-disabled=${ddsAdminContext != true}" data-dds-probe-user th:text="#{ddsIdentity.runProbe}"></a></li>
+    </ol>
+    <p class="app-muted" th:text="#{ddsLocal.demoNote}"></p>
+  </section>
+  <details id="dds-role-grants" class="app-card app-module-card" data-ddsm th:attr="data-schema=${selectedSchema},data-user=${info.username},data-admin-context=${ddsAdminContext == true}" open>
     <summary th:text="#{ddsManage.title}">DDS 생성·변경</summary>
     <p th:text="#{ddsManage.scope}"></p>
     <p th:text="#{ddsManage.adminHelp}"></p>
+    <p class="app-alert" th:if="${ddsAdminContext != true}" th:text="#{ddsLocal.adminRequired}"></p>
     <a class="btn app-btn app-btn-secondary" th:href="@{/db/accounts}" th:text="#{accountSetup.title}"></a>
     <input type="hidden" data-dm-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
     <button type="button" class="btn app-btn" data-dm-refresh th:text="#{ddsManage.refresh}"></button>
     <p role="status" data-dm-message></p>
     <form data-dm-form hidden>
       <div class="app-creation-grid">
-        <label class="app-field"><span th:text="#{ddsManage.kind}"></span><select class="form-select" data-dm-kind><option value="GRANT">SELECT Data Grant</option><option value="ROLE">Data Role · ADMIN</option><option value="APPLICATION">OCI Application Identity · ADMIN</option></select></label>
+        <label class="app-field"><span th:text="#{ddsManage.kind}"></span><select class="form-select" data-dm-kind><option value="GRANT">SELECT Data Grant</option><option value="ROLE" th:disabled="${ddsAdminContext != true}">Data Role · ADMIN</option><option value="APPLICATION" th:disabled="${ddsAdminContext != true}">OCI Application Identity · ADMIN</option></select></label>
         <label class="app-field"><span th:text="#{ddsManage.action}"></span><select class="form-select" data-dm-action><option value="CREATE" th:text="#{ddsManage.create}"></option><option value="UPDATE" th:text="#{ddsManage.update}"></option></select></label>
         <label class="app-field"><span th:text="#{ddsManage.existing}"></span><select class="form-select" data-dm-existing></select></label>
         <label class="app-field"><span th:text="#{ddsManage.name}"></span><input class="form-control" data-dm-name required maxlength="128" pattern="[A-Z][A-Z0-9_]{0,127}"></label>
@@ -35,9 +48,10 @@
         <label class="app-field"><span th:text="#{ddsManage.table}"></span><select class="form-select" data-dm-table></select></label>
         <label class="app-field"><span th:text="#{ddsManage.role}"></span><select class="form-select" data-dm-role></select></label>
         <label class="app-field"><span th:text="#{ddsManage.column}"></span><select class="form-select" data-dm-column></select></label>
-        <label class="app-field"><span th:text="#{ddsManage.valueType}"></span><select class="form-select" data-dm-value-type><option>NUMBER</option><option>TEXT</option></select></label>
-        <label class="app-field"><span th:text="#{ddsManage.value}"></span><input class="form-control" data-dm-value maxlength="500"></label>
+        <label class="app-field"><span th:text="#{ddsManage.valueType}"></span><select class="form-select" data-dm-value-type><option value="RAW" th:text="#{ddsManage.rawPredicate}"></option><option>NUMBER</option><option>TEXT</option><option value="END_USER" th:text="#{ddsManage.endUser}"></option></select></label>
+        <label class="app-field"><span th:text="#{ddsManage.value}"></span><textarea class="form-control" data-dm-value maxlength="4000" rows="4"></textarea></label><p class="app-muted" data-dm-raw-help hidden th:text="#{ddsManage.rawHelp}"></p>
       </div>
+      <details class="app-assistant-help"><summary th:text="#{ddsManage.ownRows}"></summary><p th:text="#{ddsManage.ownRowsHelp}"></p><pre>ASSIGNED_USER = ORA_END_USER_CONTEXT.username</pre><p th:text="#{ddsManage.ownRowsVerify}"></p></details>
       <button class="btn app-btn" type="submit" data-dm-preview th:text="#{ddsManage.preview}"></button>
       <button class="btn app-btn app-btn-secondary" type="button" data-dm-restore hidden th:text="#{ddsManage.restore}"></button>
     </form>
@@ -51,6 +65,7 @@
     </section>
   </details>
   <section th:replace="~{fragments/dds-identities :: identities}"></section>
+  <section th:replace="~{fragments/dds-logon-role :: logonRole}"></section>
   <section th:replace="~{fragments/dds-runtime :: runtime}"></section>
   <section data-dds th:attr="data-schema=${selectedSchema},data-base=@{/db/security}">
     <nav class="app-dds-tabs" th:aria-label="#{dds.sections}">
@@ -72,4 +87,4 @@
     </div>
     <section class="app-card app-dds-detail" data-dds-detail aria-live="polite" hidden></section>
   </section>
-</main></div><script type="module" th:src="@{/js/deep-data-security.mjs}"></script><script type="module" th:src="@{/js/dds-management.mjs}"></script><script type="module" th:src="@{/js/dds-identities.mjs}"></script><script type="module" th:src="@{/js/dds-runtime.mjs}"></script></body></html>
+</main></div><script type="module" th:src="@{/js/deep-data-security.mjs}"></script><script type="module" th:src="@{/js/dds-management.mjs}"></script><script type="module" th:src="@{/js/dds-identities.mjs}"></script><script type="module" th:src="@{/js/dds-logon-role.mjs}"></script><script type="module" th:src="@{/js/dds-runtime.mjs}"></script><script type="module" th:src="@{/js/dds-quick-setup.mjs}"></script></body></html>

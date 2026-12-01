@@ -2,6 +2,21 @@ import {t} from './i18n.mjs';
 import {changeHistorySummary} from './change-history-summary.mjs';
 import {mountHistoryComparison} from './history-compare.mjs';
 
+export function historySetupUrl(schema,table,database,delegate) {
+  return '/tables/history/setup?'+new URLSearchParams({schema,table,database,delegate});
+}
+export function historyDiagnosticLines(diagnostics) {
+  if(!diagnostics)return [];
+  const rows=[diagnostics.reason,diagnostics.requiredAction];
+  for(const [key,label] of [
+    ['missingSessionPrivileges',t('history.handoff.session','현재 연결의 누락 권한')],
+    ['missingOwnerDirectPrivileges',t('history.handoff.direct','설치 계정의 누락 직접 권한')],
+    ['missingAssets',t('history.handoff.assets','미설치 이력 객체')]
+  ])if(diagnostics[key]?.length)rows.push(label+': '+diagnostics[key].map(v=>typeof v==='string'?v:JSON.stringify(v)).join(', '));
+  if(diagnostics.fullSetIncludesInstallation===false)rows.push(t('history.handoff.fullSet','Full set에는 메타데이터 이력 설치·위임이 포함되지 않습니다. 일반 계정에 전역 트리거 권한을 자동 추가하지 않습니다.'));
+  return rows.filter(Boolean);
+}
+
 export function formatHistoryJson(value) {
   try { return JSON.stringify(JSON.parse(value), null, 2); } catch { return value ?? ''; }
 }
@@ -169,6 +184,10 @@ if (typeof document !== 'undefined') {
       if (!data.installed && !data.enabled) toggle.disabled = true;
       status.textContent = view.text;
       status.className = data.healthy ? 'app-muted app-history-status' : 'app-alert is-error';
+      const diagnostic=root.querySelector('[data-history-diagnostics]');
+      if(diagnostic){const lines=historyDiagnosticLines(data.setup?.diagnostics);diagnostic.replaceChildren(...lines.map(line=>{const p=document.createElement('p');p.textContent=line;return p;}));diagnostic.hidden=!lines.length;}
+      const handoff=root.querySelector('[data-history-admin-setup]');
+      if(handoff){handoff.hidden=data.installed===true&&data.canManage===true;root.querySelector('[data-history-admin-link]').href=historySetupUrl(root.dataset.schema,root.dataset.table,root.dataset.database,root.dataset.delegate);}
       toggle.title = data.managementMessage || `${data.triggerOwner || t('ui.661e948782ff', "최초 설치 계정")}.${data.beforeTrigger} / ${data.afterTrigger}`;
       if(setup){
         const guide=historySetupView(data);setup.hidden=guide.hidden;

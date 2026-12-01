@@ -37,7 +37,8 @@ class AiSqlHistoryTest {
             var stmt = AiSqlHistoryRepository.listStatement(q, "AUDSYS.UNIFIED_AUDIT_TRAIL");
             assertThat(stmt.sql()).contains("OFFSET ? ROWS FETCH NEXT 11 ROWS ONLY", "INSTR(UPPER(", "REGEXP_LIKE(")
                     .doesNotContain(input, "COUNT(*)", "SQL_BINDS", "LIKE '%");
-            assertThat(stmt.args()).containsSubsequence("2026-09-15", "2026-09-22").endsWith(10).contains(input);
+            String offset=source==Source.awr?" +00:00":"";
+            assertThat(stmt.args()).containsSubsequence("2026-09-15 00:00:00"+offset, "2026-09-22 00:00:00"+offset).endsWith(10).contains(input);
             assertThat(stmt.sql().chars().filter(c -> c == '?').count()).isEqualTo(stmt.args().size());
         }
     }
@@ -54,13 +55,38 @@ class AiSqlHistoryTest {
             assertThat(statement.sql().chars().filter(c -> c == '?').count()).isEqualTo(statement.args().size());
             String predicate = statement.sql().substring(statement.sql().indexOf("FROM SYS.V_$SQL"));
             assertThat(predicate).doesNotContain("SUBSTR", "s.SQL_TEXT", "FETCH FIRST", "DBMS_CLOUD_AI");
-            if (match == Match.select_ai) {
+            if (match == Match.all) {
+                assertThat(predicate).contains("1=1").doesNotContain("REGEXP_LIKE", "WHEN INSTR", "s.EXECUTIONS>0");
+            } else if (match == Match.executed) {
+                assertThat(predicate).contains("s.EXECUTIONS>0", "(SELECT|WITH)").doesNotContain("WHEN INSTR");
+            } else if (match == Match.select_ai) {
                 assertThat(predicate).doesNotContain("INSTR");
             } else {
                 assertThat(predicate).contains("WHEN INSTR(UPPER(s.SQL_FULLTEXT), ?) = 0 THEN 0 WHEN REGEXP_LIKE(s.SQL_FULLTEXT, ?, 'i') THEN 1 ELSE 0 END = 1");
                 assertThat(statement.args()).containsSubsequence("DBMS_CLOUD_AI", AiSqlHistoryRepository.GENERATE_PATTERN);
             }
         }
+    }
+    @Test void executedSelectFilterIncludesOrdinaryQueriesUsingTheSameOwnerScopedView() {
+        var q=new Query(Source.cache,TODAY,TODAY,"123456789abcd","DEMO_SHIPMENT","APP",1,Match.executed);
+        var selected=new Selection(q,item(List.of("123456789abcd","0","75","address","loaded")));
+        for(var statement:List.of(AiSqlHistoryRepository.listStatement(q,"",true),AiSqlHistoryRepository.detailStatement(selected,"",true))){
+            assertThat(statement.sql()).contains("\"ADMIN\".\"DBC_OWN_SQL_CACHE\"","s.EXECUTIONS>0","(SELECT|WITH)")
+                    .doesNotContain("SYS.V_$SQL", "DBMS_CLOUD_AI", "ALL_USERS");
+            assertThat(statement.sql().chars().filter(c->c=='?').count()).isEqualTo(statement.args().size());
+        }
+        assertThat(AiSqlHistoryRepository.listStatement(q,"",true).args()).contains("123456789abcd","DEMO_SHIPMENT","APP");
+        for(var source:List.of(Source.awr,Source.audit))
+            assertThatThrownBy(()->new Query(source,TODAY,TODAY,"","","",1,Match.executed)).isInstanceOf(IllegalArgumentException.class);
+    }
+    @Test void scopedCacheListAndDetailUseOnlyPinnedAdminViewWithoutMappingOrUserLookup() {
+        var q=query(Source.cache,"","","OTHER",1);
+        var selected=new Selection(q,item(List.of("123456789abcd","0","75","address","loaded")));
+        for(var statement:List.of(AiSqlHistoryRepository.listStatement(q,"",true),AiSqlHistoryRepository.detailStatement(selected,"",true))){
+            assertThat(statement.sql()).contains("\"ADMIN\".\"DBC_OWN_SQL_CACHE\"").doesNotContain("SYS.V_$SQL","ALL_USERS","s.MODULE","s.ACTION");
+            assertThat(statement.sql().chars().filter(c->c=='?').count()).isEqualTo(statement.args().size());
+        }
+        assertThat(com.dbcompanion.service.AiSqlHistoryAccessService.probes("cache","",true)).containsExactly(com.dbcompanion.model.OwnSqlCacheView.probe());
     }
     @Test void cancellationIsNotCachedAndRetriesOnlyWhenPageIsRequestedAgain() {
         var state = new State(); var calls = new AtomicInteger();
@@ -78,7 +104,7 @@ class AiSqlHistoryTest {
     @Test void auditDoesNotInventSqlIdOrCollectBindsAndRejectsShadowView() {
         var q = query(Source.audit,"","","APP",1);
         var sql = AiSqlHistoryRepository.listStatement(q,"AUDSYS.UNIFIED_AUDIT_TRAIL").sql();
-        assertThat(sql).contains("NULL SQL_IDENT", "a.EVENT_TIMESTAMP_UTC >=", "a.OBJECT_NAME='DBMS_CLOUD_AI'", "a.DBUSERNAME = ?", "a.RETURN_CODE")
+        assertThat(sql).contains("NULL SQL_IDENT", "a.EVENT_TIMESTAMP_UTC >=", "1=1", "a.DBUSERNAME = ?", "a.RETURN_CODE")
                 .doesNotContain("a.SQL_ID", "SQL_BINDS", "V_$SQL");
         assertThatThrownBy(() -> AiSqlHistoryRepository.listStatement(q,"APP.UNIFIED_AUDIT_TRAIL")).isInstanceOf(IllegalArgumentException.class);
     }
@@ -90,7 +116,7 @@ class AiSqlHistoryTest {
                 case audit -> List.of("1","2","3","4","5","2026-09-21 00:00:00.123456","EXEC-ID","9");
             };
             var stmt = AiSqlHistoryRepository.detailStatement(new Selection(query(source,"","","",1),item(keys)),"AUDSYS.UNIFIED_AUDIT_TRAIL");
-            var expected = new java.util.ArrayList<Object>(keys); expected.add(AiSqlHistoryRepository.GENERATE_PATTERN);
+            var expected = new java.util.ArrayList<Object>(keys);
             assertThat(stmt.args()).containsExactlyElementsOf(expected);
             assertThat(stmt.sql()).contains("FULL_SQL", "FETCH FIRST 2 ROWS ONLY").doesNotContain("SUBSTR");
             if (source == Source.audit) assertThat(stmt.sql()).contains("a.SQL_BINDS", "a.CLIENT_IDENTIFIER");

@@ -1,0 +1,4 @@
+{
+  "requestElapsed.waiting": ["서버 응답 대기", "Waiting for server response", "等待服务器响应", "サーバー応答待ち"],
+  "requestElapsed.concurrent": ["{0}개 요청", "{0} requests", "{0}个请求", "{0}件のリクエスト"]
+}

@@ -1,4 +1,5 @@
 {
+  "glossaryDocument.rejectedReply": ["검증에 실패한 AI 응답 원문 · 미저장", "Rejected AI reply · not saved", "验证失败的AI原始响应 · 未保存", "検証に失敗したAI応答原文・未保存"],
   "glossaryDocument.tools": ["용어 사전 보강 방법", "Glossary enrichment tools", "术语表补充工具", "用語集の補強方法"],
   "glossaryDocument.stepUpload": ["문서 올리기", "Upload document", "上传文档", "文書をアップロード"],
   "glossaryDocument.stepAnalyze": ["AI 분석 확인", "Review AI request", "确认AI分析", "AI分析を確認"],

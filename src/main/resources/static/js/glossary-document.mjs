@@ -1,5 +1,5 @@
 import {assistantApi,assistantPost} from './ai-assistant.mjs';
-import {renderImportPreview,selectedImportRows} from './glossary-transfer.mjs';
+import {renderImportPreview,selectedImportRows,selectionActions} from './glossary-transfer.mjs';
 import {t} from './i18n.mjs';
 const label=(key,fallback,...args)=>t('glossaryDocument.'+key,fallback,...args);
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
@@ -10,7 +10,7 @@ export function documentRows(analysis,rows){return !!analysis&&rows.length>0&&ne
 export function documentStage({source,analysis,review,saved}){return review||saved!==null?3:analysis?2:source?1:0;}
 export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
   const host=root.querySelector('[data-glossary-document]');if(!host)return {controls:()=>{}};
-  let source=null,preview=null,analysis=null,review=null,models=[],indexed=false,uncertain=false,saved=null;
+  let source=null,preview=null,analysis=null,review=null,models=[],indexed=false,uncertain=false,saved=null,analysisSettings=false,reviewSelection=null;
   host.className='app-glossary-form';
   const button=(text,fn)=>{const b=node('button',text);b.type='button';b.className='btn app-btn app-btn-secondary';b.addEventListener('click',fn);return b;};
   const field=(title,input)=>{const el=node('label');if(input.type==='checkbox'){el.className='app-glossary-pick';el.append(input,node('span',title));}else el.append(node('span',title),input);return el;};
@@ -22,6 +22,8 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
   const model=node('select');model.className='form-select';
   const semantic=checkbox(),indexConsent=checkbox(),consent=checkbox(),enabled=checkbox(),saveConsent=checkbox();
   const payload=pre(''),previewInfo=node('p');
+  const invalidReply=pre(''),invalidReplyPanel=details(label('rejectedReply','검증에 실패한 AI 응답 원문 · 미저장'),invalidReply);
+  invalidReplyPanel.hidden=true;
   const modelInfo=node('p'),sourceInfo=node('div'),aiConsent=node('div'),saveActions=node('div'),done=node('p');
   modelInfo.role='status';modelInfo.setAttribute('aria-live','polite');
   const stepTitles=[label('stepUpload','문서 올리기'),label('stepAnalyze','AI 분석 확인'),label('stepCandidates','용어 후보 검토'),label('stepSave','사전에 반영')];
@@ -36,21 +38,28 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
   function invalidateReview(){review=null;saved=null;saveConsent.checked=false;diff.replaceChildren();controls();}
   function controls(){
     for(const el of host.querySelectorAll('button,input,select'))el.disabled=busy();
-    const stage=documentStage({source,analysis,review,saved});
+    const stage=analysisSettings&&analysis?1:documentStage({source,analysis,review,saved});
     steps.forEach((panel,i)=>{panel.hidden=i!==stage;const item=progress.children[i];item.className=i===stage?'is-current':i<stage?'is-complete':'';if(i===stage)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current');});
     sourceInfo.hidden=!source;aiConsent.hidden=!preview;saveActions.hidden=!review;done.hidden=saved===null;
     start.disabled=busy()||!validDocumentFile(upload.files?.[0]);
     clear.disabled=busy()||!source;find.disabled=busy()||!source||!query.value.trim();
     embed.disabled=busy()||!source||!model.value||!indexConsent.checked;
     semantic.disabled=busy()||!indexed;
-    prepare.disabled=busy()||!source||!chunkIds().length;
-    generate.disabled=busy()||!preview||!consent.checked;
+    prepare.disabled=busy()||!source||!chunkIds().length||!canWrite();
+    generate.disabled=busy()||!preview||!consent.checked||!canWrite();
+    storageNotice.hidden=canWrite();
+    for(const [proxy,name] of [[createStorage,'create'],[createHistory,'history-setup']]){
+      const original=root.querySelector(`[data-glossary-${name}]`);
+      proxy.hidden=!original||original.hidden;proxy.disabled=busy()||!original||original.disabled;
+    }
+    resume.hidden=!analysis||!analysisSettings;
     compare.disabled=busy()||!source||!canWrite()||!documentRows(analysis,rows());
     save.disabled=busy()||!canWrite()||uncertain||!saveConsent.checked||!selectedImportRows(review,saveRows());
     for(const check of diff.querySelectorAll('input[data-import-row]'))check.disabled=busy()||uncertain||!['NEW','UPDATE'].includes(review?.entries.find(e=>e.row===Number(check.dataset.importRow))?.status);
+    candidateSelection.controls();reviewSelection?.controls();
   }
-  async function work(fn){if(busy())return;setBusy(true);controls();try{await fn();}catch(ex){message(ex.message,true);}finally{setBusy(false);controls();}}
-  function reset(){source=null;indexed=false;semantic.checked=false;analysis=null;uncertain=false;enabled.checked=false;indexConsent.checked=false;query.value='';modelInfo.textContent='';meta.textContent='';chunks.replaceChildren();hits.replaceChildren();summary.replaceChildren();candidates.replaceChildren();original.replaceChildren();originalPanel.open=false;advanced.open=false;invalidatePreview();invalidateReview();}
+  async function work(fn){if(busy())return;setBusy(true);controls();try{await fn();}catch(ex){message(ex.message,true);if(typeof ex.rawResponse==='string'){invalidReply.textContent=ex.rawResponse;invalidReplyPanel.hidden=false;}}finally{setBusy(false);controls();}}
+  function reset(){analysisSettings=false;source=null;indexed=false;semantic.checked=false;analysis=null;uncertain=false;enabled.checked=false;indexConsent.checked=false;query.value='';modelInfo.textContent='';meta.textContent='';chunks.replaceChildren();hits.replaceChildren();summary.replaceChildren();candidates.replaceChildren();original.replaceChildren();invalidReply.textContent='';invalidReplyPanel.hidden=true;originalPanel.open=false;advanced.open=false;invalidatePreview();invalidateReview();}
   function renderSource(){
     meta.textContent=label('source','{0} · 원문 조각 {1}개 · 보관 만료 {2}',source.name,source.chunks.length,new Date(source.expires).toLocaleString());
     chunks.replaceChildren();for(const chunk of source.chunks){
@@ -83,13 +92,15 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
     message(label('found','검색 결과 {0}개 · 점수는 업무 정확도가 아닙니다. AI 전송 대상은 아래 원문 조각에서 선택합니다.',result.length));
   }));
   const prepare=button(label('preview','AI 전송 미리보기'),()=>work(async()=>{
+    if(!canWrite())return;
     invalidatePreview();preview=await post('preview',{id:source.id,chunks:chunkIds()});
     previewInfo.textContent=`${preview.profile.selection.owner}.${preview.profile.selection.name} · ${preview.profile.provider} / ${preview.profile.model} · ${chunkIds().length}/${source.chunks.length}`;
     payload.textContent=preview.source;message(label('previewNote','선택한 원문으로 요약·용어 후보를 생성합니다. 한 번의 유료 AI 호출이며 자동 재시도하지 않습니다.'));
   }));
   const generate=button(label('generate','요약·용어 후보 생성 (AI 1회)'),()=>work(async()=>{
-    if(!preview||!consent.checked)return;
-    const token=preview.token;invalidatePreview();analysis=null;summary.replaceChildren();candidates.replaceChildren();invalidateReview();
+    if(!preview||!consent.checked||!canWrite())return;
+    invalidReply.textContent='';invalidReplyPanel.hidden=true;
+    const token=preview.token;analysisSettings=false;invalidatePreview();analysis=null;summary.replaceChildren();candidates.replaceChildren();invalidateReview();
     message(label('running','AI가 선택한 원문을 분석 중입니다. 다시 누르지 마세요.'));
     analysis=await post('analyze',{id:source.id,token,consent:true});
     summary.append(node('h3',label('summary','선택한 원문 요약')),node('p',analysis.summary));
@@ -104,7 +115,7 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
   }));
   const compare=button(label('compare','선택 후보 · 기존 사전과 비교'),()=>work(async()=>{
     invalidateReview();review=await post('review',{id:source.id,rows:rows(),enabled:enabled.checked});uncertain=false;
-    renderImportPreview(diff,review,controls);message(label('reviewNote','새 용어·변경 내용을 확인하고 저장할 항목을 다시 선택하세요. 기존 항목은 자동 덮어쓰지 않습니다.'));
+    reviewSelection=renderImportPreview(diff,review,controls);message(label('reviewNote','새 용어·변경 내용을 확인하고 저장할 항목을 다시 선택하세요. 기존 항목은 자동 덮어쓰지 않습니다.'));
   }));
   const save=button(label('save','검토한 항목 저장'),()=>work(async()=>{
     if(!review||!canWrite()||uncertain||!saveConsent.checked||!selectedImportRows(review,saveRows()))return;
@@ -133,13 +144,21 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
     node('p',label('uploadHint','민감정보를 제거한 문서를 선택하세요. 이 단계에서는 AI에 전송하거나 사전에 저장하지 않습니다.')),start);
   sourceInfo.className='app-document-source';sourceInfo.append(meta,clear);
   aiConsent.className='app-glossary-form';aiConsent.append(previewInfo,details(label('payload','실제 AI 전송 내용'),payload),field(label('consent','선택한 원문의 외부 전송과 AI 사용량 발생을 확인했습니다.'),consent),generate);
-  steps[1].append(node('p',label('analysisHint','원문을 확인한 뒤 AI 전송 내용을 확인하세요. 기본으로 전체 원문을 사용하며, 필요한 부분만 고급 설정에서 선택할 수 있습니다.')),originalPanel,advanced,aiLink,prepare,aiConsent);
-  const backAnalysis=button(label('backAnalysis','분석 설정 다시 보기'),()=>{if(busy())return;analysis=null;summary.replaceChildren();candidates.replaceChildren();invalidatePreview();invalidateReview();message('');});
-  steps[2].append(summary,node('p',label('candidateHint','사전에 추가할 용어를 선택하세요. 정의·업무 규칙과 원문 근거를 확인한 뒤 다음 단계에서 기존 내용과 비교합니다.')),candidates,
+  steps[1].append(node('p',label('analysisHint','원문을 확인한 뒤 AI 전송 내용을 확인하세요. 기본으로 전체 원문을 사용하며, 필요한 부분만 고급 설정에서 선택할 수 있습니다.')),originalPanel,advanced,aiLink,prepare,aiConsent,invalidReplyPanel);
+  const backAnalysis=button(label('backAnalysis','분석 설정 다시 보기'),()=>{if(busy())return;analysisSettings=true;controls();});
+  const resume=button(label('resumeCandidates','기존 분석 결과로 돌아가기 (AI 호출 없음)'),()=>{analysisSettings=false;controls();});
+  steps[1].append(resume);
+  const storageNotice=node('div');storageNotice.className='app-alert';
+  storageNotice.append(node('p',label('storageRequired','사전에 저장하려면 사전 테이블과 이력 저장 테이블을 먼저 준비하세요. 현재 분석 결과와 선택은 유지되며, 준비 과정에서 AI를 다시 호출하지 않습니다.')));
+  const createStorage=button(label('createStorage','사전 테이블 생성'),()=>root.querySelector('[data-glossary-create]')?.click());
+  const createHistory=button(label('createHistory','이력 저장 테이블 생성'),()=>root.querySelector('[data-glossary-history-setup]')?.click());
+  storageNotice.append(createStorage,createHistory);
+  const candidateSelection=selectionActions(()=>candidates.querySelectorAll('input'),invalidateReview);
+  steps[2].append(summary,node('p',label('candidateHint','사전에 추가할 용어를 선택하세요. 정의·업무 규칙과 원문 근거를 확인한 뒤 다음 단계에서 기존 내용과 비교합니다.')),candidateSelection.host,candidates,
     field(label('enabled','저장 후 검색에 사용 (기본은 비활성 초안)'),enabled),compare,backAnalysis);
   const backCandidates=button(label('backCandidates','후보 선택으로 돌아가기'),()=>{if(!busy()){invalidateReview();message('');}});
   saveActions.className='app-glossary-form';saveActions.append(node('p',label('reviewNote','새 용어·변경 내용을 확인하고 저장할 항목을 다시 선택하세요. 기존 항목은 자동 덮어쓰지 않습니다.')),diff,field(label('saveConsent','선택 항목의 내용·활성 상태와 기존 사전 변경을 확인했습니다.'),saveConsent),save,backCandidates);
   steps[3].append(saveActions,done);
-  host.append(node('h2',label('title','문서로 용어 사전 보강')),progress,sourceInfo,info,...steps);
+  host.append(node('h2',label('title','문서로 용어 사전 보강')),progress,sourceInfo,info,storageNotice,...steps);
   controls();return {controls};
 }

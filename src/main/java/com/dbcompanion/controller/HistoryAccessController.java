@@ -22,6 +22,8 @@ public class HistoryAccessController {
             @RequestParam(required=false) String table,HttpServletRequest request) {
         return invoke(request,()-> {
             synchronized(session(request)) {
+                String database=request.getParameter("database");
+                if(database!=null&&!database.isBlank()&&!database.equals(session(request).metadata().info().database()))throw new MetadataEditException(409,"History setup database differs",UiMessages.text("history.setup.databaseMismatch","접속 DB가 전달된 대상 DB와 다릅니다. 다른 DB에는 적용하지 않았습니다."));
                 var preview=service.preview(session(request),schema,profile,table);
                 request.getSession(false).setAttribute(PREVIEW,new StoredPreview(session(request),preview));return preview;
             }

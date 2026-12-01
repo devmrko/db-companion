@@ -2,6 +2,7 @@ package com.dbcompanion.service;
 
 import com.dbcompanion.common.db.PoolSession;
 import com.dbcompanion.common.db.SessionDataSource;
+import com.dbcompanion.common.db.JdbcNetworkTimeout;
 import com.dbcompanion.common.i18n.UiMessages;
 import com.dbcompanion.model.*;
 import com.dbcompanion.repository.*;
@@ -23,16 +24,29 @@ public class GlossaryDocumentService {
     private final GlossaryDocumentRepository vectors;
     private final JsonMapper json;
     private final TransactionTemplate read, generate;
+    private final com.dbcompanion.common.config.SelectAiExecutionSettings executionSettings;
     public GlossaryDocumentService(SessionDataSource source, AiAssistantRepository assistant, ProfileHistoryRepository profiles,
                                    VectorSearchRepository models, GlossaryDocumentRepository vectors, JsonMapper json) {
+        this(source, assistant, profiles, models, vectors, json,
+                new com.dbcompanion.common.config.SelectAiExecutionSettings(com.dbcompanion.common.config.SelectAiExecutionSettings.DEFAULT_SECONDS));
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public GlossaryDocumentService(SessionDataSource source, AiAssistantRepository assistant, ProfileHistoryRepository profiles,
+                                   VectorSearchRepository models, GlossaryDocumentRepository vectors, JsonMapper json,
+                                   com.dbcompanion.common.config.SelectAiExecutionSettings executionSettings) {
         this.source = source; this.assistant = assistant; this.profiles = profiles; this.models = models; this.vectors = vectors; this.json = json;
         var manager = new DataSourceTransactionManager(source);
         read = new TransactionTemplate(manager); read.setReadOnly(true); read.setTimeout(60);
-        generate = new TransactionTemplate(manager); generate.setReadOnly(true); generate.setTimeout(90);
+        this.executionSettings = executionSettings;
+        generate = new TransactionTemplate(manager); generate.setReadOnly(true); generate.setTimeout(executionSettings.generateTransactionTimeoutSeconds());
     }
     private <T> T query(PoolSession session, boolean ai, Supplier<T> action) {
-        source.bind(session.pool(), session.metadata().info().username());
-        try { return (ai ? generate : read).execute(status -> action.get()); } finally { source.clear(); }
+        source.bind(session.pool(), session.metadata().info().username(), session.metadata().assistant());
+        // The socket must outlive the AI statement; reuse the bound connection
+        // and restore its normal timeout before returning it to the pool. Never retry AI.
+        try { return (ai ? generate : read).execute(status -> ai
+                ? JdbcNetworkTimeout.execute(source, executionSettings.generateNetworkTimeoutMillis(), action) : action.get()); }
+        finally { source.clear(); }
     }
     public List<VectorSearch.Model> models(PoolSession session) { return query(session, false, models::models); }
     public record Embeddings(VectorSearch.Model model, List<double[]> values) {}
@@ -72,10 +86,15 @@ public class GlossaryDocumentService {
             return query(session, true, () -> {
                 var before = draft.preview().profile();
                 if (!before.equals(assistant.profile(before.selection()))) throw AiAssistant.stale();
-                String result = assistant.explain(profiles.packageOwner(before.selection().owner()), before.selection().name(), GlossaryDocument.prompt(draft.language(), draft.preview().source()));
+                String result = assistant.explain(profiles.packageOwner(before.selection().owner()), before.selection().name(), GlossaryDocument.prompt(draft.language(), draft.preview().source()), executionSettings.generateTimeoutSeconds());
                 var payload = json.readTree(draft.preview().source());
                 List<GlossaryDocument.Chunk> sent = json.readerForListOf(GlossaryDocument.Chunk.class).readValue(payload.get("chunks"));
-                return GlossaryDocument.validate(result, sent, json);
+                try { return GlossaryDocument.validate(result, sent, json); }
+                catch (AiAssistant.Failure failure) {
+                    // Preserve the already-paid reply for the originating caller. Never log it,
+                    // silently repair evidence, write it to the dictionary, or repeat the AI call.
+                    throw new GlossaryDocument.RejectedResponse(failure.getMessage(), result);
+                }
             });
         } finally { state.finish(); }
     }

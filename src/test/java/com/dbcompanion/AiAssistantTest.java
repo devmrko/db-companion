@@ -90,7 +90,7 @@ class AiAssistantTest {
     }
     @Test void backendNeverLogsSourcesAndOnlyExplicitSettingsCanWrite() throws Exception {
         String repository=Files.readString(Path.of("src/main/java/com/dbcompanion/repository/AiAssistantRepository.java"));
-        assertThat(repository).contains("setCharacterStream(2","Types.CLOB","setQueryTimeout(timeoutSeconds)","action,90)","result.free()").doesNotContain("logger","getPassword","CREATE TABLE");
+        assertThat(repository).contains("setCharacterStream(2","Types.CLOB","setQueryTimeout(timeoutSeconds)","SelectAiExecutionSettings.DEFAULT_SECONDS)","result.free()").doesNotContain("logger","getPassword","CREATE TABLE");
         assertThat(repository.substring(repository.indexOf("public String generate("))).doesNotContain("jdbc.update(","SET_ATTRIBUTE");
         String service=Files.readString(Path.of("src/main/java/com/dbcompanion/service/AiAssistantService.java"));
         assertThat(service).contains("before.equals(now)","finally{state.finish();}","finally{source.clear();}","functions.freshDetail(session,schema,reference)");

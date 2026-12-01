@@ -1,6 +1,7 @@
 package com.dbcompanion.repository;
 
 import com.dbcompanion.common.db.ProfileHistorySql;
+import com.dbcompanion.common.db.JdbcNetworkTimeout;
 import com.dbcompanion.model.OciProfileCatalog.*;
 import java.sql.Types;
 import java.util.*;
@@ -31,19 +32,26 @@ public class OciProfileCatalogRepository {
         return parse(query.kind(),response.body(),response.nextPage(),json);
     }
     public record RestResponse(String body,String nextPage) {}
+    public static final class HttpFailure extends RuntimeException {
+        private final int status;
+        public HttpFailure(int status){super("OCI catalogue HTTP "+status);this.status=status;}
+        public int status(){return status;}
+    }
     public RestResponse request(String credential,String uri){
         if(uri==null||!uri.matches("https://(?:identity|generativeai)\\.[a-z]{2}-[a-z]+-[1-9][0-9]?\\.oci\\.oraclecloud\\.com/(?:20160918|20231130)/[^#\\s]*"))
             throw new IllegalArgumentException("Unregistered OCI catalogue endpoint");
         String statement=sql(pkg("DBMS_CLOUD"),pkg("DBMS_CLOUD_TYPES"));
-        return jdbc.execute((CallableStatementCreator)c->{var s=c.prepareCall(statement);s.setString(1,credential);s.setString(2,uri);s.registerOutParameter(3,Types.INTEGER);s.registerOutParameter(4,Types.CLOB);s.registerOutParameter(5,Types.VARCHAR);return s;},(CallableStatementCallback<RestResponse>)s->{
+        return jdbc.execute((CallableStatementCreator)c->{var s=c.prepareCall(statement);s.setString(1,credential);s.setString(2,uri);s.registerOutParameter(3,Types.INTEGER);s.registerOutParameter(4,Types.CLOB);s.registerOutParameter(5,Types.VARCHAR);return s;},(CallableStatementCallback<RestResponse>)s->JdbcNetworkTimeout.execute(s.getConnection(),40_000,()->{
+          try {
             s.execute();var body=s.getClob(4);
             if(body==null)throw new IllegalArgumentException("Empty OCI catalogue response");
             try{
-                if(s.getInt(3)!=200)throw new IllegalStateException("OCI catalogue HTTP "+s.getInt(3));
+                if(s.getInt(3)!=200)throw new HttpFailure(s.getInt(3));
                 if(body.length()>2_000_000)throw new IllegalArgumentException("OCI catalogue response too large");
                 return new RestResponse(body.getSubString(1,(int)body.length()),Objects.toString(s.getString(5),""));
             }finally{body.free();}
-        });
+          }catch(java.sql.SQLException ex){throw new org.springframework.jdbc.UncategorizedSQLException("OCI catalogue GET",null,ex);}
+        }));
     }
     public static Page parse(Kind kind,String body,String next,JsonMapper mapper){
         var root=mapper.readTree(body);var rows=root.isArray()?root:root.path("items");

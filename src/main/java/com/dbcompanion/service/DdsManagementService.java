@@ -25,6 +25,20 @@ public class DdsManagementService {
     public State state(PoolSession s){synchronized(s){return run(s,()->repository.state(owner(s)));}}
     private void identityAdmin(PoolSession s){DdsManagement.require("ADMIN".equals(owner(s)),"adminRole");}
     public DdsIdentity.State identities(PoolSession s){synchronized(s){identityAdmin(s);return run(s,repository::identities);}}
+    public Map<String,Object> identityProbeTargets(PoolSession s,String targetOwner){synchronized(s){
+        identityAdmin(s);return run(s,()->{
+            var owners=repository.probeOwners();String selected=Objects.toString(targetOwner,"");
+            if(selected.isBlank())return Map.of("owners",owners,"owner","","tables",List.of());
+            DdsManagement.id(selected);DdsManagement.require(owners.contains(selected),"invalid");
+            return Map.of("owners",owners,"owner",selected,"tables",repository.probeTables(selected));
+        });
+    }}
+    public String identityProbeTarget(PoolSession s,String targetOwner,String table){synchronized(s){
+        DdsManagement.id(targetOwner);DdsManagement.id(table);
+        var targets=identityProbeTargets(s,targetOwner);
+        DdsManagement.require(((List<?>)targets.get("tables")).contains(table),"columnType");
+        return DdsManagement.id(targetOwner)+"."+DdsManagement.id(table);
+    }}
     public String memoryProbeTable(PoolSession s,String store){synchronized(s){identityAdmin(s);return run(s,()->repository.memoryProbeTable(store));}}
     public Map<String,String> runtimeReadiness(PoolSession s){synchronized(s){identityAdmin(s);return run(s,repository::runtimeReadiness);}}
     public DdsIdentity.Preview identityPreview(PoolSession s,DdsIdentity.Request request){synchronized(s){

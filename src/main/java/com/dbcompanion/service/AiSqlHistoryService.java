@@ -27,10 +27,10 @@ public class AiSqlHistoryService {
         if (query.source() == Source.awr && !awrAllowed) throw new IllegalArgumentException("AWR use must be acknowledged");
         synchronized (session) {
             return session.metadata().sqlHistory().page(query, () -> {
-                try { return query(session, () -> repository.page(query)); }
+                try { return query(session, () -> scoped(session,query)?repository.page(query,true):repository.page(query)); }
                 catch (RuntimeException ex) {
                     String stage = switch (query.source()) {
-                        case cache -> "SYS.V_$SQL";
+                        case cache -> scoped(session,query)?com.dbcompanion.model.OwnSqlCacheView.QUALIFIED:"SYS.V_$SQL";
                         case awr -> "SYS.DBA_HIST_SQLTEXT / SYS.DBA_HIST_SQLSTAT / SYS.DBA_HIST_SNAPSHOT";
                         case audit -> "UNIFIED_AUDIT_TRAIL";
                     };
@@ -50,15 +50,17 @@ public class AiSqlHistoryService {
     public Detail detail(PoolSession session, String id) {
         synchronized (session) {
             var selected = session.metadata().sqlHistory().selection(id);
-            return selected == null ? null : query(session, () -> repository.detail(selected));
+            return selected == null ? null : query(session, () -> scoped(session,selected.query())?repository.detail(selected,true):repository.detail(selected));
         }
     }
     public Candidates candidates(PoolSession session, String id) {
         synchronized (session) {
             var selected = session.metadata().sqlHistory().selection(id);
+            if(selected!=null&&scoped(session,selected.query()))throw new SourceUnavailable("Own-schema cache cannot establish generated candidate ownership");
             return selected == null ? null : query(session, () -> repository.candidates(selected));
         }
     }
+    private boolean scoped(PoolSession session,Query query){return query.source()==Source.cache&&!"ADMIN".equals(session.metadata().info().username());}
     private <T> T query(PoolSession session, Supplier<T> work) {
         source.bind(session.pool(), session.metadata().info().username());
         try { return read.execute(status -> work.get()); }

@@ -27,7 +27,7 @@ class FunctionExplanationTest {
     };
     final AiAssistantRepository ai=new AiAssistantRepository(jdbc){
         @Override public AiAssistant.Profile profile(AiAssistant.Selection value){return new AiAssistant.Profile(selection,"mock","model","v1");}
-        @Override public String explain(String owner,String profile,String prompt){calls++;sent=prompt;if(fail)throw new IllegalStateException("provider failure");return "code explanation";}
+        @Override public String explain(String owner,String profile,String prompt,int seconds){assertThat(seconds).isEqualTo(180);calls++;sent=prompt;if(fail)throw new IllegalStateException("provider failure");return "code explanation";}
     };
     final ProfileHistoryRepository profiles=new ProfileHistoryRepository(jdbc,new JsonMapper(),null){@Override public String packageOwner(String owner){return "CLOUD";}};
     final AiAssistantService service=new AiAssistantService(source,ai,profiles,functions);

@@ -44,7 +44,7 @@ class ProblemEvaluationServiceTest {
     };
     private final AiAssistantRepository ai=new AiAssistantRepository(new JdbcTemplate(source)){
         @Override public AiAssistant.Profile profile(AiAssistant.Selection selected){assertThat(selected.owner()).isEqualTo("APP");return profile;}
-        @Override public String explain(String owner,String name,String prompt,int timeout){calls++;assertThat(timeout).isEqualTo(300);assertThat(prompt).contains("savedAttempt","not executed rows");if(failAi)throw new IllegalStateException("provider secret diagnostic");return "Review: period filter is absent. Check the glossary and SQL.";}
+        @Override public String explain(String owner,String name,String prompt,int timeout){calls++;assertThat(timeout).isEqualTo(180);assertThat(prompt).contains("savedAttempt","not executed rows");if(failAi)throw new IllegalStateException("provider secret diagnostic");return "Review: period filter is absent. Check the glossary and SQL.";}
     };
     private final ProfileHistoryRepository packages=new ProfileHistoryRepository(new JdbcTemplate(source),json,null){@Override public String packageOwner(String user){return "SYS";}};
     private final ProblemEvaluationService service=new ProblemEvaluationService(source,records,ai,packages,json,new SelectAiExecutionSettings(300));

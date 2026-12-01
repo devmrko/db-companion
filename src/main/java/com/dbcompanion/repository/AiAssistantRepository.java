@@ -23,6 +23,17 @@ public class AiAssistantRepository {
         jdbc.update("BEGIN "+ProfileHistorySql.object(owner,"DBMS_CLOUD_AI")+".SET_ATTRIBUTE(profile_name => ?, attribute_name => 'max_tokens', attribute_value => ?); END;",profile,Integer.toString(value));
     }
     public AiAssistantRepository(JdbcTemplate jdbc){this.jdbc=new JdbcTemplate(Objects.requireNonNull(jdbc.getDataSource()));this.jdbc.setQueryTimeout(10);}
+    public Integer defaultMaxTokens(String profile){
+        var attributes=jdbc.query("SELECT ATTRIBUTE_NAME, ATTRIBUTE_VALUE FROM USER_CLOUD_AI_PROFILE_ATTRIBUTES WHERE PROFILE_NAME=? AND ATTRIBUTE_NAME IN ('provider','model','max_tokens')",
+                (r,n)->Map.entry(r.getString(1),Objects.toString(r.getString(2),"")),profile);
+        var values=new HashMap<String,String>();attributes.forEach(e->values.put(e.getKey(),e.getValue()));
+        String explicit=values.get("max_tokens");
+        if(explicit!=null&&!explicit.isBlank()){
+            try{int value=Integer.parseInt(explicit);if(value>0)return value;}
+            catch(NumberFormatException ignored){throw new IllegalArgumentException("Invalid profile output token setting");}
+        }
+        return com.dbcompanion.common.config.AiOutputTokens.defaultFor(values.get("provider"),values.get("model"));
+    }
     public List<Choice> profiles(){
         return jdbc.query("""
                 SELECT p.PROFILE_NAME, DBMS_LOB.SUBSTR(a.ATTRIBUTE_VALUE,4000,1), DBMS_LOB.SUBSTR(m.ATTRIBUTE_VALUE,4000,1)
@@ -77,7 +88,7 @@ public class AiAssistantRepository {
         return generate(owner,profile,prompt,com.dbcompanion.model.SelectAiTest.Action.CHAT,timeoutSeconds);
     }
     public String generate(String owner,String profile,String prompt,com.dbcompanion.model.SelectAiTest.Action action){
-        return generate(owner,profile,prompt,action,90);
+        return generate(owner,profile,prompt,action,com.dbcompanion.common.config.SelectAiExecutionSettings.DEFAULT_SECONDS);
     }
     public String generate(String owner,String profile,String prompt,com.dbcompanion.model.SelectAiTest.Action action,int timeoutSeconds){
         return generate(owner,profile,prompt,action,timeoutSeconds,null);
@@ -88,15 +99,17 @@ public class AiAssistantRepository {
     public String generate(String owner,String profile,String prompt,com.dbcompanion.model.SelectAiTest.Action action,int timeoutSeconds,String semanticAttributes,String conversationId){
         com.dbcompanion.common.config.SelectAiExecutionSettings.validate(timeoutSeconds);
         Integer tokens=jdbc.getDataSource() instanceof com.dbcompanion.common.db.SessionDataSource session?session.assistantMaxTokens(profile):null;
+        if(tokens==null)tokens=defaultMaxTokens(profile);
+        final Integer outputTokens=tokens;
         return jdbc.execute((ConnectionCallback<String>) connection->{
-            String sql=generateSql(owner,action,tokens!=null||semanticAttributes!=null||conversationId!=null);
+            String sql=generateSql(owner,action,outputTokens!=null||semanticAttributes!=null||conversationId!=null);
             if(conversationId!=null)sql=sql.replace("attributes => ?)","attributes => ?, params => ?)");
             try(var call=connection.prepareCall(sql);var reader=new StringReader(prompt)){
                 call.setQueryTimeout(timeoutSeconds);call.registerOutParameter(1,java.sql.Types.CLOB);
                 call.setCharacterStream(2,reader,prompt.length());call.setString(3,profile);
-                if(semanticAttributes!=null){var mapper=tools.jackson.databind.json.JsonMapper.builder().build();var attributes=(tools.jackson.databind.node.ObjectNode)mapper.readTree(semanticAttributes);if(tokens!=null)attributes.put("max_tokens",tokens);call.setString(4,mapper.writeValueAsString(attributes));}
-                else if(conversationId!=null)call.setString(4,tokens==null?"{}":"{\"max_tokens\":"+tokens+"}");
-                else if(tokens!=null)call.setString(4,"{\"conversation\":false,\"max_tokens\":"+tokens+"}");
+                if(semanticAttributes!=null){var mapper=tools.jackson.databind.json.JsonMapper.builder().build();var attributes=(tools.jackson.databind.node.ObjectNode)mapper.readTree(semanticAttributes);if(outputTokens!=null&&!attributes.has("max_tokens"))attributes.put("max_tokens",outputTokens);call.setString(4,mapper.writeValueAsString(attributes));}
+                else if(conversationId!=null)call.setString(4,outputTokens==null?"{}":"{\"max_tokens\":"+outputTokens+"}");
+                else if(outputTokens!=null)call.setString(4,"{\"conversation\":false,\"max_tokens\":"+outputTokens+"}");
                 if(conversationId!=null)call.setString(5,new tools.jackson.databind.json.JsonMapper().writeValueAsString(Map.of("conversation_id",conversationId)));
                 call.execute();
                 var result=call.getClob(1);

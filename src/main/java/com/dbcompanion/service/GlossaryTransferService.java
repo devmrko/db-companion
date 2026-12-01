@@ -63,11 +63,16 @@ public class GlossaryTransferService {
                 var matches=current.stream().filter(t->BusinessGlossary.normalize(t.term()).equals(BusinessGlossary.normalize(entry.value().term()))).toList();
                 if(entry.previous()==null ? !matches.isEmpty() : matches.size()!=1 || !matches.getFirst().equals(entry.previous()))throw BusinessGlossary.stale();
             }
+            var ids=new java.util.ArrayList<String>();
             for(var entry:entries) {
                 var before=entry.previous();
                 repository.validateRdf(owner,entry.value().rdf());
-                var saved=repository.save(owner,before==null?null:before.id(),before==null?0:before.revision(),entry.value()).withRdf(entry.value().rdf());
-                history.append(owner,before,saved);
+                ids.add(repository.writeTerm(owner,before==null?null:before.id(),before==null?0:before.revision(),entry.value()));
+            }
+            var saved=repository.writtenTerms(owner,ids).stream().collect(java.util.stream.Collectors.toMap(BusinessGlossary.Term::id,java.util.function.Function.identity()));
+            for(int i=0;i<entries.size();i++){
+                var entry=entries.get(i);
+                history.append(owner,entry.previous(),saved.get(ids.get(i)).withRdf(entry.value().rdf()));
             }
             return entries.size();
         });

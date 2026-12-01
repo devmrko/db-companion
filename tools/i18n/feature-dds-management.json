@@ -1,4 +1,7 @@
 {
+  "ddsManage.predicateInvalid": ["조건식을 확인하세요. 비어 있지 않은 단일 WHERE 조건만 지원합니다(최대 4,000자). AND/OR, IN, NULL, 날짜와 기본 함수는 사용할 수 있지만 문장·부질의·주석·바인드 변수·사용자 함수는 지원하지 않습니다.", "Enter one nonempty WHERE predicate, up to 4,000 characters. AND/OR, IN, NULL, dates and basic functions are supported; statements, subqueries, comments, bind variables and user functions are not.", "请输入一个非空 WHERE 条件，最多 4,000 个字符。支持 AND/OR、IN、NULL、日期及基本函数；不支持语句、子查询、注释、绑定变量或用户函数。", "空でない単一の WHERE 条件を最大 4,000 文字で入力してください。AND/OR、IN、NULL、日付、基本関数に対応し、文・副問合せ・コメント・バインド変数・ユーザー関数には対応しません。"],
+  "ddsManage.rawPredicate": ["조건 직접 입력", "Enter a predicate", "直接输入条件", "条件を直接入力"],
+  "ddsManage.rawHelp": ["WHERE 뒤에 올 행 접근 조건만 입력하세요(최대 4,000자). 테이블은 선택한 실제 객체를 사용합니다. 서버가 지원 구문을 검사하며, SQL 미리보기와 명시적 동의 후 적용합니다.", "Enter only the row-access predicate after WHERE (up to 4,000 characters). The selected table remains the target. The server validates supported syntax; review the SQL and explicitly consent before applying.", "仅输入 WHERE 后的行访问条件（最多 4,000 个字符）。目标仍为所选表。服务器验证支持的语法；请预览 SQL 并明确同意后应用。", "WHERE の後に続く行アクセス条件のみ入力してください（最大 4,000 文字）。対象は選択したテーブルです。サーバーが対応構文を検証し、SQL の確認と明示的な同意後に適用します。"],
   "ddsManage.readinessRequired": ["DDS 메타데이터 조회 권한과 지원 뷰를 확인해 주세요.", "Check DDS metadata privileges and supported views.", "请检查 DDS 元数据查询权限和支持的视图。", "DDS メタデータの参照権限と対応ビューを確認してください。"],
   "ddsManage.title": [
     "DDS 생성·변경",

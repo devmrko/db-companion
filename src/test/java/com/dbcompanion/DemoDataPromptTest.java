@@ -26,4 +26,12 @@ class DemoDataPromptTest {
                 new DemoDataPrompt.Input("s".repeat(2001), "q", "r", "2026-11-24", 12)))
             assertThatThrownBy(() -> DemoDataPrompt.build("APP_TEST", "APP_TEST", value)).isInstanceOf(IllegalArgumentException.class);
     }
+    @Test void requiresCopyableQuestionsBusinessDefinitionCasesAndIndependentlyCheckedAnswers() {
+        String prompt=DemoDataPrompt.build("APP_TEST","APP_TEST",input());
+        assertThat(prompt).contains("QUESTION-EXAMPLES.txt","10–15","At least 5 questions AND at least one third",
+            "QUESTION-ANSWERS.md","numerator/denominator","fixed reference timestamp/time zone",
+            "NULL","column mapping","alternative","exact","ASSIGNED_USER","LOGI_USER1",
+            "data-owner/administrator","Do not use a data-owner result","UNVERIFIED",
+            "same question","before and","03-verify.sql");
+    }
 }

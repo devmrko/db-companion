@@ -20,6 +20,9 @@ public class DdsManagementController {
     private final DdsManagementService service;
     private com.dbcompanion.service.DdsIdentityProbeService probe;
     private com.dbcompanion.service.DdsRuntimeProbeService runtimeProbe;
+    private com.dbcompanion.service.DdsLogonRoleService logonRoles;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setLogonRoles(com.dbcompanion.service.DdsLogonRoleService logonRoles){this.logonRoles=logonRoles;}
     @org.springframework.beans.factory.annotation.Autowired
     public void setRuntimeProbe(com.dbcompanion.service.DdsRuntimeProbeService runtimeProbe){this.runtimeProbe=runtimeProbe;}
     @org.springframework.beans.factory.annotation.Autowired
@@ -29,6 +32,10 @@ public class DdsManagementController {
     @PostMapping("/preview") @ResponseBody public ResponseEntity<?> preview(@RequestBody PreviewRequest d,HttpServletRequest r){return call(r,s->service.preview(s,d));}
     @PostMapping("/apply") @ResponseBody public ResponseEntity<?> apply(@RequestBody Apply a,HttpServletRequest r){return call(r,s->service.apply(s,a));}
     @GetMapping("/identities") @ResponseBody public ResponseEntity<?> identities(HttpServletRequest r){return call(r,s->{var state=service.identities(s);return Map.of("state",state,"revision",OrdsManagement.digest(state));});}
+    @GetMapping("/identity-probe-targets") @ResponseBody public ResponseEntity<?> identityProbeTargets(@RequestParam(required=false) String owner,HttpServletRequest r){return call(r,s->service.identityProbeTargets(s,owner));}
+    @GetMapping("/logon-role-state") @ResponseBody public ResponseEntity<?> logonRoleState(HttpServletRequest r){return call(r,logonRoles::state);}
+    @PostMapping("/logon-role-preview") @ResponseBody public ResponseEntity<?> logonRolePreview(@RequestBody com.dbcompanion.model.DdsLogonRole.Draft input,HttpServletRequest r){return call(r,s->logonRoles.preview(s,input));}
+    @PostMapping("/logon-role-apply") @ResponseBody public ResponseEntity<?> logonRoleApply(@RequestBody com.dbcompanion.model.DdsLogonRole.Apply input,HttpServletRequest r){return call(r,s->logonRoles.apply(s,input));}
     @PostMapping("/identity-preview") @ResponseBody public ResponseEntity<?> identityPreview(@RequestBody DdsIdentity.Request d,HttpServletRequest r){return call(r,s->service.identityPreview(s,d));}
     @PostMapping("/identity-apply") @ResponseBody public ResponseEntity<?> identityApply(@RequestBody DdsIdentity.Apply a,HttpServletRequest r){return call(r,s->service.identityApply(s,a));}
     @PostMapping("/identity-probe") @ResponseBody public ResponseEntity<?> identityProbe(@RequestBody com.dbcompanion.service.DdsIdentityProbeService.Request a,HttpServletRequest r){return call(r,s->probe.probe(s,a));}

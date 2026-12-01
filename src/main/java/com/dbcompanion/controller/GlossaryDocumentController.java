@@ -15,6 +15,8 @@ import tools.jackson.databind.json.JsonMapper;
 @RestController
 @RequestMapping("/business-glossary/document")
 public class GlossaryDocumentController {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(GlossaryDocumentController.class);
+    private enum Operation { PREPARE, ANALYZE, APPLY }
     private static final String KEY = GlossaryDocumentController.class.getName();
     private static final class Held {
         private final PoolSession owner;
@@ -78,7 +80,7 @@ public class GlossaryDocumentController {
     public record Generate(String id, String token, boolean consent) {}
     @PostMapping("/analyze")
     public ResponseEntity<?> analyze(@RequestBody Generate value, HttpServletRequest request) {
-        return run(request, session -> {
+        return run(request, Operation.ANALYZE, session -> {
             var held = held(request, session, value.id()); held.analysis = null; held.transfer = null;
             held.analysis = service.analyze(session, held.source, value.token(), value.consent()); return held.analysis;
         });
@@ -96,7 +98,7 @@ public class GlossaryDocumentController {
     public record Apply(String id, GlossaryTransfer.Apply selection) {}
     @PostMapping("/apply")
     public ResponseEntity<?> apply(@RequestBody Apply value, HttpServletRequest request) {
-        return run(request, session -> {
+        return run(request, Operation.APPLY, session -> {
             var held = held(request, session, value.id()); var preview = held.transfer; held.transfer = null;
             return Map.of("saved", transfer.apply(session, preview, value.selection()));
         });
@@ -113,14 +115,44 @@ public class GlossaryDocumentController {
         request.getSession().removeAttribute(KEY);
     }
     private ResponseEntity<?> run(HttpServletRequest request, Function<PoolSession, Object> action) {
+        return run(request, Operation.PREPARE, action);
+    }
+    private ResponseEntity<?> run(HttpServletRequest request, Operation operation, Function<PoolSession, Object> action) {
         var http = request.getSession(false);
         var session = http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
         if (session == null) return error(401, "로그인 세션이 만료되었습니다.");
         synchronized (session) {
             try { return ResponseEntity.ok().header("Cache-Control", "no-store").body(action.apply(session)); }
+            catch (GlossaryDocument.RejectedResponse ex) {
+                return ResponseEntity.status(422).header("Cache-Control", "no-store")
+                        .body(Map.of("error", ex.getMessage(), "rawResponse", ex.response()));
+            }
             catch (AiAssistant.Failure ex) { return error(ex.status(), ex.getMessage()); }
             catch (IllegalArgumentException ex) { return error(400, "문서·선택 항목을 확인해 주세요."); }
-            catch (RuntimeException ex) { return error(503, "요청을 완료하지 못했습니다. AI 호출 시 사용량이 발생했을 수 있습니다. 자동 재시도하지 않았습니다. 저장 요청이었다면 사전을 새로고침해 확인하세요."); }
+            catch (RuntimeException ex) {
+                String reference = UUID.randomUUID().toString().substring(0, 8);
+                int oracleCode = 0;
+                for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+                    if (cause instanceof java.sql.SQLException sql && sql.getErrorCode() != 0) {
+                        oracleCode = sql.getErrorCode(); break;
+                    }
+                }
+                // Do not log document text, SQL parameters, credentials or provider responses.
+                LOG.warn("Document request failed: operation={}, reference={}, type={}, oracleCode={}",
+                        operation, reference, ex.getClass().getSimpleName(), oracleCode);
+                String detail = ex instanceof org.springframework.transaction.TransactionTimedOutException
+                        ? "저장 트랜잭션 제한시간을 초과했습니다. "
+                        : oracleCode == 18730 ? "DB 연결에서 입출력이 중단되었습니다. " : "";
+                String message = switch (operation) {
+                    case PREPARE -> "문서 분석 준비 요청을 완료하지 못했습니다. " + detail
+                            + "이 요청은 외부 AI 호출이나 사전 저장을 실행하지 않습니다.";
+                    case ANALYZE -> "AI 용어 후보 생성 응답을 받지 못했습니다. " + detail
+                            + "AI 사용량이 발생했을 수 있으며 자동 재시도하지 않았습니다. 이 단계에서는 사전에 저장하지 않습니다.";
+                    case APPLY -> "사전 저장 결과를 확인하지 못했습니다. " + detail
+                            + "분석 후보는 유지됩니다. AI 분석을 다시 실행하지 마세요. 사전 목록 새로고침으로 반영 여부를 확인한 뒤 현재 후보에서 다시 비교할 수 있습니다.";
+                };
+                return error(503, message + " (확인 번호: " + reference + ")");
+            }
         }
     }
     private ResponseEntity<?> error(int status, String message) { return ResponseEntity.status(status).header("Cache-Control", "no-store").body(Map.of("error", message)); }

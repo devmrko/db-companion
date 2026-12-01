@@ -1,0 +1,205 @@
+{
+  "ddsLocal.adminReturn": ["이 단계는 ADMIN 전용입니다. 같은 DB의 ADMIN으로 로그인해 역할·접속 권한을 준비한 뒤, 데이터 소유자로 돌아와 행 접근 권한을 설정하세요.", "This step requires ADMIN. Sign in as ADMIN on the same database to prepare roles and login privileges, then return as the data owner to configure row access.", "此步骤仅限 ADMIN。在同一数据库以 ADMIN 登录并准备角色和登录权限，然后以数据所有者身份返回配置行访问。", "この手順は ADMIN 専用です。同じ DB の ADMIN でロールと接続権限を準備し、データ所有者に戻って行アクセスを設定してください。"],
+  "ddsLocal.notLoaded": ["아직 조회하지 않았습니다. 새로고침으로 현재 상태를 확인하세요.", "Not loaded yet. Refresh to check the current state.", "尚未查询。请刷新以检查当前状态。", "未取得です。更新して現在の状態を確認してください。"],
+  "ddsLocal.noEligibleRole": ["조회에 성공했지만 연결할 Data Role이 없습니다. IAM 매핑 역할 또는 기본 활성화된 로컬 역할을 먼저 만드세요.", "The lookup succeeded, but no eligible data role exists. Create an IAM-mapped or default-enabled local data role first.", "查询成功，但没有可连接的 Data Role。请先创建 IAM 映射角色或默认启用的本地角色。", "取得に成功しましたが、接続対象の Data Role がありません。IAM マッピングまたは既定で有効なローカルロールを先に作成してください。"],
+  "ddsLocal.noLocalRole": ["조회에 성공했지만 할당할 로컬 Data Role이 없습니다. 먼저 로컬 역할을 만들고 이 화면을 새로고침하세요.", "The lookup succeeded, but no local data role is available to assign. Create a local role first, then refresh this panel.", "查询成功，但没有可分配的本地 Data Role。请先创建本地角色，然后刷新此面板。", "取得に成功しましたが、割り当てるローカル Data Role がありません。先にローカルロールを作成し、この画面を更新してください。"],
+  "ddsLocal.createRoleFirst": ["Data Role 만들기", "Create a data role", "创建 Data Role", "Data Role を作成"],
+  "ddsLocal.iamTitle": ["OCI Identity Domain 사용자 접근 설정", "Configure access for OCI Identity Domain users", "配置 OCI Identity Domain 用户访问", "OCI Identity Domain ユーザーのアクセス設定"],
+  "ddsLocal.iamHelp": ["기존 OCI Identity Domain 사용자·그룹을 사용합니다. 해당 사용자를 DB 로컬 END USER로 따로 만들지 않고, IAM 그룹을 Data Role에 매핑합니다.", "Use existing OCI Identity Domain users and groups. Map the IAM group to a data role without recreating these users as database-local END USER accounts.", "使用已有 OCI Identity Domain 用户和组。将 IAM 组映射到 Data Role，无需将这些用户重新创建为数据库本地 END USER。", "既存の OCI Identity Domain ユーザーとグループを使用します。DB ローカル END USER を個別作成せず、IAM グループを Data Role にマッピングします。"],
+  "ddsLocal.iamOAuthRole": ["OAuth 그룹 매핑 · ADMIN", "Map OAuth group · ADMIN", "映射 OAuth 组 · ADMIN", "OAuth グループをマッピング · ADMIN"],
+  "ddsLocal.iamDatabaseRole": ["DB 인증 토큰 그룹 매핑 · ADMIN", "Map DB auth token group · ADMIN", "映射数据库认证令牌组 · ADMIN", "DB 認証トークングループをマッピング · ADMIN"],
+  "ddsLocal.iamMappingHelp": ["OAuth는 IAM_OAUTH_GROUP=그룹명, DB 인증 토큰은 IAM_GROUP_NAME=도메인/그룹명 형식입니다. 사용자·그룹과 그룹 소속은 OCI IAM에서 관리합니다.", "OAuth uses IAM_OAUTH_GROUP=group; DB auth tokens use IAM_GROUP_NAME=domain/group. Manage users, groups and membership in OCI IAM.", "OAuth 使用 IAM_OAUTH_GROUP=组名；数据库认证令牌使用 IAM_GROUP_NAME=域/组名。在 OCI IAM 中管理用户、组和成员关系。", "OAuth は IAM_OAUTH_GROUP=グループ名、DB 認証トークンは IAM_GROUP_NAME=ドメイン/グループ名です。ユーザー、グループ、所属は OCI IAM で管理します。"],
+  "ddsLocal.iamThenGrant": ["매핑 후 데이터 소유자로 로그인하여 필요한 Data Grant를 설정합니다. 본인 행 조건의 사용자 값은 실제 인증 신원과 일치해야 합니다. 로컬 비밀번호 인증 실습은 아래의 별도 흐름을 사용하세요.", "After mapping, sign in as the data owner and configure the required data grants. User values in own-row conditions must match the authenticated identity. For local password practice, use the separate flow below.", "映射后，以数据所有者登录并配置所需 Data Grant。本人行条件中的用户值必须与实际认证身份匹配。本地密码认证练习请使用下方单独流程。", "マッピング後、データ所有者でログインして必要な Data Grant を設定します。自分の行の条件に使うユーザー値は実際の認証 ID と一致する必要があります。ローカルパスワード認証の実習は下の別フローを使用してください。"],
+  "ddsLocal.adminRequired": [
+    "ADMIN으로 로그인하고 ADMIN 스키마에서 설정하세요.",
+    "Sign in as ADMIN and select the ADMIN schema to configure this.",
+    "请以 ADMIN 登录并选择 ADMIN 模式进行设置。",
+    "ADMIN でログインし、ADMIN スキーマを選択して設定してください。"
+  ],
+  "ddsLocal.title": [
+    "로컬 사용자로 본인 행 조회하기",
+    "Check own rows with local end users",
+    "使用本地最终用户检查本人行",
+    "ローカルユーザーで自分の行を確認"
+  ],
+  "ddsLocal.help": [
+    "비밀번호로 접속하는 실습은 아래 순서로 진행합니다. IAM 토큰 입력은 필요하지 않습니다. ADMIN 작업과 데이터 소유자 작업을 구분해 로그인하세요.",
+    "Follow this flow for password-based practice; IAM tokens are not needed. Sign in as ADMIN or the data owner for the indicated steps.",
+    "密码登录实习请按以下步骤进行，无需 IAM 令牌。请按步骤以 ADMIN 或数据所有者登录。",
+    "パスワード接続の実習は以下の順です。IAM トークンは不要です。ADMIN とデータ所有者を作業ごとに使い分けてログインしてください。"
+  ],
+  "ddsLocal.users": [
+    "ADMIN: 서로 다른 비밀번호 인증 DDS 최종 사용자 A/B를 만듭니다.",
+    "ADMIN: create two distinct password-authenticated DDS end users A/B.",
+    "ADMIN：创建两个不同的密码认证 DDS 最终用户 A/B。",
+    "ADMIN: パスワード認証の異なる DDS 最終ユーザー A/B を作成します。"
+  ],
+  "ddsLocal.role": [
+    "ADMIN: 로컬 Data Role을 만들고 최소 접속 DB Role을 연결한 뒤 A/B에게 Data Role을 부여합니다.",
+    "ADMIN: create a local data role, connect the minimal logon DB role, then assign the data role to A/B.",
+    "ADMIN：创建本地 Data Role，连接最小登录 DB Role，再将 Data Role 授予 A/B。",
+    "ADMIN: ローカル Data Role を作り、最小接続 DB Role を関連付け、A/B に Data Role を付与します。"
+  ],
+  "ddsLocal.grant": [
+    "ADMIN에서 데이터 소유자의 DDS 권한을 확인한 다음, 데이터 소유자로 로그인해 사용자가 선택한 할당 사용자 열(예: ASSIGNED_USER)과 최종 사용자 신원이 일치하는 Data Grant를 만듭니다. 현재 권한이 있다고 가정하지 않습니다.",
+    "Verify DDS privileges as ADMIN, then sign in as the data owner and create a grant matching the selected assignment-identity column (for example ASSIGNED_USER) to the end-user identity. Existing privileges are not assumed.",
+    "先由 ADMIN 检查 DDS 权限，再以数据所有者登录，创建所选分配用户列（如 ASSIGNED_USER）匹配最终用户身份的 Data Grant。不假定已有权限。",
+    "ADMIN で DDS 権限を確認後、データ所有者でログインし、選択した割当ユーザー列（例: ASSIGNED_USER）と最終ユーザー ID が一致する Data Grant を作ります。権限取得済みとはみなしません。"
+  ],
+  "ddsLocal.probe": [
+    "ADMIN으로 돌아와 데이터 소유자와 테이블을 선택하고, A/B 각각의 비밀번호로 별도 접속해 기대 행 수와 비교합니다.",
+    "Return as ADMIN, select the data owner and table, then compare expected rows using separate connections with A/B passwords.",
+    "返回 ADMIN，选择数据所有者和表，分别使用 A/B 密码独立连接并对照预期行数。",
+    "ADMIN に戻り所有者と表を選び、A/B それぞれのパスワードで別接続して期待行数と比較します。"
+  ],
+  "ddsLocal.createRole": [
+    "Data Role 만들기 · ADMIN",
+    "Create data role · ADMIN",
+    "创建 Data Role · ADMIN",
+    "Data Role 作成 · ADMIN"
+  ],
+  "ddsLocal.connectLogin": [
+    "접속 권한 연결 · ADMIN",
+    "Connect logon privileges · ADMIN",
+    "连接登录权限 · ADMIN",
+    "接続権限の関連付け · ADMIN"
+  ],
+  "ddsLocal.createGrant": [
+    "본인 행 Data Grant 만들기 · 소유자",
+    "Create own-row data grant · owner",
+    "创建本人行 Data Grant · 所有者",
+    "自分の行の Data Grant 作成 · 所有者"
+  ],
+  "ddsLocal.prepareOwner": [
+    "데이터 소유자 DDS 권한 준비",
+    "Prepare data-owner DDS privileges",
+    "准备数据所有者 DDS 权限",
+    "データ所有者の DDS 権限準備"
+  ],
+  "ddsLocal.demoNote": [
+    "가상 데이터의 LOGI_USER1~4 값만으로 사용자·역할·접근 정책이 생성되지는 않습니다. 단계별 실제 상태와 A/B 결과를 확인하세요.",
+    "LOGI_USER1–4 values in synthetic data do not create users, roles or policies. Check actual state and A/B results at each step.",
+    "模拟数据中的 LOGI_USER1–4 值不会创建用户、角色或访问策略。请逐步确认实际状态及 A/B 结果。",
+    "合成データの LOGI_USER1～4 値だけではユーザー・ロール・ポリシーは作成されません。実際の状態と A/B 結果を確認してください。"
+  ],
+  "ddsLocal.owner": [
+    "조회할 데이터 소유자",
+    "Data owner to query",
+    "要查询的数据所有者",
+    "照会するデータ所有者"
+  ],
+  "ddsLocal.needUsers": [
+    "먼저 비밀번호 인증 로컬 사용자를 만드세요.",
+    "Create password-authenticated local end users first.",
+    "请先创建密码认证本地最终用户。",
+    "まずパスワード認証のローカルユーザーを作成してください。"
+  ],
+  "ddsLocal.needRole": [
+    "ADMIN으로 Data Role을 만들고 접속 권한을 연결하세요.",
+    "Create a data role as ADMIN and connect logon privileges.",
+    "请以 ADMIN 创建 Data Role 并连接登录权限。",
+    "ADMIN で Data Role を作り、接続権限を関連付けてください。"
+  ],
+  "ddsLocal.needAssignment": [
+    "선택 사용자에게 Data Role을 부여하세요.",
+    "Assign a data role to the selected user.",
+    "请向所选用户授予 Data Role。",
+    "選択ユーザーに Data Role を付与してください。"
+  ],
+  "ddsLocal.chooseTarget": [
+    "데이터 소유자와 테이블을 선택한 뒤 해당 사용자의 비밀번호로 조회하세요.",
+    "Select the data owner and table, then query with that user's password.",
+    "请选择数据所有者和表，再使用该用户密码查询。",
+    "データ所有者と表を選択し、そのユーザーのパスワードで照会してください。"
+  ],
+  "ddsLocal.noTables": [
+    "선택 소유자에 조회할 테이블이 없습니다. 데이터 소유자를 확인하세요.",
+    "No eligible tables for this owner. Check the data owner.",
+    "所选所有者没有可选表，请确认数据所有者。",
+    "選択所有者の対象表がありません。所有者を確認してください。"
+  ],
+  "ddsLocal.loginHelp": [
+    "ADMIN으로 최소 접속용 일반 DB Role을 Data Role에 연결합니다. 새 Role은 CREATE SESSION만 부여하며, 기존 Role의 추가 권한이 있으면 재사용하지 않습니다. 실행 코드를 검토하고 동의한 뒤 적용하세요.",
+    "As ADMIN, connect a minimal standard logon DB role to a data role. New roles receive only CREATE SESSION; existing roles with additional privileges are not reused. Review SQL and consent before applying.",
+    "以 ADMIN 将最小普通登录 DB Role 连接到 Data Role。新角色仅获 CREATE SESSION，具有额外权限的现有角色不复用。请先检查 SQL 并同意。",
+    "ADMIN で最小限の通常接続 DB Role を Data Role に関連付けます。新規には CREATE SESSION のみを付与し、追加権限のある既存ロールは再利用しません。SQL 確認と同意後に適用します。"
+  ],
+  "ddsLocal.databaseRole": [
+    "최소 접속용 DB Role 이름",
+    "Minimal logon DB role name",
+    "最小登录 DB Role 名称",
+    "最小接続 DB Role 名"
+  ],
+  "ddsLocal.runtimeDifference": [
+    "아래는 애플리케이션 연결에서 신원을 전환하는 고급 검증입니다. 이름 전달과 IAM 토큰 전달 두 방식 모두 DB 접근 OAuth 토큰이 필요합니다. 비밀번호 직접 접속 실습은 위 로컬 사용자 경로를 사용하세요.",
+    "This advanced check switches identity on an application connection. Both name and IAM-token modes require a database-access OAuth token. Use the local-user flow above for direct password logon.",
+    "以下高级验证在应用连接中切换身份。名称和 IAM 令牌模式均需要数据库访问 OAuth 令牌。密码直接连接请使用上方本地用户流程。",
+    "以下はアプリ接続で ID を切り替える高度な検証です。名前・IAM トークン方式とも DB アクセス OAuth トークンが必要です。直接パスワード接続は上のローカルユーザー手順を使ってください。"
+  ],
+  "ddsLocal.useDirect": [
+    "로컬 사용자 비밀번호 직접 검증으로 이동",
+    "Go to direct local-password check",
+    "转到本地密码直接验证",
+    "ローカルパスワードの直接検証へ"
+  ],
+  "ddsLocal.tokenGuide": [
+    "고급 입력값은 어디서 준비하나요?",
+    "Where do advanced input values come from?",
+    "如何准备高级输入值？",
+    "高度な入力値の準備先"
+  ],
+  "ddsLocal.poolGuide": [
+    "관리자가 준비한 일반 애플리케이션 DB 계정과 그 비밀번호입니다. ADMIN·SYS·SYSTEM을 사용하지 않습니다.",
+    "Use the ordinary application DB account and its password prepared by the administrator; not ADMIN, SYS or SYSTEM.",
+    "使用管理员准备的普通应用 DB 账户及其密码，不使用 ADMIN、SYS、SYSTEM。",
+    "管理者が用意した通常アプリ DB アカウントとそのパスワードです。ADMIN・SYS・SYSTEM は使いません。"
+  ],
+  "ddsLocal.databaseTokenGuide": [
+    "IAM에 등록한 애플리케이션이 client credentials 또는 OBO 흐름으로 발급받는 DB 접근용 OAuth 토큰입니다. 해당 앱의 IAM 설정 담당자가 준비합니다. Resource Principal 이름이나 DB 비밀번호를 넣는 필드가 아닙니다.",
+    "A database-access OAuth token obtained by the IAM-registered application using client credentials or OBO. The application's IAM administrator prepares it. This field does not accept a Resource Principal name or DB password.",
+    "由 IAM 注册应用通过 client credentials 或 OBO 获取的数据库访问 OAuth 令牌，由应用 IAM 管理员准备。此处不是 Resource Principal 名称或数据库密码。",
+    "IAM 登録アプリが client credentials または OBO で取得する DB アクセス OAuth トークンです。アプリの IAM 担当者が準備します。Resource Principal 名や DB パスワードの入力欄ではありません。"
+  ],
+  "ddsLocal.identityGuide": [
+    "이름 방식은 실제 생성된 로컬 DDS 사용자명입니다. IAM 방식은 발급받은 사용자 토큰에 해당하는 최종 사용자 신원입니다. 서로 다른 A/B를 사용하세요.",
+    "Name mode uses an existing local DDS user name. IAM mode uses the identity corresponding to each issued end-user token. Use distinct A/B identities.",
+    "名称模式使用已创建的本地 DDS 用户名。IAM 模式使用各用户令牌对应的最终用户身份，A/B 必须不同。",
+    "名前方式は作成済みローカル DDS ユーザー名、IAM 方式は発行されたユーザートークンに対応する ID です。異なる A/B を使ってください。"
+  ],
+  "ddsLocal.userTokenGuide": [
+    "애플리케이션의 IAM 로그인 흐름에서 서로 다른 사용자 A/B로 인증해 받은 각 사용자 액세스 토큰입니다. 애플리케이션 개발자·IAM 담당자가 준비합니다. DB 접근 토큰과 동일하다고 가정하지 마세요.",
+    "End-user access tokens obtained by authenticating distinct users A/B through the application's IAM sign-in flow. The app/IAM team prepares them. Do not assume they are the database-access token.",
+    "通过应用 IAM 登录流程分别认证 A/B 获得的用户访问令牌，由应用或 IAM 团队准备。请勿视为数据库访问令牌。",
+    "アプリの IAM ログインで異なる A/B を認証して得たユーザーアクセストークンです。アプリ・IAM 担当者が準備します。DB アクセストークンと同じとは限りません。"
+  ],
+  "ddsLocal.iamDocs": [
+    "Oracle: 토큰 기반 신원 사전 준비",
+    "Oracle: token-context prerequisites",
+    "Oracle：令牌身份前提条件",
+    "Oracle: トークン ID の前提条件"
+  ],
+  "ddsLocal.contextDocs": [
+    "Oracle: DB 접근 토큰과 최종 사용자 신원",
+    "Oracle: database-access token and end-user identity",
+    "Oracle：数据库访问令牌与最终用户身份",
+    "Oracle: DB トークンと最終ユーザー ID"
+  ],
+  "ddsManage.logonRolePrivilege": [
+    "일반 접속 역할 생성 또는 CREATE SESSION 권한을 부여할 수 있는 ADMIN 권한을 확인하세요.",
+    "Check ADMIN privileges to create the standard logon role or grant CREATE SESSION.",
+    "请检查 ADMIN 是否可创建普通登录角色或授予 CREATE SESSION。",
+    "通常接続ロールの作成または CREATE SESSION を付与できる ADMIN 権限を確認してください。"
+  ],
+  "ddsManage.logonRoleUnsafe": [
+    "이 일반 역할에는 접속 이외의 권한 또는 다른 역할이 있어 재사용할 수 없습니다. 별도 접속 역할 이름을 사용하세요.",
+    "This standard role has privileges beyond logon or contains another role and cannot be reused. Use a separate logon role name.",
+    "此普通角色具有登录以外的权限或包含其他角色，不能复用。请使用独立的登录角色名称。",
+    "この通常ロールには接続以外の権限または別ロールがあり、再利用できません。別の接続ロール名を使ってください。"
+  ],
+  "ddsManage.logonRoleTarget": [
+    "기본 활성화된 로컬 Data Role 또는 IAM 매핑 Data Role을 선택하세요.",
+    "Select a local data role enabled by default or an IAM-mapped data role.",
+    "请选择默认启用的本地 Data Role 或 IAM 映射 Data Role。",
+    "既定で有効なローカル Data Role または IAM マッピング Data Role を選択してください。"
+  ]
+}

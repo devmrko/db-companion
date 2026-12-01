@@ -1,10 +1,12 @@
 import {t} from './i18n.mjs';
+import {installRequestTiming} from './request-elapsed.mjs';
 import {editGuard} from './edit-guard.mjs';
 import {mountSqlHelp,featureForPath} from './sql-help.mjs';
 import {mountHelpPanels} from './help-panels.mjs';
 import {mountCodeViews} from './code-view.mjs';
 import './floating-assistant.mjs';
 'use strict';
+installRequestTiming(window,document);
 
 document.querySelectorAll('[data-language-form]').forEach(form=>{
   const select=form.querySelector('[data-language-select]'), original=select.value;

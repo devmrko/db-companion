@@ -26,6 +26,16 @@ public class DdsManagementRepository {
                 "ADMIN".equals(owner)?rows("SELECT APPLICATION_NAME,MAPPED_TO FROM SYS.DBA_APPLICATION_IDENTITIES ORDER BY APPLICATION_NAME FETCH FIRST 5001 ROWS ONLY"):List.of());
     }
     public void execute(String sql){jdbc.execute((ConnectionCallback<Void>)c->{try(var statement=c.createStatement()){statement.setQueryTimeout(30);statement.execute(sql);}return null;});}
+    /** ADMIN metadata only; the probe itself must use the independently authenticated end user. */
+    public List<String> probeOwners(){
+        var owners=jdbc.queryForList("SELECT USERNAME FROM SYS.DBA_USERS WHERE ORACLE_MAINTAINED='N' AND COMMON='NO' AND USERNAME NOT IN ('ADMIN','SYS','SYSTEM','PUBLIC') ORDER BY USERNAME FETCH FIRST 501 ROWS ONLY",String.class);
+        com.dbcompanion.model.DdsManagement.require(owners.size()<=500,"limit");return List.copyOf(owners);
+    }
+    public List<String> probeTables(String owner){
+        com.dbcompanion.model.DdsManagement.id(owner);
+        var tables=jdbc.queryForList("SELECT TABLE_NAME FROM SYS.DBA_TABLES WHERE OWNER=? AND NESTED='NO' AND SECONDARY='N' AND TEMPORARY='N' ORDER BY TABLE_NAME FETCH FIRST 5001 ROWS ONLY",String.class,owner);
+        com.dbcompanion.model.DdsManagement.require(tables.size()<=5000,"limit");return List.copyOf(tables);
+    }
     public String memoryProbeTable(String store){
         com.dbcompanion.model.DdsManagement.id(store);
         Integer n=jdbc.queryForObject("SELECT COUNT(*) FROM USER_AGENT_MEMORY_STORES WHERE MEMORY_STORE_NAME=? AND SCHEMA_VERSION='plsql-001'",Integer.class,store);
@@ -34,17 +44,42 @@ public class DdsManagementRepository {
     }
     public Map<String,String> runtimeReadiness(){
         var result=new LinkedHashMap<String,String>();
+        result.put("domainStatus","UNVERIFIED");
+        result.put("configuredDomainUrl","");
+        result.put("groupDirectoryStatus","UNAVAILABLE");
+        result.put("groupDirectoryReason","DIRECTORY_LOOKUP_NOT_IMPLEMENTED");
         try{
             String type=jdbc.queryForObject("SELECT VALUE FROM V$PARAMETER WHERE NAME='identity_provider_type'",String.class);
             result.put("provider",Objects.toString(type,"UNSET"));
             String config=jdbc.queryForObject("SELECT VALUE FROM V$PARAMETER WHERE NAME='identity_provider_oauth_config'",String.class);
             result.put("oauthConfig",config==null||config.isBlank()?"MISSING":"PRESENT");
+            result.putAll(domainContext(config));
         }catch(RuntimeException ex){result.put("oauthConfig","UNVERIFIED "+CredentialCatalogRepository.error(ex));}
         try{
             Integer count=jdbc.queryForObject("SELECT COUNT(*) FROM USER_CREDENTIALS WHERE CREDENTIAL_NAME='OCI_IAM_DOMAIN_DB_CRED$'",Integer.class);
             result.put("signingCredential",count!=null&&count==1?"PRESENT":"MISSING");
         }catch(RuntimeException ex){result.put("signingCredential","UNVERIFIED "+CredentialCatalogRepository.error(ex));}
         return result;
+    }
+    /** Configuration context only: this neither contacts IAM nor proves directory access. */
+    public static Map<String,String> domainContext(String config){
+        if(config==null||config.isBlank())return Map.of("domainStatus","MISSING","configuredDomainUrl","");
+        try{
+            var root=new tools.jackson.databind.json.JsonMapper().readTree(config);
+            if(root==null||!root.isObject())throw new IllegalArgumentException("Invalid OAuth configuration");
+            var value=root.path("domain_url");
+            if(value.isMissingNode()||value.isNull())return Map.of("domainStatus","MISSING","configuredDomainUrl","");
+            if(!value.isString())throw new IllegalArgumentException("Invalid domain URL");
+            String url=value.asText();
+            if(url.isBlank())return Map.of("domainStatus","MISSING","configuredDomainUrl","");
+            var uri=java.net.URI.create(url);
+            if(url.length()>2048||!"https".equalsIgnoreCase(uri.getScheme())||uri.getHost()==null
+                    ||uri.getUserInfo()!=null||uri.getRawQuery()!=null||uri.getRawFragment()!=null
+                    ||(uri.getPort()!=-1&&uri.getPort()!=443)
+                    ||!(uri.getRawPath().isEmpty()||"/".equals(uri.getRawPath())))
+                throw new IllegalArgumentException("Invalid domain URL");
+            return Map.of("domainStatus","CONFIGURED","configuredDomainUrl",url);
+        }catch(RuntimeException ex){return Map.of("domainStatus","UNVERIFIED","configuredDomainUrl","");}
     }
     public com.dbcompanion.model.DdsIdentity.State identities(){
         return new com.dbcompanion.model.DdsIdentity.State(

@@ -42,11 +42,14 @@ class DdsIdentityProbeTest {
         final DdsManagementService management=new DdsManagementService(null,null){
             @Override public DdsIdentity.State identities(PoolSession s){return DdsIdentityTest.state(true,false);}
             @Override public DdsManagement.State state(PoolSession s){return DdsManagementTest.state(List.of());}
+            @Override public String identityProbeTarget(PoolSession s,String owner,String table){
+                DdsManagement.require("APP".equals(owner)&&"T".equals(table),"columnType");return "\"APP\".\"T\"";
+            }
         };
         final DdsIdentityProbeService service=new DdsIdentityProbeService(management,factory);
         final PoolSession session=new PoolSession(new HikariDataSource(),"TEST",()->{});
         Fixture(){session.initialize(new DatabaseSession(new DatabaseInfo("ADMIN","ADMIN","TEST","TEST"),List.of("ADMIN")));}
-        DdsIdentityProbeService.Request input(boolean consent){return new DdsIdentityProbeService.Request("PERSON","Synthetic_Only9!","T",consent);}
+        DdsIdentityProbeService.Request input(boolean consent){return new DdsIdentityProbeService.Request("APP","PERSON","Synthetic_Only9!","T",consent);}
         @Override public void close(){session.close();}
     }
     @Test void mismatchedIdentityStopsBeforeTableAccessAndClosesConnection(){try(var f=new Fixture()){
@@ -58,6 +61,8 @@ class DdsIdentityProbeTest {
         assertThatThrownBy(()->f.service.probe(f.session,f.input(false))).hasMessage("confirm");assertThat(f.opens).isZero();
         var r=f.service.probe(f.session,f.input(true));assertThat(r).containsEntry("visibleRows",0L).containsEntry("queryStatus","READ_COMPLETED");
         assertThat(r).doesNotContainKey("isolated");assertThat(f.statements.getFirst()).isEqualTo("SET TRANSACTION READ ONLY");
+        assertThat(f.statements).contains("SELECT COUNT(*) FROM \"APP\".\"T\"").noneMatch(sql->sql.contains("\"ADMIN\".\"T\""));
+        assertThat(r).containsEntry("owner","APP").containsEntry("table","T");
         assertThat(f.closes).isEqualTo(1);
     }}
     @Test void rejectedQueryAndUnavailableRolesAreExplicitWithoutFallback(){try(var f=new Fixture()){

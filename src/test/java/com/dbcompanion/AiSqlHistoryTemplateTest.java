@@ -17,18 +17,29 @@ class AiSqlHistoryTemplateTest {
         return render(source,page,policies,locale,Match.all);
     }
     private String render(Source source, Page page, Policies policies, Locale locale, Match match) {
+        return render(source,page,policies,locale,match,false);
+    }
+    private String render(Source source, Page page, Policies policies, Locale locale, Match match,boolean scoped) {
         var resolver = new ClassLoaderTemplateResolver(); resolver.setPrefix("templates/"); resolver.setSuffix(".html"); resolver.setCharacterEncoding("UTF-8");
         var engine = new SpringTemplateEngine(); engine.setTemplateEngineMessageSource(com.dbcompanion.common.i18n.UiMessages.source()); engine.setTemplateResolver(resolver);
         engine.setLinkBuilder(new org.thymeleaf.linkbuilder.StandardLinkBuilder() {
             @Override protected String computeContextPath(org.thymeleaf.context.IExpressionContext context, String base, java.util.Map<String,Object> parameters) { return ""; }
         });
         var context = new Context(locale); context.setVariable("info", new DatabaseInfo("ADMIN", "OTHER", "LOW", "DB"));
+        if(scoped){context.setVariable("info",new DatabaseInfo("APP_TEST","APP_TEST","LOW","DB"));context.setVariable("ownSqlCacheScope",true);}
         context.setVariable("activePage", "executions"); context.setVariable("result", page); context.setVariable("policies", policies);
         context.setVariable("q", new Query(source,LocalDate.of(2026,9,15),LocalDate.of(2026,9,21),"","<script>filter</script>","",page==null?1:page.number(),match));
+        context.setVariable("displayTimeZone","UTC");
         context.setVariable("awrAllowed", false); context.setVariable("load", page != null);
         var allowed=com.dbcompanion.service.AiSqlHistoryAccessService.Access.allowed();
         context.setVariable("sqlCapabilities", java.util.Map.of("mapping",allowed,"cache",allowed,"awr",allowed,"audit",allowed,"policies",allowed));
         return engine.process("ai-sql-history",context);
+    }
+    @Test void ordinaryCacheRendersScopeAndSameDatabaseAdminHandoffInEveryLanguage(){
+        for(var locale:List.of(Locale.KOREAN,Locale.ENGLISH,Locale.SIMPLIFIED_CHINESE,Locale.JAPANESE)){
+            var html=render(Source.cache,null,null,locale,Match.all,true);
+            assertThat(html).contains("ADMIN.DBC_OWN_SQL_CACHE","historyTarget=APP_TEST","historyDb=DB","#companion-grants").doesNotContain("??","th:");
+        }
     }
     private Page page(Failure failure) { return new Page(List.of(),1,false,Instant.parse("2026-09-21T00:00:00Z"),failure); }
     @Test void everySourceRendersInAllFourLanguagesWithNoMissingMessages() {
@@ -53,7 +64,7 @@ class AiSqlHistoryTemplateTest {
     @Test void pagingKeepsAllFiltersAndOnlyPreviewIsIncluded() {
         var row = new Item("safe-id","observed","123456789abcd","APP","CURSOR","0","<script>sql</script>",List.of("private-composite-key"));
         String html = render(Source.cache,new Page(List.of(row),2,true,Instant.now(),null),null,Locale.KOREAN);
-        assertThat(html).contains("page=1", "page=3", "from=2026-09-15", "data-execution-id=\"safe-id\"", "&lt;script&gt;sql", "파싱 스키마", "마지막 활성 (DB)")
+        assertThat(html).contains("page=1", "page=3", "from=2026-09-15", "zone=UTC", "data-execution-id=\"safe-id\"", "&lt;script&gt;sql", "파싱 스키마", "마지막 활성")
                 .doesNotContain("<script>sql</script>", "private-composite-key", "name=\"awrAllowed\"");
     }
     @Test void cancellationIsNotReportedAsMissingPrivilegesOrAnEmptySuccess() {
@@ -68,7 +79,7 @@ class AiSqlHistoryTemplateTest {
     }
     @Test void auditDoesNotShowSqlIdFilterAndPolicyErrorsDoNotHideLogList() {
         String html = render(Source.audit,page(null),new Policies(List.of(),false,Instant.now(),new Failure(942,"ORA-00942 policy")),Locale.KOREAN);
-        assertThat(html).contains("감사 시각 (UTC)", "반환 코드", "DB 사용자", "정책을 확인하지 못했습니다", "조건에 맞는 기록이 없습니다.")
+        assertThat(html).contains("감사 시각", "name=\"zone\"", "반환 코드", "DB 사용자", "정책을 확인하지 못했습니다", "조건에 맞는 기록이 없습니다.")
                 .doesNotContain("name=\"sqlId\"", "SQL ID</th>", "감사 OFF");
     }
     @Test void policyTargetConditionAndSuccessFailureAreVisibleWithoutClaimingEnabledForEveryone() {
@@ -88,8 +99,14 @@ class AiSqlHistoryTemplateTest {
         }
     }
     @Test void allSourceEmptyRowsHaveCorrectColspanAndExplainBindLimitations() {
-        assertThat(render(Source.cache,page(null),null,Locale.KOREAN)).contains("colspan=\"6\"", "바인드로 전달한 질문", "문자열·주석");
+        assertThat(render(Source.cache,page(null),null,Locale.KOREAN)).contains("colspan=\"6\"", "유형 필터를 적용하지 않습니다", "문자열·주석", "호출 SQL만으로 AI 응답이나 반환 결과를 복원하지 않습니다");
         assertThat(render(Source.awr,page(null),null,Locale.KOREAN)).contains("colspan=\"5\"");
         assertThat(render(Source.audit,page(null),null,Locale.KOREAN)).contains("colspan=\"5\"");
+    }
+    @Test void executedSelectChoiceAndDetailTitleRenderOnlyForCache() {
+        var row=new Item("id","observed","123456789abcd","APP","SELECT","1","SELECT COUNT(*) FROM ORDERS",List.of());
+        String html=render(Source.cache,new Page(List.of(row),1,false,Instant.now(),null),null,Locale.KOREAN,Match.executed);
+        assertThat(html).contains("value=\"executed\" selected=\"selected\"", "실행 SQL 상세", "실행한 SELECT", "SELECT COUNT(*) FROM ORDERS", "match=executed");
+        assertThat(render(Source.awr,page(null),null,Locale.KOREAN)).doesNotContain("value=\"executed\"");
     }
 }

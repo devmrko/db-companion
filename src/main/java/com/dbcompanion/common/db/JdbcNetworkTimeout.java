@@ -16,12 +16,20 @@ public final class JdbcNetworkTimeout {
         if(minimumMillis<=0||!TransactionSynchronizationManager.hasResource(source))
             throw new IllegalStateException("Network timeout scope requires a bound transaction");
         Connection connection=DataSourceUtils.getConnection(source);
+        try {
+            return execute(connection,minimumMillis,action);
+        } finally {
+            DataSourceUtils.releaseConnection(connection,source);
+        }
+    }
+
+    /** Scope an existing JDBC callback connection without opening another connection. */
+    public static <T> T execute(Connection connection,int minimumMillis,Supplier<T> action) {
+        if(minimumMillis<=0)throw new IllegalArgumentException("Positive network timeout required");
         try(Scope ignored=new Scope(connection,minimumMillis)) {
             return action.get();
         } catch(SQLException ex) {
             throw new DataAccessResourceFailureException("Could not configure metadata read timeout",ex);
-        } finally {
-            DataSourceUtils.releaseConnection(connection,source);
         }
     }
 

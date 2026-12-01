@@ -39,7 +39,9 @@ class HistorySetupGuideTest {
     @Test void oldPackageDoesNotHideMissingPrivileges() {
         audit=true;
         var result=read();
-        assertThat(result.setup()).isEqualTo(new Setup(SetupStep.AUDIT_UPDATE,SetupAccess.REQUIRED));
+        assertThat(result.setup().nextStep()).isEqualTo(SetupStep.AUDIT_UPDATE);
+        assertThat(result.setup().access()).isEqualTo(SetupAccess.REQUIRED);
+        assertThat(result.setup().diagnostics().missingPrivileges()).contains("ADMINISTER DATABASE TRIGGER");
         assertThat(result.canManage()).isFalse();
         assertThat(result.managementMessage()).contains("패키지","ADMINISTER DATABASE TRIGGER");
         assertThat(inspections).isEqualTo(1);
@@ -47,7 +49,9 @@ class HistorySetupGuideTest {
     @Test void adminWithOldPackageNeedsAnUpdateNotAnotherAdministratorLogin() {
         allowed=true;audit=true;
         var result=read();
-        assertThat(result.setup()).isEqualTo(new Setup(SetupStep.AUDIT_UPDATE,SetupAccess.ALLOWED));
+        assertThat(result.setup().nextStep()).isEqualTo(SetupStep.AUDIT_UPDATE);
+        assertThat(result.setup().access()).isEqualTo(SetupAccess.ALLOWED);
+        assertThat(result.setup().diagnostics()).isNotNull();
         assertThat(result.canManage()).isFalse();
     }
     @Test void unknownPermissionStateIsNotClaimedAsConfirmedMissingPrivilege() {
@@ -67,7 +71,9 @@ class HistorySetupGuideTest {
         assertThat(read().setup().nextStep()).isEqualTo(SetupStep.ENABLE);
         state=new State(true,true,true,"ON","B","A","APP",false,"");allowed=false;
         var active=read();assertThat(active.enabled()).isTrue();
-        assertThat(active.setup()).isEqualTo(new Setup(SetupStep.NONE,SetupAccess.REQUIRED));
+        assertThat(active.setup().nextStep()).isEqualTo(SetupStep.NONE);
+        assertThat(active.setup().access()).isEqualTo(SetupAccess.REQUIRED);
+        assertThat(active.setup().diagnostics().missingPrivileges()).contains("ADMINISTER DATABASE TRIGGER");
     }
     @Test void structuredGuidanceIsSerializedWithoutNoticeInternalsAndSurvivesAccessUpdates() {
         audit=true;

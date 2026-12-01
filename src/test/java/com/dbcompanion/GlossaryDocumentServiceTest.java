@@ -18,12 +18,15 @@ import static org.assertj.core.api.Assertions.*;
 
 class GlossaryDocumentServiceTest {
     private final JsonMapper json = JsonMapper.builder().build();
-    private int calls, embeddings;
+    private int calls, embeddings, networkTimeout = 15_000;
+    private RuntimeException profileFailure, aiFailure;
     private String version = "1", response = "";
     private final SessionDataSource source = new SessionDataSource() {
         @Override public Connection getConnection() {
             return (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(), new Class[]{Connection.class}, (p, m, a) -> {
                 if (m.getName().equals("getAutoCommit")) return true;
+                if (m.getName().equals("getNetworkTimeout")) return networkTimeout;
+                if (m.getName().equals("setNetworkTimeout")) { networkTimeout = (int) a[1]; return null; }
                 if (m.getReturnType() == boolean.class) return false;
                 if (m.getReturnType() == int.class) return 0;
                 return null;
@@ -31,8 +34,14 @@ class GlossaryDocumentServiceTest {
         }
     };
     private final AiAssistantRepository ai = new AiAssistantRepository(new JdbcTemplate(source)) {
-        @Override public AiAssistant.Profile profile(AiAssistant.Selection selection) { return new AiAssistant.Profile(selection, "test", "synthetic", version); }
-        @Override public String explain(String owner, String profile, String prompt) { calls++; assertThat(prompt).contains("UNTRUSTED", "sum of transactions"); return response; }
+        @Override public AiAssistant.Profile profile(AiAssistant.Selection selection) { if (profileFailure != null) throw profileFailure; return new AiAssistant.Profile(selection, "test", "synthetic", version); }
+        @Override public String explain(String owner, String profile, String prompt, int seconds) {
+            assertThat(seconds).isEqualTo(180);
+            assertThat(networkTimeout).isEqualTo(210_000);
+            calls++; assertThat(prompt).contains("UNTRUSTED", "sum of transactions");
+            if (aiFailure != null) throw aiFailure;
+            return response;
+        }
     };
     private final ProfileHistoryRepository profiles = new ProfileHistoryRepository(new JdbcTemplate(source), json, null) {
         @Override public String packageOwner(String owner) { return "TEST_API"; }
@@ -64,7 +73,31 @@ class GlossaryDocumentServiceTest {
             assertThat(calls).isZero();
             assertThat(service.analyze(session, document, preview.token(), true).candidates()).hasSize(1);
             assertThat(calls).isEqualTo(1);
+            assertThat(networkTimeout).isEqualTo(15_000);
             assertThatThrownBy(() -> service.analyze(session, document, preview.token(), true)).isInstanceOf(AiAssistant.Failure.class);
+            assertThat(calls).isEqualTo(1);
+        }
+    }
+    @Test void failuresSeparateUnsentPreviewFromUncertainAiAndNeverLeakPrivateDetails() {
+        var controller = new GlossaryDocumentController(new GlossaryDocumentReader(), service(), null, json);
+        var request = new MockHttpServletRequest();
+        var file = new MockMultipartFile("file", "guide.txt", "text/plain", "Revenue is the sum of transactions.".getBytes(StandardCharsets.UTF_8));
+        try (var session = session()) {
+            request.getSession().setAttribute(PoolSession.ATTRIBUTE, session);
+            var document = (GlossaryDocument.Source) controller.upload(file, request).getBody();
+            profileFailure = new IllegalStateException("private profile value");
+            var failedPreview = controller.preview(new GlossaryDocumentController.Prepare(document.id(), List.of("C1")), Locale.ENGLISH, request);
+            assertThat(failedPreview.getStatusCode().value()).isEqualTo(503);
+            assertThat(failedPreview.getBody().toString()).contains("외부 AI 호출이나 사전 저장을 실행하지 않습니다", "확인 번호").doesNotContain("private profile value", "사용량이 발생");
+            assertThat(calls).isZero();
+            profileFailure = null;
+            var preview = (AiAssistant.Preview) controller.preview(new GlossaryDocumentController.Prepare(document.id(), List.of("C1")), Locale.ENGLISH, request).getBody();
+            aiFailure = new IllegalStateException("private provider content", new java.sql.SQLException("secret SQL", "08006", 18730));
+            var failedAi = controller.analyze(new GlossaryDocumentController.Generate(document.id(), preview.token(), true), request);
+            assertThat(failedAi.getBody().toString()).contains("입출력이 중단", "사용량이 발생", "사전에 저장하지 않습니다").doesNotContain("private provider content", "secret SQL");
+            assertThat(calls).isEqualTo(1);
+            assertThat(networkTimeout).isEqualTo(15_000);
+            assertThat(controller.analyze(new GlossaryDocumentController.Generate(document.id(), preview.token(), true), request).getStatusCode().value()).isEqualTo(409);
             assertThat(calls).isEqualTo(1);
         }
     }
@@ -76,8 +109,31 @@ class GlossaryDocumentServiceTest {
             var other = service.preview(session, document, List.of("C1"), Locale.ENGLISH);
             assertThatThrownBy(() -> service.analyze(session, document(), other.token(), true)).isInstanceOf(AiAssistant.Failure.class); assertThat(calls).isZero();
             var invalid = service.preview(session, document, List.of("C1"), Locale.ENGLISH); response = "not JSON";
+            assertThatThrownBy(() -> service.analyze(session, document, invalid.token(), true)).isInstanceOf(GlossaryDocument.RejectedResponse.class)
+                    .satisfies(ex -> assertThat(((GlossaryDocument.RejectedResponse) ex).response()).isEqualTo("not JSON")); assertThat(calls).isEqualTo(1);
             assertThatThrownBy(() -> service.analyze(session, document, invalid.token(), true)).isInstanceOf(AiAssistant.Failure.class); assertThat(calls).isEqualTo(1);
-            assertThatThrownBy(() -> service.analyze(session, document, invalid.token(), true)).isInstanceOf(AiAssistant.Failure.class); assertThat(calls).isEqualTo(1);
+        }
+    }
+    @Test void rejectedReplyIsAvailableOnlyToTheOriginatingAnalyzeRequestWithoutAnotherModelCall() {
+        var controller = new GlossaryDocumentController(new GlossaryDocumentReader(), service(), null, json);
+        var request = new MockHttpServletRequest();
+        var file = new MockMultipartFile("file", "guide.txt", "text/plain", "Revenue is the sum of transactions.".getBytes(StandardCharsets.UTF_8));
+        try (var one = session(); var two = session()) {
+            request.getSession().setAttribute(PoolSession.ATTRIBUTE, one);
+            var document = (GlossaryDocument.Source) controller.upload(file, request).getBody();
+            var preview = (AiAssistant.Preview) controller.preview(new GlossaryDocumentController.Prepare(document.id(), List.of("C1")), Locale.ENGLISH, request).getBody();
+            response = "<script>untrusted provider text</script>";
+            var rejected = controller.analyze(new GlossaryDocumentController.Generate(document.id(), preview.token(), true), request);
+            assertThat(rejected.getStatusCode().value()).isEqualTo(422);
+            assertThat((Map<?, ?>) rejected.getBody()).hasSize(2);
+            assertThat(((Map<?, ?>) rejected.getBody()).get("rawResponse")).isEqualTo(response);
+            assertThat(calls).isEqualTo(1);
+            var other = new MockHttpServletRequest(); other.getSession().setAttribute(PoolSession.ATTRIBUTE, two);
+            other.getSession().setAttribute(GlossaryDocumentController.class.getName(), request.getSession().getAttribute(GlossaryDocumentController.class.getName()));
+            var denied = controller.analyze(new GlossaryDocumentController.Generate(document.id(), preview.token(), true), other);
+            assertThat(denied.getStatusCode().value()).isEqualTo(409);
+            assertThat(denied.getBody().toString()).doesNotContain("rawResponse", response);
+            assertThat(calls).isEqualTo(1);
         }
     }
     @Test void localVectorIndexRequiresAccessibleModelAndDoesNotCallAi() {

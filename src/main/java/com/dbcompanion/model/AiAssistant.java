@@ -8,10 +8,12 @@ import java.util.function.Supplier;
 /** Login-scoped selection/overrides and bounded, one-use explanation requests. */
 public final class AiAssistant {
     private AiAssistant() {}
-    public static final int MAX_SOURCE = 64_000, MAX_RESULT = 200_000;
+    public static final int MAX_SOURCE = 64_000, MAX_RESULT = 2_000_000;
     public record Selection(String owner,String name) {}
     public record Choice(String name,String provider,String model) {}
-    public record TokenSettings(String profile,String version,String profileMaxTokens,Integer sessionMaxTokens) {}
+    public record TokenSettings(String profile,String version,String profileMaxTokens,Integer sessionMaxTokens,Integer defaultMaxTokens) {
+        public TokenSettings(String profile,String version,String profileMaxTokens,Integer sessionMaxTokens){this(profile,version,profileMaxTokens,sessionMaxTokens,null);}
+    }
     public record Options(String owner,Selection selected,List<Choice> profiles,TokenSettings tokens) {
         public Options(String owner,Selection selected,List<Choice> profiles){this(owner,selected,profiles,null);}
         public Options { profiles=List.copyOf(profiles); }

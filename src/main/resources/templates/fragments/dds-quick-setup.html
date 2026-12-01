@@ -1,0 +1,42 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<section th:fragment="quickSetup" class="app-card app-module-card" data-dds-quick th:attr="data-schema=${selectedSchema},data-admin-context=${ddsAdminContext == true}">
+  <h2 th:text="#{ddsQuick.title}"></h2><p th:text="#{ddsQuick.help}"></p>
+  <label class="app-field"><span th:text="#{ddsQuick.auth}"></span><select class="form-select" data-dq-auth>
+    <option value="" th:text="#{ddsQuick.choose}"></option><option value="IAM_OAUTH_GROUP" th:text="#{ddsQuick.oauth}"></option><option value="IAM_GROUP_NAME" th:text="#{ddsQuick.iam}"></option><option value="LOCAL" th:text="#{ddsQuick.local}"></option>
+  </select></label>
+  <button type="button" class="btn app-btn app-btn-secondary" data-dq-load th:text="#{ddsQuick.load}"></button>
+  <p class="app-alert" th:if="${ddsAdminContext != true}" th:text="#{ddsQuick.roleAdmin}"></p>
+  <p role="status" aria-live="polite" data-dq-message></p>
+  <div data-dq-content hidden>
+    <p class="app-muted" data-dq-directory></p>
+    <div class="app-creation-grid" data-dq-iam>
+      <label class="app-field" data-dq-oauth-domain-field><span th:text="#{ddsQuick.oauthDomain}"></span><input class="form-control" data-dq-oauth-domain readonly></label>
+      <label class="app-field" data-dq-domain-field><span th:text="#{ddsQuick.domain}"></span><input class="form-control" data-dq-domain maxlength="200" list="dds-known-domains"><datalist id="dds-known-domains" data-dq-domains></datalist></label>
+      <label class="app-field"><span th:text="#{ddsQuick.group}"></span><input class="form-control" data-dq-group maxlength="250" list="dds-known-groups"><datalist id="dds-known-groups" data-dq-groups></datalist></label>
+    </div>
+    <p class="app-muted" data-dq-domain-note></p>
+    <a class="btn app-btn app-btn-secondary" href="#dds-login-role" data-dds-logon-open data-dq-logon-link hidden th:text="#{ddsLocal.connectLogin}"></a>
+    <details data-dq-directory-help><summary th:text="#{ddsQuick.findGroup}"></summary><p th:text="#{ddsQuick.groupLocation}"></p><a href="https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/create-data-role.html" target="_blank" rel="noopener noreferrer" th:text="#{ddsQuick.mappingDocs}"></a></details>
+    <p class="app-alert" th:if="${ddsAdminContext == true}" th:text="#{ddsQuick.ownerNext}"></p>
+    <label class="app-field"><span th:text="#{ddsQuick.roleChoice}"></span><select class="form-select" data-dq-role-choice><option value="EXISTING" th:text="#{ddsQuick.existing}"></option><option value="NEW" th:if="${ddsAdminContext == true}" th:text="#{ddsQuick.new}"></option></select></label>
+    <label class="app-field" data-dq-existing-field><span th:text="#{ddsManage.role}"></span><select class="form-select" data-dq-role></select></label>
+    <p class="app-muted" data-dq-role-note></p>
+    <form class="app-config-form" data-dq-role-form hidden>
+      <label><span th:text="#{ddsQuick.newRoleName}"></span><input class="form-control" data-dq-new-role maxlength="128" pattern="[A-Z][A-Z0-9_]{0,127}" required></label>
+      <button type="submit" class="btn app-btn app-btn-secondary" data-dq-role-preview disabled th:text="#{ddsQuick.rolePreview}"></button>
+    </form>
+    <form class="app-config-form" data-dq-grant-form>
+      <h3 th:text="#{ddsQuick.rowGrant}"></h3><p class="app-muted" th:text="#{ddsQuick.ownerStep}"></p>
+      <label><span th:text="#{ddsManage.table}"></span><select class="form-select" data-dq-table required></select></label>
+      <label><span th:text="#{ddsManage.column}"></span><select class="form-select" data-dq-column required></select></label>
+      <label><span th:text="#{ddsQuick.condition}"></span><select class="form-select" data-dq-condition><option value="END_USER" th:text="#{ddsQuick.ownIdentity}"></option><option value="RAW" th:text="#{ddsManage.rawPredicate}"></option><option value="TEXT" th:text="#{ddsQuick.textEquals}"></option><option value="NUMBER" th:text="#{ddsQuick.numberEquals}"></option></select></label>
+      <label data-dq-value-field hidden><span th:text="#{ddsManage.value}"></span><textarea class="form-control" data-dq-value maxlength="500" rows="4"></textarea></label>
+      <p><span th:text="#{ddsQuick.predicate}"></span>: <code data-dq-predicate></code></p>
+      <p class="app-muted" th:text="#{ddsQuick.predicateHelp}"></p>
+      <label><span th:text="#{ddsQuick.grantName}"></span><input class="form-control" data-dq-grant-name maxlength="128" pattern="[A-Z][A-Z0-9_]{0,127}" required></label>
+      <button type="submit" class="btn app-btn app-btn-secondary" data-dq-grant-preview disabled th:text="#{ddsQuick.grantPreview}"></button>
+      <p class="app-muted" data-dq-raw-help hidden th:text="#{ddsManage.rawHelp}"></p>
+    </form>
+    <p class="app-muted" th:text="#{ddsQuick.previewOnly}"></p>
+  </div>
+</section></body></html>

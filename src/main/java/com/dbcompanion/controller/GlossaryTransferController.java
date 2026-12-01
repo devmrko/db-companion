@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/business-glossary/transfer")
 public class GlossaryTransferController {
+    private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger(GlossaryTransferController.class);
     private static final String PREVIEW=GlossaryTransferController.class.getName();
     private record Held(PoolSession owner, GlossaryTransfer.Preview preview) {}
     private final GlossaryTransferService service;
@@ -37,7 +38,11 @@ public class GlossaryTransferController {
         synchronized(s){try{return ResponseEntity.ok().header("Cache-Control","no-store").body(work.get());}
         catch(AiAssistant.Failure ex){return error(ex.status(),ex.getMessage());}
         catch(IllegalArgumentException ex){return error(400,"가져올 파일과 선택 항목을 확인해 주세요.");}
-        catch(RuntimeException ex){return error(503,"요청을 완료하지 못했습니다. 자동 재시도하지 말고 사전을 새로고침해 저장 상태를 확인하세요.");}}
+        catch(RuntimeException ex){
+            String reference=java.util.UUID.randomUUID().toString().substring(0,8);int code=0;
+            for(Throwable cause=ex;cause!=null;cause=cause.getCause())if(cause instanceof java.sql.SQLException sql&&sql.getErrorCode()!=0){code=sql.getErrorCode();break;}
+            LOG.warn("Glossary transfer failed: reference={}, type={}, oracleCode={}",reference,ex.getClass().getSimpleName(),code);
+            return error(503,"요청을 완료하지 못했습니다. 자동 재시도하지 말고 사전을 새로고침해 저장 상태를 확인하세요. (확인 번호: "+reference+")");}}
     }
     private ResponseEntity<?> error(int status,String message){return ResponseEntity.status(status).header("Cache-Control","no-store").body(Map.of("error",message));}
 }

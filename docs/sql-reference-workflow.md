@@ -29,7 +29,7 @@ DB Companion에서 기능을 구성·검증하면서 실제 DB API와 SQL을 확
 | DDS 정책·조회 감사 | DDS의 SQL?·정책/감사 생성·보관 미리보기 | 사용자·역할·Data Grant, 실제 신원, 감사 정책·보관 DDL과 조회 |
 | DDS 최종 사용자 대조 | DDS SQL? → 로그인·DB 실행·DDS 신원 대조 | 실제 연결의 APP_USER·SESSION_USER·CURRENT_USER·DDS_USER와 허용/제외 행 ID 비교. 로그인 성공과 DDS 적용 구분 |
 
-APEX Ask Oracle 설치와 Codex MCP 등록은 외부 앱·클라이언트 구성입니다. DB Companion 내부 DB 설정 SQL과 구분하며 [첫 사용 안내](GETTING-STARTED.ko.md)와 기능별 공식 설치 문서를 참고합니다. MCP의 실제 조회 SQL에는 사용자 신원·허용/제외 데이터·기대 결과 검증을 포함합니다.
+APEX Ask Oracle 설치와 MCP 등록은 외부 앱·클라이언트 구성입니다. [APEX 설치·DDS 로그인](how-to/apex-ask-oracle-setup.md), [OCI Database Tools 원격 MCP 설정](how-to/oci-database-tools-mcp-setup.md)을 따르고 DB Companion 내부 DB 설정 SQL과 구분합니다. SQLcl 로컬 MCP 설정을 OCI 원격 서버 설정으로 대신하지 않습니다. MCP의 실제 조회 SQL에는 사용자 신원·허용/제외 데이터·기대 결과 검증을 포함합니다.
 
 ## 질문과 업무가 늘어날 때
 

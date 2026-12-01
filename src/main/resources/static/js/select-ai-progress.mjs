@@ -1,9 +1,11 @@
 import {t} from './i18n.mjs';
+import {seconds} from './elapsed-time.mjs';
+import {announceRequestStage} from './request-elapsed.mjs';
+export {seconds} from './elapsed-time.mjs';
 
 const labels={DEFINITIONS:['definitions','업무 용어 확인'],CONNECTION:['connection','DB 연결·트랜잭션 시작'],PROFILE:['profile','프로필·근거 확인'],AI:['ai','Select AI 응답 대기'],RESPONSE:['response','응답·참조 정보 정리'],QUERY:['query','SQL 실행'],FETCH:['fetch','결과 읽기'],CLEANUP:['cleanup','트랜잭션 정리']};
 export const stageLabel=stage=>{const value=labels[stage];return value?t('aitest.progress.'+value[0],value[1]):t('aitest.progress.processing','처리 중');};
 export const operationLabel=operation=>operation==='EXECUTE'?t('aitest.progress.execute','SQL 조회'):operation==='PROMPT'?t('aitest.showprompt','프롬프트 보기'):operation==='CHAT'?t('aitest.chat','대화'):t('aitest.sql','SQL 만들기');
-export const seconds=value=>t('aitest.progress.seconds','{0}초',(Math.max(0,Number(value)||0)/1000).toFixed(2));
 export const elapsedAt=(value,receivedAt,now)=>Math.max(0,value.elapsedMillis||0)+(value.status==='RUNNING'?Math.max(0,now-receivedAt):0);
 export const terminal=value=>value?.status==='COMPLETE'||value?.status==='FAILED';
 
@@ -53,6 +55,7 @@ export function mountProgress(host,{fetchStatus,now=()=>performance.now()}={}){
     const label=notice|| (active?`${operationLabel(row.operation)} · ${step?stageLabel(step.stage):t('aitest.progress.processing','처리 중')}`:t('aitest.progress.waiting','요청 처리·응답 대기'));
     // Announce stage transitions, not the elapsed timer on every animation tick.
     if(liveText.textContent!==label)liveText.textContent=label;
+    if(visible)announceRequestStage(label);
     liveTime.textContent=seconds(active?elapsedAt(row,received,time):time-started);
     for(const item of stageTimers)item.node.textContent=seconds(elapsedAt(item.value,received,time));
     note.textContent=notice;note.hidden=!notice;
