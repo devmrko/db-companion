@@ -47,6 +47,8 @@ public final class GlossaryDocument {
                 + "Preserve dates, units, aggregation grain, exclusion conditions and exceptions. Do not invent tables, columns, joins or SQL. "
                 + "State missing/contradictory information in warnings. At most 30 candidates; each must cite 1-3 supplied chunkIds and exact contiguous quotes (10-240 characters). "
                 + "Quotes must support the definition/rules, not merely mention the term. These are unapproved drafts. "
+                + "Copy each quote byte-for-byte from one chunk's text, preserving spaces, line breaks and punctuation. "
+                + "Never join text across chunk boundaries or rewrite quotes. If exact evidence is unavailable, omit that candidate and explain in warnings. "
                 + "Schema: {\"summary\":\"up to 2000 characters\",\"warnings\":[\"up to 500 characters each, at most 10\"],"
                 + "\"candidates\":[{\"level\":\"DOMAIN or DETAIL\",\"term\":\"up to 256 chars\",\"aliases\":[],"
                 + "\"definition\":\"up to 4000 chars\",\"criteria\":\"up to 2000 chars; business rules, not commands\","
@@ -54,30 +56,51 @@ public final class GlossaryDocument {
                 + sourceJson + "\nEND UNTRUSTED DOCUMENT JSON";
     }
     public static Analysis validate(String response, List<Chunk> sent, JsonMapper json) {
+        String phase = "RESPONSE";
         try {
             if (response == null || response.length() > AiAssistant.MAX_RESULT) throw new IllegalArgumentException();
             String text = response.strip();
             var fenced = java.util.regex.Pattern.compile("\\A```(?:json)?[ \\t]*\\R([\\s\\S]*)```\\z", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);
             if (fenced.matches()) text = fenced.group(1).strip();
+            phase = "JSON_SCHEMA";
             Analysis result = json.readValue(text, Analysis.class);
+            phase = "SUMMARY_OR_WARNINGS";
             if (result == null || result.candidates() == null || result.candidates().size() > 30 || result.warnings() == null || result.warnings().size() > 10) throw new IllegalArgumentException();
             BusinessGlossary.text(result.summary(), 2000, true);
             result.warnings().forEach(w -> BusinessGlossary.text(w, 500, true));
+            phase = "CANDIDATE_FIELDS";
             var names = new HashSet<String>();
+            var accepted = new ArrayList<Candidate>();
+            int rejectedCitations = 0;
             for (var candidate : result.candidates()) {
                 if (candidate == null || !Set.of("DOMAIN", "DETAIL").contains(candidate.level()) || !names.add(BusinessGlossary.normalize(candidate.term()))) throw new IllegalArgumentException();
                 new BusinessGlossary.Draft(candidate.term(), candidate.aliases(), candidate.definition(), candidate.criteria(), false);
                 BusinessGlossary.text(candidate.criteria(), 2000, false);
-                if (candidate.citations() == null || candidate.citations().isEmpty() || candidate.citations().size() > 3) throw new IllegalArgumentException();
-                for (var citation : candidate.citations()) {
-                    if (citation == null || citation.quote() == null || citation.quote().strip().length() < 10 || citation.quote().length() > 240
-                            || sent.stream().noneMatch(c -> c.id().equals(citation.chunkId()) && c.text().contains(citation.quote()))) throw new IllegalArgumentException();
+                if (!verifiedCitations(candidate.citations(), sent)) {
+                    rejectedCitations++;
+                    continue;
                 }
+                accepted.add(candidate);
             }
-            return result;
+            phase = "EXACT_SOURCE_QUOTES";
+            if (rejectedCitations > 0 && accepted.isEmpty()) throw new IllegalArgumentException();
+            if (rejectedCitations == 0) return result;
+            var warnings = new ArrayList<>(result.warnings());
+            // Preserve every supplied warning and append an explicit partial-result notice.
+            // No generated quote is repaired, guessed, or accepted without exact evidence.
+            warnings.add("원문 인용을 검증하지 못한 후보 " + rejectedCitations + "개를 제외했습니다. 표시된 후보만 검토하세요.");
+            return new Analysis(result.summary(), List.copyOf(warnings), List.copyOf(accepted));
         } catch (RuntimeException ex) {
-            throw BusinessGlossary.failure(422, "AI 응답의 형식 또는 원문 인용을 검증하지 못했습니다. 사전에는 저장하지 않았으며 자동 재호출하지 않았습니다.");
+            throw BusinessGlossary.failure(422, "AI 응답의 형식 또는 원문 인용을 검증하지 못했습니다. 사전에는 저장하지 않았으며 자동 재호출하지 않았습니다. 검사: " + phase);
         }
+    }
+    private static boolean verifiedCitations(List<Citation> citations, List<Chunk> sent) {
+        if (citations == null || citations.isEmpty() || citations.size() > 3) return false;
+        for (var citation : citations) {
+            if (citation == null || citation.quote() == null || citation.quote().strip().length() < 10 || citation.quote().length() > 240
+                    || sent.stream().noneMatch(c -> c.id().equals(citation.chunkId()) && c.text().contains(citation.quote()))) return false;
+        }
+        return true;
     }
     public static GlossaryTransfer.Document document(Source source, Analysis analysis, List<Integer> rows, boolean enabled) {
         if (rows == null || rows.isEmpty() || rows.size() > 30 || new HashSet<>(rows).size() != rows.size()) throw BusinessGlossary.invalid();
