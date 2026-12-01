@@ -62,6 +62,7 @@ public class AiNetworkSetupService {
         try(var q=c.prepareCall("BEGIN DBMS_NETWORK_ACL_ADMIN.APPEND_HOST_ACE(host => ?, ace => XS$ACE_TYPE(privilege_list => XS$NAME_LIST('http'), principal_name => ?, principal_type => XS_ACL.PTYPE_DB)); END;")){
             q.setQueryTimeout(30);q.setString(1,plan.before().host());q.setString(2,plan.input().name());q.execute();
         }
-        c.commit();var after=read(c,plan.input());if(!after.directGrant())throw error(503,"failed");return new Result("VERIFIED",after);
+        if(!c.getAutoCommit())c.commit(); // pooled connections auto-commit; ojdbc rejects an explicit commit then
+        var after=read(c,plan.input());if(!after.directGrant())throw error(503,"failed");return new Result("VERIFIED",after);
     });}
 }

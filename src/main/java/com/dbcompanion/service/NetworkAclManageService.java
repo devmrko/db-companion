@@ -93,7 +93,8 @@ public class NetworkAclManageService {
             q.setQueryTimeout(30);int i=1;q.setString(i++,d.host());q.setObject(i++,d.lowerPort(),Types.INTEGER);q.setObject(i++,d.upperPort(),Types.INTEGER);
             for(String p:d.privileges())q.setString(i++,p);q.setString(i,d.principal());q.execute();
         }
-        c.commit();var after=read(c,d);
+        if(!c.getAutoCommit())c.commit(); // pooled connections auto-commit; ojdbc rejects an explicit commit then
+        var after=read(c,d);
         boolean ok=d.action()==Action.ADD?d.privileges().stream().allMatch(p->granted(after,d,p)):!granted(after,d,d.privileges().getFirst());
         return new Result(ok?"VERIFIED":"UNCONFIRMED",after);
     });}

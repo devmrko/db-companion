@@ -44,4 +44,10 @@ class NetworkAclManageTest {
         String controller=Files.readString(Path.of("src/main/java/com/dbcompanion/controller/NetworkAclManageController.java"));
         assertThat(controller).contains("p.plan().confirmation().equals(input.confirmation())","AccountSetupService.admin(s)","invalidateAcl()");
     }
+    @Test void aclChangesDoNotCommitExplicitlyOnAutoCommitPoolConnections() throws Exception {
+        for(String name:List.of("NetworkAclManageService","AiNetworkSetupService")){
+            String source=Files.readString(Path.of("src/main/java/com/dbcompanion/service/"+name+".java"));
+            assertThat(source).contains("if(!c.getAutoCommit())c.commit();").doesNotContain("        c.commit();");
+        }
+    }
 }
