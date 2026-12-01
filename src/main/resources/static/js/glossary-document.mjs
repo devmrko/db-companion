@@ -22,6 +22,8 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
   const model=node('select');model.className='form-select';
   const semantic=checkbox(),indexConsent=checkbox(),consent=checkbox(),enabled=checkbox(),saveConsent=checkbox();
   const payload=pre(''),previewInfo=node('p');
+  const invalidReply=pre(''),invalidReplyPanel=details(label('rejectedReply','검증에 실패한 AI 응답 원문 · 미저장'),invalidReply);
+  invalidReplyPanel.hidden=true;
   const modelInfo=node('p'),sourceInfo=node('div'),aiConsent=node('div'),saveActions=node('div'),done=node('p');
   modelInfo.role='status';modelInfo.setAttribute('aria-live','polite');
   const stepTitles=[label('stepUpload','문서 올리기'),label('stepAnalyze','AI 분석 확인'),label('stepCandidates','용어 후보 검토'),label('stepSave','사전에 반영')];
@@ -49,8 +51,8 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
     save.disabled=busy()||!canWrite()||uncertain||!saveConsent.checked||!selectedImportRows(review,saveRows());
     for(const check of diff.querySelectorAll('input[data-import-row]'))check.disabled=busy()||uncertain||!['NEW','UPDATE'].includes(review?.entries.find(e=>e.row===Number(check.dataset.importRow))?.status);
   }
-  async function work(fn){if(busy())return;setBusy(true);controls();try{await fn();}catch(ex){message(ex.message,true);}finally{setBusy(false);controls();}}
-  function reset(){source=null;indexed=false;semantic.checked=false;analysis=null;uncertain=false;enabled.checked=false;indexConsent.checked=false;query.value='';modelInfo.textContent='';meta.textContent='';chunks.replaceChildren();hits.replaceChildren();summary.replaceChildren();candidates.replaceChildren();original.replaceChildren();originalPanel.open=false;advanced.open=false;invalidatePreview();invalidateReview();}
+  async function work(fn){if(busy())return;setBusy(true);controls();try{await fn();}catch(ex){message(ex.message,true);if(typeof ex.rawResponse==='string'){invalidReply.textContent=ex.rawResponse;invalidReplyPanel.hidden=false;}}finally{setBusy(false);controls();}}
+  function reset(){source=null;indexed=false;semantic.checked=false;analysis=null;uncertain=false;enabled.checked=false;indexConsent.checked=false;query.value='';modelInfo.textContent='';meta.textContent='';chunks.replaceChildren();hits.replaceChildren();summary.replaceChildren();candidates.replaceChildren();original.replaceChildren();invalidReply.textContent='';invalidReplyPanel.hidden=true;originalPanel.open=false;advanced.open=false;invalidatePreview();invalidateReview();}
   function renderSource(){
     meta.textContent=label('source','{0} · 원문 조각 {1}개 · 보관 만료 {2}',source.name,source.chunks.length,new Date(source.expires).toLocaleString());
     chunks.replaceChildren();for(const chunk of source.chunks){
@@ -89,6 +91,7 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
   }));
   const generate=button(label('generate','요약·용어 후보 생성 (AI 1회)'),()=>work(async()=>{
     if(!preview||!consent.checked)return;
+    invalidReply.textContent='';invalidReplyPanel.hidden=true;
     const token=preview.token;invalidatePreview();analysis=null;summary.replaceChildren();candidates.replaceChildren();invalidateReview();
     message(label('running','AI가 선택한 원문을 분석 중입니다. 다시 누르지 마세요.'));
     analysis=await post('analyze',{id:source.id,token,consent:true});
@@ -133,7 +136,7 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
     node('p',label('uploadHint','민감정보를 제거한 문서를 선택하세요. 이 단계에서는 AI에 전송하거나 사전에 저장하지 않습니다.')),start);
   sourceInfo.className='app-document-source';sourceInfo.append(meta,clear);
   aiConsent.className='app-glossary-form';aiConsent.append(previewInfo,details(label('payload','실제 AI 전송 내용'),payload),field(label('consent','선택한 원문의 외부 전송과 AI 사용량 발생을 확인했습니다.'),consent),generate);
-  steps[1].append(node('p',label('analysisHint','원문을 확인한 뒤 AI 전송 내용을 확인하세요. 기본으로 전체 원문을 사용하며, 필요한 부분만 고급 설정에서 선택할 수 있습니다.')),originalPanel,advanced,aiLink,prepare,aiConsent);
+  steps[1].append(node('p',label('analysisHint','원문을 확인한 뒤 AI 전송 내용을 확인하세요. 기본으로 전체 원문을 사용하며, 필요한 부분만 고급 설정에서 선택할 수 있습니다.')),originalPanel,advanced,aiLink,prepare,aiConsent,invalidReplyPanel);
   const backAnalysis=button(label('backAnalysis','분석 설정 다시 보기'),()=>{if(busy())return;analysis=null;summary.replaceChildren();candidates.replaceChildren();invalidatePreview();invalidateReview();message('');});
   steps[2].append(summary,node('p',label('candidateHint','사전에 추가할 용어를 선택하세요. 정의·업무 규칙과 원문 근거를 확인한 뒤 다음 단계에서 기존 내용과 비교합니다.')),candidates,
     field(label('enabled','저장 후 검색에 사용 (기본은 비활성 초안)'),enabled),compare,backAnalysis);

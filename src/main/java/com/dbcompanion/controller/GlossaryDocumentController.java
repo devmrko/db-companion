@@ -123,6 +123,10 @@ public class GlossaryDocumentController {
         if (session == null) return error(401, "로그인 세션이 만료되었습니다.");
         synchronized (session) {
             try { return ResponseEntity.ok().header("Cache-Control", "no-store").body(action.apply(session)); }
+            catch (GlossaryDocument.RejectedResponse ex) {
+                return ResponseEntity.status(422).header("Cache-Control", "no-store")
+                        .body(Map.of("error", ex.getMessage(), "rawResponse", ex.response()));
+            }
             catch (AiAssistant.Failure ex) { return error(ex.status(), ex.getMessage()); }
             catch (IllegalArgumentException ex) { return error(400, "문서·선택 항목을 확인해 주세요."); }
             catch (RuntimeException ex) {

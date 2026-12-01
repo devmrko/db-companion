@@ -74,6 +74,20 @@ class GlossaryDocumentTest {
         assertThatThrownBy(() -> GlossaryDocument.validate(json.writeValueAsString(analysis("fabricated evidence")), source.chunks(), json))
                 .hasMessageContaining("EXACT_SOURCE_QUOTES");
     }
+    @Test void literalLineBreaksInsideJsonStringsPreserveExactSourceAndExistingEscapes() {
+        var source = source("Revenue is the sum of transaction amounts.\nExclude refunded transactions.");
+        String quote = "sum of transaction amounts.\nExclude refunded transactions.";
+        String valid = json.writeValueAsString(analysis(quote));
+        String transported = valid.replace("\\n", "\n");
+        assertThatThrownBy(() -> json.readValue(transported, GlossaryDocument.Analysis.class)).isInstanceOf(RuntimeException.class);
+        var result = GlossaryDocument.validate(transported, source.chunks(), json);
+        assertThat(result.candidates().getFirst().citations().getFirst().quote()).isEqualTo(quote);
+        assertThat(GlossaryDocument.validate(valid, source.chunks(), json)).isEqualTo(result);
+        assertThatThrownBy(() -> GlossaryDocument.validate(transported.replace("Exclude refunded", "Include invented"), source.chunks(), json))
+                .hasMessageContaining("EXACT_SOURCE_QUOTES");
+        assertThatThrownBy(() -> GlossaryDocument.validate("{\"summary\":\"a\\\nb\"}", source.chunks(), json))
+                .hasMessageContaining("JSON_SCHEMA");
+    }
     @Test void cosineChecksDimensionsZeroAndNan() {
         assertThat(GlossaryDocument.cosine(new double[]{1, 0}, new double[]{1, 0})).isEqualTo(1);
         assertThat(GlossaryDocument.cosine(new double[]{1, 0}, new double[]{0, 1})).isZero();

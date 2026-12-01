@@ -15,6 +15,15 @@ public final class GlossaryDocument {
     public record Candidate(String level, String term, List<String> aliases, String definition, String criteria, List<Citation> citations) {}
     public record Analysis(String summary, List<String> warnings, List<Candidate> candidates) {}
     public record Hit(Chunk chunk, double score) {}
+    /** Bounded, untrusted provider text for this request's authenticated caller, never a saved term. */
+    public static final class RejectedResponse extends RuntimeException {
+        private final String response;
+        public RejectedResponse(String message, String response) {
+            super(message);
+            this.response = response == null ? "" : response.substring(0, Math.min(response.length(), AiAssistant.MAX_RESULT));
+        }
+        public String response() { return response; }
+    }
     public static Source source(String name, List<Section> sections) {
         name = BusinessGlossary.text(name, 200, true).replaceAll("[\\p{Cntrl}/\\\\]", "_");
         var chunks = new ArrayList<Chunk>(); var full = new StringBuilder();
@@ -63,7 +72,8 @@ public final class GlossaryDocument {
             var fenced = java.util.regex.Pattern.compile("\\A```(?:json)?[ \\t]*\\R([\\s\\S]*)```\\z", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);
             if (fenced.matches()) text = fenced.group(1).strip();
             phase = "JSON_SCHEMA";
-            Analysis result = json.readValue(text, Analysis.class);
+            Analysis result = json.readerFor(Analysis.class)
+                    .with(tools.jackson.core.json.JsonReadFeature.ALLOW_UNESCAPED_CONTROL_CHARS).readValue(text);
             phase = "SUMMARY_OR_WARNINGS";
             if (result == null || result.candidates() == null || result.candidates().size() > 30 || result.warnings() == null || result.warnings().size() > 10) throw new IllegalArgumentException();
             BusinessGlossary.text(result.summary(), 2000, true);
@@ -71,6 +81,7 @@ public final class GlossaryDocument {
             phase = "CANDIDATE_FIELDS";
             var names = new HashSet<String>();
             var accepted = new ArrayList<Candidate>();
+            var excludedNames = new ArrayList<String>();
             int rejectedCitations = 0;
             for (var candidate : result.candidates()) {
                 if (candidate == null || !Set.of("DOMAIN", "DETAIL").contains(candidate.level()) || !names.add(BusinessGlossary.normalize(candidate.term()))) throw new IllegalArgumentException();
@@ -78,6 +89,7 @@ public final class GlossaryDocument {
                 BusinessGlossary.text(candidate.criteria(), 2000, false);
                 if (!verifiedCitations(candidate.citations(), sent)) {
                     rejectedCitations++;
+                    excludedNames.add(candidate.term());
                     continue;
                 }
                 accepted.add(candidate);
@@ -88,7 +100,8 @@ public final class GlossaryDocument {
             var warnings = new ArrayList<>(result.warnings());
             // Preserve every supplied warning and append an explicit partial-result notice.
             // No generated quote is repaired, guessed, or accepted without exact evidence.
-            warnings.add("원문 인용을 검증하지 못한 후보 " + rejectedCitations + "개를 제외했습니다. 표시된 후보만 검토하세요.");
+            warnings.add("원문 인용을 검증하지 못한 후보 " + rejectedCitations + "개를 제외했습니다: "
+                    + String.join(", ", excludedNames) + ". 표시된 후보만 검토하세요.");
             return new Analysis(result.summary(), List.copyOf(warnings), List.copyOf(accepted));
         } catch (RuntimeException ex) {
             throw BusinessGlossary.failure(422, "AI 응답의 형식 또는 원문 인용을 검증하지 못했습니다. 사전에는 저장하지 않았으며 자동 재호출하지 않았습니다. 검사: " + phase);

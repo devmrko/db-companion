@@ -109,8 +109,31 @@ class GlossaryDocumentServiceTest {
             var other = service.preview(session, document, List.of("C1"), Locale.ENGLISH);
             assertThatThrownBy(() -> service.analyze(session, document(), other.token(), true)).isInstanceOf(AiAssistant.Failure.class); assertThat(calls).isZero();
             var invalid = service.preview(session, document, List.of("C1"), Locale.ENGLISH); response = "not JSON";
+            assertThatThrownBy(() -> service.analyze(session, document, invalid.token(), true)).isInstanceOf(GlossaryDocument.RejectedResponse.class)
+                    .satisfies(ex -> assertThat(((GlossaryDocument.RejectedResponse) ex).response()).isEqualTo("not JSON")); assertThat(calls).isEqualTo(1);
             assertThatThrownBy(() -> service.analyze(session, document, invalid.token(), true)).isInstanceOf(AiAssistant.Failure.class); assertThat(calls).isEqualTo(1);
-            assertThatThrownBy(() -> service.analyze(session, document, invalid.token(), true)).isInstanceOf(AiAssistant.Failure.class); assertThat(calls).isEqualTo(1);
+        }
+    }
+    @Test void rejectedReplyIsAvailableOnlyToTheOriginatingAnalyzeRequestWithoutAnotherModelCall() {
+        var controller = new GlossaryDocumentController(new GlossaryDocumentReader(), service(), null, json);
+        var request = new MockHttpServletRequest();
+        var file = new MockMultipartFile("file", "guide.txt", "text/plain", "Revenue is the sum of transactions.".getBytes(StandardCharsets.UTF_8));
+        try (var one = session(); var two = session()) {
+            request.getSession().setAttribute(PoolSession.ATTRIBUTE, one);
+            var document = (GlossaryDocument.Source) controller.upload(file, request).getBody();
+            var preview = (AiAssistant.Preview) controller.preview(new GlossaryDocumentController.Prepare(document.id(), List.of("C1")), Locale.ENGLISH, request).getBody();
+            response = "<script>untrusted provider text</script>";
+            var rejected = controller.analyze(new GlossaryDocumentController.Generate(document.id(), preview.token(), true), request);
+            assertThat(rejected.getStatusCode().value()).isEqualTo(422);
+            assertThat((Map<?, ?>) rejected.getBody()).hasSize(2);
+            assertThat(((Map<?, ?>) rejected.getBody()).get("rawResponse")).isEqualTo(response);
+            assertThat(calls).isEqualTo(1);
+            var other = new MockHttpServletRequest(); other.getSession().setAttribute(PoolSession.ATTRIBUTE, two);
+            other.getSession().setAttribute(GlossaryDocumentController.class.getName(), request.getSession().getAttribute(GlossaryDocumentController.class.getName()));
+            var denied = controller.analyze(new GlossaryDocumentController.Generate(document.id(), preview.token(), true), other);
+            assertThat(denied.getStatusCode().value()).isEqualTo(409);
+            assertThat(denied.getBody().toString()).doesNotContain("rawResponse", response);
+            assertThat(calls).isEqualTo(1);
         }
     }
     @Test void localVectorIndexRequiresAccessibleModelAndDoesNotCallAi() {
