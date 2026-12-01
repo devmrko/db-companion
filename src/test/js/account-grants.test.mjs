@@ -14,7 +14,7 @@ test('scoped preparation keeps DB handoff and exact confirmation, posts only the
  globalThis.Option=class{};globalThis.location={search:'?historyTarget=APP_TEST&historyDb=DB'};
  t.after(()=>{globalThis.Option=originalOption;globalThis.location=originalLocation;});
  const requests=[];
- t.mock.method(globalThis,'fetch',async(url,options)=>{requests.push({url,options});return new Response(JSON.stringify(url.endsWith('/targets')?[{name:'APP_TEST',accountStatus:'OPEN'}]:url.endsWith('/preview')?{token:'token',confirmation:'OWN SQL CACHE / APP_TEST',statements:['CREATE VIEW example'],existingRawAccess:false}:{status:'CONFIGURED'}),{headers:{'content-type':'application/json'}});});
+ t.mock.method(globalThis,'fetch',async(url,options)=>{requests.push({url,options});return new Response(JSON.stringify(url.endsWith('/targets')?[{name:'APP_TEST',accountStatus:'OPEN'}]:url.endsWith('/preview')?{token:'token',confirmation:'OWN SQL CACHE / APP_TEST',statements:['CREATE VIEW example'],existingDirectRawGrant:false}:{status:'CONFIGURED'}),{headers:{'content-type':'application/json'}});});
  const {root,nodes}=fixture();await mountAccountGrants(root);
  assert.equal(nodes.get('name').value,'APP_TEST');assert.equal(nodes.get('operation').value,'OWN_SQL_CACHE');
  nodes.get('preview').listeners.click();await flush();

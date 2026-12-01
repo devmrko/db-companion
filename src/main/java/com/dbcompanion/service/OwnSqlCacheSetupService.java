@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class OwnSqlCacheSetupService {
-    public record Plan(String token,String name,String confirmation,List<String> statements,boolean existingRawAccess,Instant expires) {
+    public record Plan(String token,String name,String confirmation,List<String> statements,boolean existingDirectRawGrant,Instant expires) {
         public Plan { statements=List.copyOf(statements); }
     }
     public record Apply(String token,String confirmation,boolean confirmed,boolean scopeConsent) {}
@@ -24,7 +24,7 @@ public class OwnSqlCacheSetupService {
     public Plan preview(PoolSession s,String user){synchronized(s){pending.remove(s);return admin(s,()->{
         AccountSetup.validate(new AccountSetup.Input(user,AccountSetup.Preset.LIMITED));var before=repository.inspect(user);
         var sql=new ArrayList<String>();if(!before.exists())sql.add(OwnSqlCacheView.create());if(!before.granted())sql.add(OwnSqlCacheView.grant(user));
-        var plan=new Plan(UUID.randomUUID().toString(),user,"OWN SQL CACHE / "+user,sql,before.rawAccess(),Instant.now().plusSeconds(300));
+        var plan=new Plan(UUID.randomUUID().toString(),user,"OWN SQL CACHE / "+user,sql,before.directRawGrant(),Instant.now().plusSeconds(300));
         pending.put(s,new Pending(plan,before));return plan;
     });}}
     public Map<String,Object> apply(PoolSession s,Apply value){synchronized(s){
@@ -35,7 +35,7 @@ public class OwnSqlCacheSetupService {
             for(String sql:plan.statements())repository.execute(sql);
             var after=repository.inspect(plan.name());
             if(!after.exists()||!after.valid()||!after.granted()||!OwnSqlCacheView.compatible(after.definition())||after.userId()!=held.before().userId())throw new IllegalStateException("Setup readback differs");
-            return Map.of("status","CONFIGURED","name",plan.name(),"view",OwnSqlCacheView.QUALIFIED,"existingRawAccess",after.rawAccess());
+            return Map.of("status","CONFIGURED","name",plan.name(),"view",OwnSqlCacheView.QUALIFIED,"existingDirectRawGrant",after.directRawGrant());
         });
     }}
 }

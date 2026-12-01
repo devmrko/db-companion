@@ -7,7 +7,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class OwnSqlCacheSetupRepository {
-    public record State(String database,long userId,boolean exists,String definition,boolean valid,boolean granted,boolean rawAccess) {}
+    public record State(String database,long userId,boolean exists,String definition,boolean valid,boolean granted,boolean directRawGrant) {}
     private final JdbcTemplate jdbc;
     public OwnSqlCacheSetupRepository(JdbcTemplate source){jdbc=new JdbcTemplate(Objects.requireNonNull(source.getDataSource()));jdbc.setQueryTimeout(15);}
     public State inspect(String user){
