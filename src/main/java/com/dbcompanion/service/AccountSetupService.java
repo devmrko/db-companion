@@ -35,7 +35,7 @@ public class AccountSetupService {
         // Profile history and result archive tables use identity columns, which require CREATE SEQUENCE.
         if(operation.equals("SELECT_AI"))return List.of("GRANT EXECUTE ON DBMS_CLOUD TO \""+name+"\"","GRANT EXECUTE ON DBMS_CLOUD_AI TO \""+name+"\"","GRANT CREATE SEQUENCE TO \""+name+"\"");
         if(operation.equals("SEMANTIC"))return List.of("GRANT CREATE TABLE TO \""+name+"\"","GRANT CREATE PROCEDURE TO \""+name+"\"");
-        if(operation.equals("SQL_CACHE"))return List.of("GRANT SELECT ON SYS.V_$SQL TO \""+name+"\"");
+        if(operation.equals("SQL_CACHE"))throw AccountSetup.error(409,"ownSqlRequired");
         if(operation.equals("VECTOR_CREDENTIAL"))return List.of("GRANT CREATE CREDENTIAL TO \""+name+"\"");
         if(operation.equals("DDS"))return List.of("GRANT CREATE DATA GRANT TO \""+name+"\"","GRANT SELECT ON SYS.DBA_DATA_ROLES TO \""+name+"\"");
         if(operation.equals("DDS_POLICY"))return List.of("GRANT ADMINISTER ANY DATA GRANT ON SCHEMA \""+name+"\" TO \""+name+"\"");

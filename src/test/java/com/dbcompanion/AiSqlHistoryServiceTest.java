@@ -40,7 +40,7 @@ class AiSqlHistoryServiceTest {
 
     private PoolSession session() {
         var session = new PoolSession(new HikariDataSource(), "LOW", () -> {});
-        session.initialize(new DatabaseSession(new DatabaseInfo("APP", "APP", "LOW", "DB"), List.of("APP")));
+        session.initialize(new DatabaseSession(new DatabaseInfo("ADMIN", "ADMIN", "LOW", "DB"), List.of("ADMIN")));
         return session;
     }
 
@@ -72,6 +72,16 @@ class AiSqlHistoryServiceTest {
 
     @Test void cacheCancellationCodeIsPreserved() {
         assertCacheFailureCode(1013);
+    }
+    @Test void ordinaryCacheUsesScopedRepositoryAndNeverExpandsCandidateOwnership() {
+        var repository=new StubRepository();var service=new AiSqlHistoryService(source,repository);
+        try(var ordinary=new PoolSession(new HikariDataSource(),"LOW",()->{})){
+            ordinary.initialize(new DatabaseSession(new DatabaseInfo("APP","APP","LOW","DB"),List.of("APP")));
+            var id=java.util.UUID.randomUUID().toString();
+            repository.result=new AiSqlHistory.Page(List.of(new AiSqlHistory.Item(id,"time","abc123def4567","APP","GENERATE","1","call",List.of())),1,false,Instant.EPOCH,null);
+            assertThat(service.page(ordinary,cacheQuery(),false).failure()).isNull();assertThat(repository.scoped).isTrue();
+            assertThatThrownBy(()->service.candidates(ordinary,id)).isInstanceOf(com.dbcompanion.model.AiSqlHistory.SourceUnavailable.class);assertThat(repository.candidateCalls).isZero();
+        }
     }
 
     @Test void cachePermissionCodeIsPreserved() {
@@ -126,6 +136,7 @@ class AiSqlHistoryServiceTest {
         private AiSqlHistory.Query query;
         private AiSqlHistory.Page result;
         private RuntimeException failure;
+        private boolean scoped;
 
         private StubRepository() { super(new JdbcTemplate(new SessionDataSource())); }
         @Override public AiSqlHistory.Candidates candidates(AiSqlHistory.Selection selected) {
@@ -139,5 +150,6 @@ class AiSqlHistoryServiceTest {
             if (failure != null) throw failure;
             return result;
         }
+        @Override public AiSqlHistory.Page page(AiSqlHistory.Query query,boolean scoped){this.scoped=scoped;return page(query);}
     }
 }

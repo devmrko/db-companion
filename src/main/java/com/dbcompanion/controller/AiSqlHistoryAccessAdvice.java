@@ -30,6 +30,7 @@ public class AiSqlHistoryAccessAdvice {
                 http.setAttribute(CACHE, cached);
             }
             model.addAttribute("sqlCapabilities", cached.access());
+            model.addAttribute("ownSqlCacheScope",!"ADMIN".equals(session.metadata().info().username()));
         }
     }
     public static Access selected(Model model, String name) {

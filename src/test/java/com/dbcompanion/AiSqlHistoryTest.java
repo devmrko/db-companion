@@ -62,6 +62,15 @@ class AiSqlHistoryTest {
             }
         }
     }
+    @Test void scopedCacheListAndDetailUseOnlyPinnedAdminViewWithoutMappingOrUserLookup() {
+        var q=query(Source.cache,"","","OTHER",1);
+        var selected=new Selection(q,item(List.of("123456789abcd","0","75","address","loaded")));
+        for(var statement:List.of(AiSqlHistoryRepository.listStatement(q,"",true),AiSqlHistoryRepository.detailStatement(selected,"",true))){
+            assertThat(statement.sql()).contains("\"ADMIN\".\"DBC_OWN_SQL_CACHE\"").doesNotContain("SYS.V_$SQL","ALL_USERS","s.MODULE","s.ACTION");
+            assertThat(statement.sql().chars().filter(c->c=='?').count()).isEqualTo(statement.args().size());
+        }
+        assertThat(com.dbcompanion.service.AiSqlHistoryAccessService.probes("cache","",true)).containsExactly(com.dbcompanion.model.OwnSqlCacheView.probe());
+    }
     @Test void cancellationIsNotCachedAndRetriesOnlyWhenPageIsRequestedAgain() {
         var state = new State(); var calls = new AtomicInteger();
         var q = query(Source.cache,"","","",1);

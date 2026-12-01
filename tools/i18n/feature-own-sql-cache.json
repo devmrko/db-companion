@@ -1,0 +1,86 @@
+{
+  "accountSetup.ownSqlRequired": [
+    "SYS.V_$SQL 직접 권한 부여는 이 경로에서 지원하지 않습니다. ADMIN의 ‘스키마 사용자 SQL 캐시 제한뷰 준비’를 사용하세요.",
+    "This workflow does not grant direct SYS.V_$SQL access. Use ADMIN's schema-user SQL cache scoped-view setup.",
+    "此流程不直接授予SYS.V_$SQL访问权限。请使用ADMIN的模式用户SQL缓存限制视图设置。",
+    "この経路ではSYS.V_$SQLへの直接権限を付与しません。ADMINのスキーマユーザーSQLキャッシュ制限ビュー準備を使用してください。"
+  ],
+  "ownSqlCache.title": [
+    "내 DB 사용자 파싱 캐시",
+    "My DB user's parsing cache",
+    "我的数据库用户解析缓存",
+    "自分のDBユーザーの解析キャッシュ"
+  ],
+  "ownSqlCache.prepare": [
+    "스키마 사용자 SQL 캐시 제한뷰 준비",
+    "Prepare schema-user SQL cache scoped view",
+    "准备模式用户SQL缓存限制视图",
+    "スキーマユーザーSQLキャッシュ制限ビューの準備"
+  ],
+  "ownSqlCache.fullScope": [
+    "Full set은 스키마 개발·기능 실행 권한 묶음입니다. 전역 SQL 캐시·SQL 매핑·AWR·감사 원천 조회 권한은 포함하지 않습니다. 본인 DB 사용자 캐시는 아래 제한뷰 항목에서 별도로 준비하며, 다른 원천이나 공유 계정의 최종 사용자 격리를 함께 설정하지 않습니다.",
+    "Full set covers schema development and feature execution. It does not include global SQL cache, SQL mapping, AWR or audit-source access. Prepare the DB user's cache separately with the scoped-view option; this does not configure other sources or isolate end users sharing one DB account.",
+    "Full set涵盖模式开发和功能执行，不包括全局SQL缓存、SQL映射、AWR或审计源访问。请单独使用限制视图选项准备数据库用户缓存；这不会配置其他源或隔离共享同一数据库账户的最终用户。",
+    "Full setはスキーマ開発と機能実行の権限です。全体SQLキャッシュ・SQLマッピング・AWR・監査元の参照権限は含みません。DBユーザーのキャッシュは制限ビューで別途準備します。他のソースや共有DBアカウントの最終ユーザー分離は設定しません。"
+  ],
+  "ownSqlCache.scope": [
+    "ADMIN.DBC_OWN_SQL_CACHE만 조회합니다. DB 로그인 사용자의 파싱 사용자 ID와 스키마로 범위를 고정하며 원본 SYS 뷰 권한은 추가하지 않습니다. 커서 누적 통계는 전체 실행 이력이 아니고 공유 DB 계정의 최종 사용자도 구분하지 않습니다.",
+    "Only ADMIN.DBC_OWN_SQL_CACHE is used, with parsing user ID and schema fixed by the DB login. No source SYS view access is added. Cumulative cursor statistics are not a complete execution ledger and do not distinguish end users sharing one DB account.",
+    "仅查询ADMIN.DBC_OWN_SQL_CACHE，由数据库登录身份固定解析用户ID和模式名，不增加原始SYS视图权限。累计游标统计不是完整执行历史，也不区分共享同一数据库账户的最终用户。",
+    "ADMIN.DBC_OWN_SQL_CACHEのみを参照し、解析ユーザーIDとスキーマをDBログインで固定します。元のSYSビュー権限は追加しません。累積統計は完全な実行履歴ではなく、共有DBアカウントの最終ユーザーも区別しません。"
+  ],
+  "ownSqlCache.adminLink": [
+    "같은 DB의 ADMIN에서 제한뷰 준비",
+    "Prepare scoped view as ADMIN on the same DB",
+    "在同一数据库以ADMIN准备限制视图",
+    "同じDBのADMINで制限ビューを準備"
+  ],
+  "ownSqlCache.confirmation": [
+    "표시된 OWN SQL CACHE / 대상 계정 문구 입력",
+    "Enter the displayed OWN SQL CACHE / target account text",
+    "输入显示的OWN SQL CACHE / 目标账户文字",
+    "表示されたOWN SQL CACHE / 対象アカウントの文を入力"
+  ],
+  "ownSqlCache.review": [
+    "ADMIN 소유 제한뷰의 SQL·로그인 사용자 필터·대상 계정을 확인하세요. 기존 객체 정의가 다르면 교체하지 않습니다.",
+    "Review the ADMIN-owned view SQL, DB-login filters and target account. A different existing definition is never replaced.",
+    "请检查ADMIN所有的视图SQL、数据库登录过滤条件及目标账户。不会替换定义不同的现有对象。",
+    "ADMIN所有ビューのSQL、DBログインフィルター、対象を確認してください。定義が異なる既存オブジェクトは置換しません。"
+  ],
+  "ownSqlCache.configured": [
+    "제한뷰와 SELECT 위임을 확인했습니다. 일반 계정으로 다시 로그인해 조회 원천을 새로고침하고 실제 조회를 확인하세요. 실제 사용자 조회 성공은 아직 검증하지 않았습니다.",
+    "The scoped view and SELECT delegation were verified. Sign back in as the ordinary user, refresh source access and test the query. Actual user-read success is not yet verified.",
+    "已确认限制视图和SELECT授权。请以普通用户重新登录，刷新源访问并测试查询。尚未验证实际用户查询成功。",
+    "制限ビューとSELECT委任を確認しました。一般ユーザーで再ログインしソースを更新して照会してください。実際のユーザー照会成功はまだ未検証です。"
+  ],
+  "ownSqlCache.rawWarning": [
+    "대상 계정에는 기존 SYS.V_$SQL 직접 조회 권한도 있습니다. 이 절차는 그 권한이나 역할을 회수하지 않습니다. 제한뷰를 준비해도 기존 광역 접근이 자동 제한되지는 않습니다.",
+    "The target already has direct SYS.V_$SQL access. This workflow does not revoke it or existing roles. Preparing a scoped view does not restrict pre-existing broad access.",
+    "目标账户已有SYS.V_$SQL直接访问权限。此流程不会撤销该权限或现有角色，准备限制视图不会自动限制已有的广泛访问。",
+    "対象には既存のSYS.V_$SQL直接参照権限もあります。この操作は既存権限やロールを取り消しません。制限ビューの準備で既存の広域アクセスは制限されません。"
+  ],
+  "ownSqlCache.changed": [
+    "대상 계정·기존 뷰 정의·확인 문구를 다시 확인하세요. 변경되거나 다른 기존 객체는 교체하지 않습니다.",
+    "Verify the target, existing view definition and confirmation again. Changed or different existing objects are not replaced.",
+    "请重新检查目标账户、现有视图定义和确认文字。不会替换已更改或不同的现有对象。",
+    "対象、既存ビューの定義、確認文を再確認してください。変更された別の既存オブジェクトは置換しません。"
+  ],
+  "ownSqlCache.failed": [
+    "사전 조건이나 실행 결과를 확인하지 못했습니다. CREATE VIEW, ADMIN의 원천 직접 SELECT WITH GRANT OPTION, 기존 뷰를 확인하세요. ORA-01720이면 뷰 권한 위임이 제한됩니다. 일부 적용됐을 수 있어 실제 상태 확인 전 재실행하지 마세요. 자동 재시도하지 않았습니다.",
+    "Prerequisites or outcome could not be confirmed. Check CREATE VIEW, ADMIN's direct source SELECT WITH GRANT OPTION and the existing view. ORA-01720 prevents view delegation. Changes may be partial; inspect actual state before retrying. No automatic retry occurred.",
+    "无法确认前提条件或结果。请检查CREATE VIEW、ADMIN对源的直接SELECT WITH GRANT OPTION及现有视图。ORA-01720会阻止视图授权。可能已部分应用，请先确认实际状态，未自动重试。",
+    "前提条件または結果を確認できません。CREATE VIEW、ADMINの元への直接SELECT WITH GRANT OPTION、既存ビューを確認してください。ORA-01720では委任が制限されます。一部適用の可能性があるため再実行前に状態を確認してください。自動再試行はしていません。"
+  ],
+  "ownSqlCache.databaseMismatch": [
+    "접속 DB를 확인하세요. 다른 DB에서 전달된 대상 계정을 자동 선택하지 않았습니다.",
+    "Check the connected DB. A target from another DB was not selected automatically.",
+    "请检查连接的数据库。未自动选择来自另一数据库的目标账户。",
+    "接続DBを確認してください。別DBから渡された対象アカウントは自動選択していません。"
+  ],
+  "sqlh.capability.scoped": [
+    "DB 사용자 제한뷰 조회 가능",
+    "DB-user scoped view readable",
+    "可查询数据库用户限制视图",
+    "DBユーザー制限ビューを参照可能"
+  ]
+}

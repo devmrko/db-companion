@@ -47,18 +47,22 @@ public class AiSqlHistoryAccessService {
             default -> throw new IllegalArgumentException("Unknown SQL history source");
         };
     }
+    public static List<String> probes(String name,String auditView,boolean scoped){
+        return scoped&&"cache".equals(name)?List.of(com.dbcompanion.model.OwnSqlCacheView.probe()):probes(name,auditView);
+    }
     public Map<String, Access> inspect(PoolSession session) {
         synchronized (session) {
             source.bind(session.pool(), session.metadata().info().username());
             try {
                 var result = new LinkedHashMap<String, Access>();
                 for (String name : List.of("mapping", "cache", "awr", "audit", "policies")) {
+                    boolean scoped="cache".equals(name)&&!"ADMIN".equals(session.metadata().info().username());
                     try {
                         read.execute(status -> {
-                            for (String sql : probes(name, name.equals("audit") ? repository.auditView() : "")) jdbc.queryForList(sql);
+                            for (String sql : probes(name, name.equals("audit") ? repository.auditView() : "",scoped)) jdbc.queryForList(sql);
                             return null;
                         });
-                        result.put(name, Access.allowed());
+                        result.put(name, scoped?new Access(true,0,"scoped"):Access.allowed());
                     } catch (RuntimeException ex) {
                         result.put(name, Access.denied(AiSqlHistoryService.failure(ex, name).code()));
                     }

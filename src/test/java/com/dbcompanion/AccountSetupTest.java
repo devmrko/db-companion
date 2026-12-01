@@ -99,7 +99,7 @@ class AccountSetupTest {
             .anySatisfy(sql->assertThat(sql).contains("GRANT CREATE TABLE TO \"APP_TEST\";"))
             .anySatisfy(sql->assertThat(sql).contains("GRANT CREATE SEQUENCE TO \"APP_TEST\";"));
         assertThat(AccountSetupService.privilegeSql("APP_TEST","TEXT")).containsExactly("GRANT EXECUTE ON CTXSYS.CTX_DDL TO \"APP_TEST\"");
-        assertThat(AccountSetupService.privilegeSql("APP_TEST","SQL_CACHE")).containsExactly("GRANT SELECT ON SYS.V_$SQL TO \"APP_TEST\"");
+        assertThatThrownBy(()->AccountSetupService.privilegeSql("APP_TEST","SQL_CACHE")).isInstanceOf(AiAssistant.Failure.class);
         for(String operation:List.of("DBA","ANY","TEXT; DROP USER X"))assertThatThrownBy(()->AccountSetupService.privilegeSql("APP_TEST",operation)).isInstanceOf(AiAssistant.Failure.class);
         int[] writes={0};
         var service=new AccountSetupService(){

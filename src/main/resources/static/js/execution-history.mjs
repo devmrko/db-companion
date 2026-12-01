@@ -108,6 +108,7 @@ if (typeof document !== 'undefined') {
           if(sourceNote && data.source==='cache'){
             sourceNote.textContent=t('sqlh.detail.cacheNote','공유 커서의 누적 통계입니다. 검색 기간이나 마지막 1회에 걸린 시간이 아닙니다. 파싱 사용자는 최초 커서 작성자이며 매 실행의 사용자 목록이 아닙니다. 시간에는 파싱·실행·인출이 포함되며 병렬 작업은 합산될 수 있습니다. GENERATE 호출 시간과 생성된 SQL의 조회 시간은 서로 다릅니다.');sourceNote.hidden=false;
           }
+          if(sourceNote && data.source==='own-cache'){sourceNote.textContent=t('ownSqlCache.scope','DB 로그인 사용자와 파싱 스키마로 제한한 커서 부분집합입니다. 전체 실행 이력이나 공유 계정의 최종 사용자별 이력이 아닙니다.');sourceNote.hidden=false;}
           if(sourceNote && data.source==='audit'){
             sourceNote.textContent=t('nativeHistory.audit.note','감사 기록의 호출 SQL·바인드 값입니다. 바인드 값은 반환 결과 보관이 아니며, RETURN_CODE=0만으로 AI·Tool 실행 성공을 판단할 수 없습니다.');sourceNote.hidden=false;
           }

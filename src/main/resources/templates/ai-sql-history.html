@@ -12,13 +12,13 @@
   <nav th:replace="~{fragments/sql-history-sources :: sources(${kind})}"></nav>
   <section th:replace="~{fragments/sql-history-sources :: access}"></section>
   <section class="app-card" data-execution-history data-execution-mode="history">
-    <div class="app-card-heading"><h2><span th:text="${#messages.msg('sqlh.' + kind)}"></span>
+    <div class="app-card-heading"><h2><span th:text="${#messages.msg(ownSqlCacheScope == true && kind == 'cache' ? 'ownSqlCache.title' : 'sqlh.' + kind)}"></span>
       <button type="button" class="app-help-button" data-execution-help popovertarget="sql-source-help" aria-controls="sql-source-help" aria-expanded="false" th:aria-label="#{sqlh.help}">?</button></h2>
       <span class="app-muted" th:text="${info.username} + #{ui.7a3c79456d33}"></span>
     </div>
     <div id="sql-source-help" class="app-help-tooltip app-execution-access-help" popover="auto" role="tooltip">
       <p th:text="${#messages.msg('sqlh.help.' + kind)}"></p>
-      <p th:text="${#messages.msg('sqlh.access.' + kind)}"></p>
+      <p th:text="${#messages.msg(ownSqlCacheScope == true && kind == 'cache' ? 'ownSqlCache.scope' : 'sqlh.access.' + kind)}"></p>
       <p th:text="#{sqlh.help.common}"></p>
       <p th:text="#{sqlh.help.match}"></p>
     </div>
@@ -37,7 +37,7 @@
       <label th:if="${kind == 'awr'}" class="app-sql-history-consent"><input type="checkbox" name="awrAllowed" value="true" th:checked="${awrAllowed}" required><span th:text="#{sqlh.awr.allow}"></span></label>
       <button type="submit" class="btn app-btn app-btn-secondary" th:text="#{ui.4b8d541ebe6d}">검색</button>
     </form>
-    <p class="app-muted app-sql-scope" th:if="${kind == 'cache' && sqlSourceBlocked != true}" th:text="#{sqlh.cache.scope}"></p>
+    <p class="app-muted app-sql-scope" th:if="${kind == 'cache' && sqlSourceBlocked != true}" th:text="${#messages.msg(ownSqlCacheScope == true ? 'ownSqlCache.scope' : 'sqlh.cache.scope')}"></p>
     <div class="app-alert is-error" role="alert" th:if="${inputError}" th:text="${inputError}"></div>
     <p class="app-card-note" th:if="${result == null && inputError == null && sqlSourceBlocked != true}" th:text="#{sqlh.start}"></p>
     <th:block th:if="${result != null}">

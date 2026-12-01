@@ -72,12 +72,15 @@ public class AiSqlHistoryRepository {
         return view;
     }
     public static Statement listStatement(Query q, String auditView) {
+        return listStatement(q,auditView,false);
+    }
+    public static Statement listStatement(Query q, String auditView,boolean scoped) {
         var args = new ArrayList<Object>(); String sql;
         if (q.source() == Source.cache) {
             String kind = kind(q, "s.SQL_FULLTEXT", args); args.addAll(dates(q));
             sql = "SELECT s.SQL_ID K1, TO_CHAR(s.CHILD_NUMBER) K2, TO_CHAR(s.CON_ID) K3, RAWTOHEX(s.CHILD_ADDRESS) K4, s.FIRST_LOAD_TIME K5, "
                     + date("s.LAST_ACTIVE_TIME") + " OBSERVED, s.SQL_ID SQL_IDENT, s.PARSING_SCHEMA_NAME ACTOR, " + kind + " KIND, TO_CHAR(s.EXECUTIONS) TOTAL, SUBSTR(s.SQL_TEXT,1,500) PREVIEW "
-                    + "FROM SYS.V_$SQL s WHERE " + interval("s.LAST_ACTIVE_TIME") + " AND " + cacheMatch(q, args)
+                    + "FROM "+(scoped?com.dbcompanion.model.OwnSqlCacheView.QUALIFIED:"SYS.V_$SQL")+" s WHERE " + interval("s.LAST_ACTIVE_TIME") + " AND " + cacheMatch(q, args)
                     + filters(q, "s.SQL_ID", "s.SQL_FULLTEXT", "s.PARSING_SCHEMA_NAME", args)
                     + " ORDER BY s.LAST_ACTIVE_TIME DESC, s.SQL_ID, s.CON_ID, s.CHILD_NUMBER, s.CHILD_ADDRESS";
         } else if (q.source() == Source.awr) {
@@ -105,7 +108,10 @@ public class AiSqlHistoryRepository {
         return new Statement(sql + " OFFSET ? ROWS FETCH NEXT 11 ROWS ONLY", List.copyOf(args));
     }
     public Page page(Query query) {
-        var statement = listStatement(query, query.source() == Source.audit ? auditView() : "");
+        return page(query,false);
+    }
+    public Page page(Query query,boolean scoped) {
+        var statement = listStatement(query, query.source() == Source.audit ? auditView() : "",scoped);
         int keys = switch (query.source()) { case cache -> 5; case awr -> 4; case audit -> 8; };
         return Page.of(jdbc.query(statement.sql(), (r, i) -> {
             var key = new ArrayList<String>(); for (int k = 1; k <= keys; k++) key.add(r.getString("K" + k));
@@ -114,16 +120,19 @@ public class AiSqlHistoryRepository {
         }, statement.args().toArray()), query.page());
     }
     public static Statement detailStatement(Selection selected, String auditView) {
+        return detailStatement(selected,auditView,false);
+    }
+    public static Statement detailStatement(Selection selected, String auditView,boolean scoped) {
         var key = selected.item().keys(); var args = new ArrayList<Object>(key); String sql;
         switch (selected.query().source()) {
             case cache -> sql = "SELECT s.SQL_ID, s.CHILD_NUMBER, s.CON_ID, s.PARSING_SCHEMA_NAME, s.PARSING_USER_ID, "
-                    + "(SELECT u.USERNAME FROM SYS.ALL_USERS u WHERE u.USER_ID=s.PARSING_USER_ID) PARSING_USER_NAME, s.FIRST_LOAD_TIME, "
+                    + (scoped?"SYS_CONTEXT('USERENV','SESSION_USER')":"(SELECT u.USERNAME FROM SYS.ALL_USERS u WHERE u.USER_ID=s.PARSING_USER_ID)")+" PARSING_USER_NAME, s.FIRST_LOAD_TIME, "
                     + date("s.LAST_ACTIVE_TIME") + " LAST_ACTIVE_TIME, s.EXECUTIONS, "
                     + "ROUND(s.ELAPSED_TIME/1000000,6) ELAPSED_SECONDS_TOTAL, "
                     + "ROUND(s.ELAPSED_TIME/NULLIF(s.EXECUTIONS,0)/1000000,6) ELAPSED_SECONDS_PER_EXECUTION, "
                     + "ROUND(s.CPU_TIME/1000000,6) CPU_SECONDS_TOTAL, ROUND(s.PLSQL_EXEC_TIME/1000000,6) PLSQL_SECONDS_TOTAL, "
-                    + "s.ROWS_PROCESSED, s.MODULE, s.ACTION, s.SQL_FULLTEXT FULL_SQL "
-                    + "FROM SYS.V_$SQL s WHERE s.SQL_ID=? AND s.CHILD_NUMBER=TO_NUMBER(?) AND s.CON_ID=TO_NUMBER(?) AND RAWTOHEX(s.CHILD_ADDRESS)=? AND s.FIRST_LOAD_TIME=? AND " + match(selected.query(), "s.SQL_FULLTEXT", args);
+                    + "s.ROWS_PROCESSED, "+(scoped?"CAST(NULL AS VARCHAR2(64)) MODULE, CAST(NULL AS VARCHAR2(64)) ACTION":"s.MODULE, s.ACTION")+", s.SQL_FULLTEXT FULL_SQL "
+                    + "FROM "+(scoped?com.dbcompanion.model.OwnSqlCacheView.QUALIFIED:"SYS.V_$SQL")+" s WHERE s.SQL_ID=? AND s.CHILD_NUMBER=TO_NUMBER(?) AND s.CON_ID=TO_NUMBER(?) AND RAWTOHEX(s.CHILD_ADDRESS)=? AND s.FIRST_LOAD_TIME=? AND " + match(selected.query(), "s.SQL_FULLTEXT", args);
             case awr -> sql = "SELECT t.DBID, t.SQL_ID, t.CON_DBID, t.CON_ID, t.SQL_TEXT FULL_SQL FROM SYS.DBA_HIST_SQLTEXT t "
                     + "WHERE t.DBID=TO_NUMBER(?) AND t.SQL_ID=? AND NVL(TO_CHAR(t.CON_DBID),'-')=? AND NVL(TO_CHAR(t.CON_ID),'-')=? AND " + match(selected.query(), "t.SQL_TEXT", args);
             case audit -> sql = "SELECT a.DBID, a.INSTANCE_ID, a.SESSIONID, a.ENTRY_ID, a.STATEMENT_ID, a.EXECUTION_ID, a.SCN, "
@@ -135,13 +144,16 @@ public class AiSqlHistoryRepository {
         return new Statement(sql + " FETCH FIRST 2 ROWS ONLY", List.copyOf(args));
     }
     public Detail detail(Selection selected) {
-        var statement = detailStatement(selected, selected.query().source() == Source.audit ? auditView() : "");
+        return detail(selected,false);
+    }
+    public Detail detail(Selection selected,boolean scoped) {
+        var statement = detailStatement(selected, selected.query().source() == Source.audit ? auditView() : "",scoped);
         var rows = jdbc.query(statement.sql(), (r, i) -> new Detail(fields(r, "FULL_SQL"), r.getString("FULL_SQL")), statement.args().toArray());
         if (rows.size() > 1) throw new AmbiguousRecord();
         if (rows.isEmpty()) return null;
         var detail = rows.getFirst();
         if (selected.query().source() == Source.cache)
-            return new Detail(detail.fields(), detail.sql(), "cache", mapping(selected));
+            return scoped?new Detail(detail.fields(),detail.sql(),"own-cache",null):new Detail(detail.fields(), detail.sql(), "cache", mapping(selected));
         if (selected.query().source() != Source.awr) return new Detail(detail.fields(), detail.sql(), "audit", null);
         var fields = new ArrayList<>(detail.fields());
         fields.add(new Field("SNAPSHOT_INTERVAL_DB", selected.item().time()));
