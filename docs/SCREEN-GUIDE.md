@@ -121,6 +121,8 @@ Inspect database links, external tables, network ACLs, and mounted catalogs. Sup
 
 Metadata visibility or an enabled status does not prove remote connectivity. Catalog registration is a database change; ordinary metadata inspection is not a query of remote business rows.
 
+On the **Network ACL** tab, ADMIN (with ADMIN selected) can **Add host ACE** for one exact DNS host, an optional port range and `connect`, `resolve` or `http` for a local database user, using [`DBMS_NETWORK_ACL_ADMIN.APPEND_HOST_ACE`](https://docs.oracle.com/en/database/oracle/oracle-database/26/arpls/DBMS_NETWORK_ACL_ADMIN.html). In the all-ACL view, a plain direct grant (GRANT, not inverted, no time window, database user) shows **Remove this privilege**, which runs `REMOVE_HOST_ACE` for that one privilege and keeps an empty ACL. The database does not record which tool created an ACE, so the screen limits removal to this shape, shows the previous state and SQL, and requires typing the user, privilege and host. The state is read again before and after the call. Autonomous Database needs no network ACL for OCI Object Storage access with `DBMS_CLOUD`.
+
 ### Credential
 
 Inspect accessible credential names, owners, status, and non-secret metadata. Use the screen to check the database-side credential configuration associated with integrations.

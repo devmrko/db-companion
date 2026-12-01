@@ -24,6 +24,13 @@ class ExternalSourcesHttpTest {
             assertThat(client.send(HttpRequest.newBuilder(uri).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString("{}" )).build(),HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(403);
         }
     }
+    @Test void networkAclChangesRequireLoginAndCsrf() throws Exception {
+        var client=HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
+        for(String path:List.of("preview","apply")){
+            var uri=URI.create("http://127.0.0.1:"+port+"/db/external-sources/acl/manage/"+path);
+            assertThat(client.send(HttpRequest.newBuilder(uri).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString("{}")).build(),HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(403);
+        }
+    }
     @Test void readEndpointsRequireLoginAndPostIsBlocked() throws Exception {
         var client=HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
         for(String path:List.of("/db/external-sources","/db/external-sources/list?schema=APP&kind=links","/db/external-sources/detail?schema=APP&kind=tables&owner=APP&name=T","/db/external-sources/acl","/db/external-sources/acl/schema?schema=APP","/db/external-sources/catalogs","/db/external-sources/catalogs/detail?name=T")){

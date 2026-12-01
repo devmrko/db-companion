@@ -43,6 +43,7 @@ public final class ExternalSources {
         private AclCatalog acl;
         private final Map<String,SchemaAcl.Catalog> schemaAcls=new HashMap<>();
         private void forgetAcl(){acl=null;schemaAcls.clear();}
+        public synchronized void invalidateAcl(){forgetAcl();}
         public synchronized AclCatalog acl(boolean refresh,Supplier<AclCatalog> loader){
             if(refresh)forgetAcl();
             if(acl!=null)return acl;

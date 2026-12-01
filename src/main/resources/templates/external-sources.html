@@ -30,6 +30,7 @@ SELECT * FROM user_host_aces;
 SELECT grantee, granted_role, default_role
 FROM dba_role_privs
 WHERE grantee IN (:schema_name, 'PUBLIC');</pre></div></details>
+        <button class="btn app-btn app-btn-primary" type="button" data-external-acl-add hidden th:text="#{aclManage.open}"></button>
         <details class="app-dds-help" data-external-catalog-help hidden><summary th:aria-label="#{catalog.helpTitle}">?</summary><div><p th:text="#{catalog.help}"></p><pre>SELECT catalog_name, catalog_type, is_enabled
 FROM user_mounted_catalogs
 ORDER BY catalog_name;</pre></div></details>
@@ -42,6 +43,31 @@ ORDER BY catalog_name;</pre></div></details>
     </div>
     <section class="app-card app-dds-detail app-external-detail" data-external-detail aria-live="polite" hidden></section>
     <input type="hidden" data-catalog-csrf th:value="${_csrf != null ? _csrf.token : ''}" th:attr="data-csrf-header=${_csrf != null ? _csrf.headerName : ''}">
+    <dialog class="app-preview-dialog app-profile-editor-compact" data-am-dialog aria-labelledby="am-title">
+      <header class="app-preview-header"><h2 id="am-title" data-am-title></h2><button type="button" class="btn app-btn app-btn-quiet" data-am-close th:text="#{catalogOps.close}"></button></header>
+      <div class="app-editor-form">
+        <details class="app-assistant-help"><summary th:text="#{aclManage.helpTitle}"></summary><p th:text="#{aclManage.help}"></p></details>
+        <form data-am-form class="app-creation-grid">
+          <label class="app-field"><span th:text="#{aclManage.host}"></span><input class="form-control" data-am-host maxlength="253" required autocomplete="off" spellcheck="false" placeholder="objectstorage.example.com"></label>
+          <label class="app-field"><span th:text="#{aclManage.principal}"></span><input class="form-control" data-am-principal maxlength="128" required autocomplete="off" spellcheck="false"></label>
+          <label class="app-field"><span th:text="#{aclManage.lowerPort}"></span><input class="form-control" type="number" min="1" max="65535" data-am-lower></label>
+          <label class="app-field"><span th:text="#{aclManage.upperPort}"></span><input class="form-control" type="number" min="1" max="65535" data-am-upper></label>
+          <fieldset class="app-field"><legend th:text="#{aclManage.privileges}"></legend>
+            <label class="app-check-field"><input type="checkbox" value="connect" data-am-privilege><span>connect</span></label>
+            <label class="app-check-field"><input type="checkbox" value="resolve" data-am-privilege><span>resolve</span></label>
+            <label class="app-check-field"><input type="checkbox" value="http" data-am-privilege checked><span>http</span></label>
+          </fieldset>
+        </form>
+        <p role="status" class="app-filter-message" data-am-message></p>
+        <section data-am-review hidden>
+          <p class="app-alert" data-am-warning></p>
+          <pre class="app-preview-source" data-am-sql></pre>
+          <label class="app-field"><span data-am-confirm-label></span><input class="form-control" data-am-confirm autocomplete="off" spellcheck="false"></label>
+          <label class="app-check-field"><input type="checkbox" data-am-consent><span th:text="#{aclManage.consent}"></span></label>
+        </section>
+        <div class="app-assistant-actions"><button type="button" class="btn app-btn app-btn-quiet" data-am-preview th:text="#{aclManage.preview}"></button><button type="button" class="btn app-btn app-btn-primary" data-am-apply disabled th:text="#{aclManage.apply}"></button></div>
+      </div>
+    </dialog>
     <dialog class="app-preview-dialog app-profile-editor-compact" data-catalog-dialog aria-labelledby="catalog-mount-title">
       <header class="app-preview-header"><h2 id="catalog-mount-title" th:text="#{catalogOps.register}"></h2><button type="button" class="btn app-btn app-btn-quiet" data-catalog-close th:text="#{catalogOps.close}"></button></header>
       <div class="app-editor-form">
