@@ -15,6 +15,7 @@ vendor support commitment. Product names identify the systems with which it work
 - Wallet selection at login and database connections scoped to the login session.
 - [Schema permission sets](docs/how-to/schema-permission-sets.md): ADMIN can preview and apply a Basic subset, feature subsets, or a Full set for schema development and operations to new or existing accounts. DDS administration and OCI setup have separate workflows.
 - [DB-user parsing cache](docs/how-to/schema-user-sql-cache.md): prepare an ADMIN-owned restricted view for one existing DB account without granting the shared SYS SQL cache directly.
+- All pages share a bottom-center server-wait timer with concurrent request counts. Select AI keeps its separate server-stage history; the floating timer measures browser-observed response waiting.
 - Table/view filtering by schema, name, or Select AI profile object list.
 - Table/view/column comments, annotations, constraints, and optional change-history controls.
 - Select AI profile and Agent/Team/Task/Tool inspection and supported editing workflows.
