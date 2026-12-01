@@ -47,5 +47,21 @@
   "catalogOps.field.SCHEMA_DESCRIPTION": ["설명", "Description", "描述", "説明"],
   "catalogOps.field.TABLE_DESCRIPTION": ["설명", "Description", "描述", "説明"],
   "catalogOps.field.DESCRIPTION": ["설명", "Description", "描述", "説明"],
-  "catalogOps.field.COMMENTS": ["코멘트", "Comment", "注释", "コメント"]
+  "catalogOps.field.COMMENTS": ["코멘트", "Comment", "注释", "コメント"],
+  "catalogOps.changeTitle": ["등록 변경", "Change registration", "更改登记", "登録の変更"],
+  "catalogOps.action.ENABLE": ["활성화", "Enable", "启用", "有効化"],
+  "catalogOps.action.DISABLE": ["비활성화", "Disable", "停用", "無効化"],
+  "catalogOps.action.UNMOUNT": ["등록 해제 (UNMOUNT)", "Unregister (UNMOUNT)", "取消登记 (UNMOUNT)", "登録解除 (UNMOUNT)"],
+  "catalogOps.warn.ENABLE": ["IS_ENABLED 속성을 YES로 바꿉니다. 카탈로그 검색·메타데이터 조회 대상에 다시 포함됩니다.", "Sets IS_ENABLED to YES. The catalog is included in catalog search and metadata reads again.", "将 IS_ENABLED 设为 YES。目录将重新包含在目录搜索和元数据查询中。", "IS_ENABLED を YES にします。カタログ検索とメタデータ照会の対象に再び含まれます。"],
+  "catalogOps.warn.DISABLE": ["IS_ENABLED 속성을 NO로 바꿉니다. 등록과 연결 정보는 유지되지만 메타데이터가 갱신되지 않고 화면·API에서 조회할 수 없습니다.", "Sets IS_ENABLED to NO. Registration and connection details remain, but metadata is not updated and cannot be read from the UI or API.", "将 IS_ENABLED 设为 NO。登记和连接信息保留，但元数据不再更新，且无法通过界面或 API 查询。", "IS_ENABLED を NO にします。登録と接続情報は残りますが、メタデータは更新されず、画面や API から照会できません。"],
+  "catalogOps.warn.UNMOUNT": ["DBMS_CATALOG.UNMOUNT로 이 카탈로그 등록을 삭제합니다. DB Link·Credential·원격 데이터는 삭제하지 않습니다. 되돌리려면 다시 등록해야 합니다.", "Deletes this catalog registration with DBMS_CATALOG.UNMOUNT. The DB link, credentials and remote data are not deleted. Register again to undo.", "使用 DBMS_CATALOG.UNMOUNT 删除此目录登记。不会删除 DB Link、凭据或远程数据。如需恢复，请重新登记。", "DBMS_CATALOG.UNMOUNT でこのカタログ登録を削除します。DB Link・資格情報・リモートデータは削除しません。元に戻すには再登録してください。"],
+  "catalogOps.changeConfirm": ["확인 문구 입력: {0}", "Type the confirmation: {0}", "输入确认文字：{0}", "確認文字を入力: {0}"],
+  "catalogOps.changeConsent": ["대상 카탈로그·SQL·영향을 확인했습니다", "I reviewed the catalog, SQL and impact", "已确认目标目录、SQL 及影响", "対象カタログ・SQL・影響を確認しました"],
+  "catalogOps.changeApply": ["확인한 변경 실행", "Run the reviewed change", "执行已确认的更改", "確認した変更を実行"],
+  "catalogOps.changeReview": ["SQL과 영향을 확인한 뒤 확인 문구를 입력하세요.", "Review the SQL and impact, then type the confirmation.", "确认 SQL 和影响后输入确认文字。", "SQL と影響を確認してから確認文字を入力してください。"],
+  "catalogOps.changeVerified": ["변경 후 등록 목록 재조회 결과가 일치합니다.", "The refreshed registration list matches the change.", "更改后重新查询的登记列表与预期一致。", "変更後に再照会した登録一覧が一致しました。"],
+  "catalogOps.changeUncertain": ["변경 호출 후 결과를 확정하지 못했습니다. 자동 재시도하지 않습니다. 카탈로그 목록을 새로고침해 확인해 주세요.", "Could not confirm the result after the call. No automatic retry. Refresh the catalog list to check.", "调用后无法确认结果。不会自动重试。请刷新目录列表确认。", "呼び出し後に結果を確定できませんでした。自動再試行はしません。カタログ一覧を更新して確認してください。"],
+  "catalogOps.stateChanged": ["카탈로그 상태가 이미 바뀌었습니다. 목록을 새로고침해 확인해 주세요.", "The catalog state has already changed. Refresh the list to check.", "目录状态已更改。请刷新列表确认。", "カタログの状態が既に変わっています。一覧を更新して確認してください。"],
+  "catalogOps.changeHelpTitle": ["등록 변경 도움말", "Registration change help", "登记更改帮助", "登録変更のヘルプ"],
+  "catalogOps.changeHelp": ["로그인 계정의 기존 등록만 변경합니다. 활성/비활성은 DBMS_CATALOG.UPDATE_CATALOG_PROPERTY의 IS_ENABLED 속성, 삭제는 DBMS_CATALOG.UNMOUNT를 사용합니다. 다른 속성은 변경하지 않습니다. DWROLE 등 DBMS_CATALOG 실행 권한이 필요합니다.", "Changes only existing registrations of the signed-in account. Enable/disable uses the IS_ENABLED property of DBMS_CATALOG.UPDATE_CATALOG_PROPERTY; delete uses DBMS_CATALOG.UNMOUNT. No other property is changed. Requires DBMS_CATALOG execution privileges such as DWROLE.", "仅更改登录账户的现有登记。启用/停用使用 DBMS_CATALOG.UPDATE_CATALOG_PROPERTY 的 IS_ENABLED 属性，删除使用 DBMS_CATALOG.UNMOUNT。不更改其他属性。需要 DWROLE 等 DBMS_CATALOG 执行权限。", "ログインアカウントの既存登録のみ変更します。有効/無効は DBMS_CATALOG.UPDATE_CATALOG_PROPERTY の IS_ENABLED 属性、削除は DBMS_CATALOG.UNMOUNT を使用します。他の属性は変更しません。DWROLE など DBMS_CATALOG の実行権限が必要です。"]
 }

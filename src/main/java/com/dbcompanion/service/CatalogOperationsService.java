@@ -78,6 +78,50 @@ public class CatalogOperationsService {
             }catch(RuntimeException ex){return new Receipt(prepared.view().catalog(),"UNCONFIRMED",ExternalSourcesRepository.error(ex));}
         }
     }
+    private com.dbcompanion.model.MountedCatalogs.Entry registered(String name){
+        var list=mounted.list();readable(list);
+        return list.items().stream().filter(e->e.name().equals(name)).findFirst()
+            .orElseThrow(()->failure("catalogOps.listRequired","등록 목록을 확인할 수 없습니다. 새로고침 후 다시 확인해 주세요."));
+    }
+    private static Failure stateFailure(){return failure("catalogOps.stateChanged","카탈로그 상태가 이미 바뀌었습니다. 목록을 새로고침해 확인해 주세요.");}
+    public ChangePreview previewChange(PoolSession session,String name,Action action){
+        CatalogOperations.identifier(name);if(action==null)throw new IllegalArgumentException("Missing action");
+        synchronized(session){
+            var prepared=transaction(session,false,()->{
+                var entry=registered(name);
+                try{CatalogOperations.allowed(action,entry.enabled());}catch(IllegalStateException ex){throw stateFailure();}
+                var api=repository.api();repository.requireApi(api,CatalogOperationsRepository.method(action));
+                var view=new ChangePreview(UUID.randomUUID().toString(),entry.name(),action,CatalogOperations.confirmation(action,entry.name()),
+                    CatalogOperationsRepository.changePreviewSql(api,action,entry.name()));
+                return new ChangePrepared(view,entry.type(),entry.enabled(),api.sql(),Instant.now().plusSeconds(300));
+            });
+            state(session).prepare(prepared);return prepared.view();
+        }
+    }
+    public Receipt applyChange(PoolSession session,String token,String confirmation){
+        synchronized(session){
+            ChangePrepared prepared=state(session).consumeChange(token,confirmation,Instant.now());var view=prepared.view();var attempted=new AtomicBoolean();
+            try{
+                transaction(session,true,()->{
+                    var entry=registered(view.catalog());
+                    if(!java.util.Objects.equals(entry.type(),prepared.type())||!java.util.Objects.equals(entry.enabled(),prepared.enabled()))throw stateFailure();
+                    var api=repository.api();repository.requireApi(api,CatalogOperationsRepository.method(view.action()));
+                    if(!api.sql().equals(prepared.api()))throw stateFailure();
+                    attempted.set(true);repository.change(api,view.action(),view.catalog());return null;
+                });
+            }catch(RuntimeException ex){
+                if(!attempted.get())throw ex;
+                throw new Failure(409,UiMessages.text("catalogOps.changeUncertain","변경 호출 후 결과를 확정하지 못했습니다. 자동 재시도하지 않습니다. 카탈로그 목록을 새로고침해 확인해 주세요.")+" · "+CatalogOperationsRepository.method(view.action())+" · "+ExternalSourcesRepository.error(ex));
+            }finally{if(attempted.get())session.metadata().externalSources().mounted().clear();}
+            try{
+                var list=catalogs.list(session,true);
+                if(!list.status().equals("AVAILABLE"))return new Receipt(view.catalog(),"UNCONFIRMED",list.error());
+                var after=list.items().stream().filter(e->e.name().equals(view.catalog())).findFirst();
+                boolean ok=view.action()==Action.UNMOUNT?after.isEmpty():after.isPresent()&&CatalogOperations.enabled(after.get().enabled())==(view.action()==Action.ENABLE);
+                return new Receipt(view.catalog(),ok?"VERIFIED":"UNCONFIRMED","");
+            }catch(RuntimeException ex){return new Receipt(view.catalog(),"UNCONFIRMED",ExternalSourcesRepository.error(ex));}
+        }
+    }
     private static Failure failure(String key,String fallback,RuntimeException ex){return new Failure(409,UiMessages.text(key,fallback)+" · MOUNT_DB_LINK · "+ExternalSourcesRepository.error(ex));}
     public Grid browse(PoolSession session,String name,Level level,String schema,String table){
         CatalogOperations.identifier(name);if(level!=Level.schemas)CatalogOperations.identifier(schema);if(level==Level.columns)CatalogOperations.identifier(table);

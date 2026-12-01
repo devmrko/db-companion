@@ -59,3 +59,11 @@ test('registration and browse help preserve all four languages and public fields
   }
   assert.match(messages['catalogOps.help'][0],/External Table/);assert.match(messages['catalogOps.browseHelp'][0],/캐시.*비동기/);
 });
+test('catalog registration changes offer one toggle plus unmount and require exact typed confirmation',async()=>{
+  const {catalogActions,canApplyChange}=await import('../../main/resources/static/js/catalog-operations.mjs');
+  assert.deepEqual(catalogActions('YES'),['DISABLE','UNMOUNT']);
+  assert.deepEqual(catalogActions('NO'),['ENABLE','UNMOUNT']);
+  const plan={confirmation:'CAT'};
+  assert.equal(canApplyChange(plan,'CAT',true,false),true);
+  for(const args of [[null,'CAT',true,false],[plan,'cat',true,false],[plan,'CAT',false,false],[plan,'CAT',true,true]])assert.equal(canApplyChange(...args),false);
+});

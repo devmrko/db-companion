@@ -11,6 +11,15 @@ public final class CatalogOperations {
     public record Preview(String token,String catalog,String owner,String link,String sql) {}
     public record Prepared(Preview view,Link link,String api,Instant expires) {}
     public record Receipt(String catalog,String status,String error) {}
+    /** Documented DBMS_CATALOG changes for an existing registration: IS_ENABLED property or UNMOUNT. */
+    public enum Action { ENABLE, DISABLE, UNMOUNT }
+    public record ChangePreview(String token,String catalog,Action action,String confirmation,String sql) {}
+    public record ChangePrepared(ChangePreview view,String type,String enabled,String api,Instant expires) {}
+    public static void allowed(Action action,String enabled){
+        if(action==Action.ENABLE&&enabled(enabled)||action==Action.DISABLE&&!enabled(enabled))throw new IllegalStateException("Catalog already in requested state");
+    }
+    /** Unmount needs the exact catalog name; property changes reuse the action name. */
+    public static String confirmation(Action action,String catalog){return action==Action.UNMOUNT?catalog:action.name()+" "+catalog;}
     public enum Level { schemas, tables, columns }
     public record Key(String catalog,Level level,String schema,String table) {}
     public record Grid(List<String> fields,List<Map<String,String>> rows) {
@@ -44,6 +53,7 @@ public final class CatalogOperations {
     }
     public static final class State {
         private Prepared prepared;
+        private ChangePrepared change;
         private final Map<Key,Grid> grids=new LinkedHashMap<>(32,.75f,true);
         public synchronized void prepare(Prepared value){prepared=value;}
         public synchronized Prepared consume(String token,Instant now){
@@ -52,12 +62,19 @@ public final class CatalogOperations {
             if(!now.isBefore(result.expires()))throw new IllegalArgumentException("Expired confirmation");
             return result;
         }
+        public synchronized void prepare(ChangePrepared value){change=value;}
+        public synchronized ChangePrepared consumeChange(String token,String confirmation,Instant now){
+            if(change==null||token==null||!change.view().token().equals(token))throw new IllegalArgumentException("Invalid confirmation");
+            ChangePrepared result=change;change=null;
+            if(!now.isBefore(result.expires())||!result.view().confirmation().equals(confirmation))throw new IllegalArgumentException("Expired or mismatched confirmation");
+            return result;
+        }
         public synchronized Grid grid(Key key,Supplier<Grid> loader){
             if(grids.containsKey(key))return grids.get(key);
             Grid result=Objects.requireNonNull(loader.get());grids.put(key,result);
             while(grids.size()>24)grids.remove(grids.keySet().iterator().next());
             return result;
         }
-        public synchronized void clear(){grids.clear();prepared=null;}
+        public synchronized void clear(){grids.clear();prepared=null;change=null;}
     }
 }

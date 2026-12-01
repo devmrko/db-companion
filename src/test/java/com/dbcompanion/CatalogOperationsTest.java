@@ -126,8 +126,35 @@ class CatalogOperationsTest {
     }
     @Test void registrationAndBrowsingNeverCreateLinksGrantOrReadBusinessRows() throws Exception {
         var text=Files.readString(Path.of("src/main/java/com/dbcompanion/repository/CatalogOperationsRepository.java"));
-        assertThat(text).doesNotContain("CREATE DATABASE LINK","GRANT ","PREFILL_CATALOG_CACHE","FLUSH_CATALOG_CACHE","GENERATE_TABLE_SELECT","OPEN_CURSOR","UNMOUNT(","DBMS_CLOUD");
+        assertThat(text).doesNotContain("CREATE DATABASE LINK","GRANT ","PREFILL_CATALOG_CACHE","FLUSH_CATALOG_CACHE","GENERATE_TABLE_SELECT","OPEN_CURSOR","DBMS_CLOUD");
+        // UNMOUNT exists only in the confirmed change SQL and its preview text.
+        assertThat(text.split("\\.UNMOUNT\\(",-1)).hasSize(3);
         var service=Files.readString(Path.of("src/main/java/com/dbcompanion/service/CatalogOperationsService.java"));
         assertThat(service).contains("source.bind(session.pool(),session.metadata().info().username())","finally{source.clear();}","consume(token,Instant.now())","attempted.set(true)");
+    }
+    @Test void registrationChangesUseOnlyDocumentedPropertyOrUnmountWithTypedConfirmation(){
+        assertThat(CatalogOperationsRepository.changeSql(api,Action.UNMOUNT)).isEqualTo("BEGIN \"C##CLOUD$SERVICE\".\"DBMS_CATALOG\".UNMOUNT(catalog_name => ?); END;");
+        assertThat(CatalogOperationsRepository.changeSql(api,Action.DISABLE)).contains(".UPDATE_CATALOG_PROPERTY(catalog_name => ?, catalog_property => \"C##CLOUD$SERVICE\".\"DBMS_CATALOG\".PROP_IS_ENABLED, new_value => ?)");
+        assertThat(CatalogOperationsRepository.changePreviewSql(api,Action.DISABLE,"CAT")).contains("new_value => 'NO'");
+        assertThat(CatalogOperationsRepository.changePreviewSql(api,Action.ENABLE,"CAT")).contains("new_value => 'YES'");
+        assertThat(CatalogOperationsRepository.changePreviewSql(api,Action.UNMOUNT,"O'K")).contains("catalog_name => 'O''K'");
+        assertThat(CatalogOperations.confirmation(Action.UNMOUNT,"CAT")).isEqualTo("CAT");
+        assertThat(CatalogOperations.confirmation(Action.DISABLE,"CAT")).isEqualTo("DISABLE CAT");
+        CatalogOperations.allowed(Action.DISABLE,"YES");CatalogOperations.allowed(Action.ENABLE,"NO");CatalogOperations.allowed(Action.UNMOUNT,"NO");
+        assertThatThrownBy(()->CatalogOperations.allowed(Action.ENABLE,"YES")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(()->CatalogOperations.allowed(Action.DISABLE,"NO")).isInstanceOf(IllegalStateException.class);
+    }
+    @Test void changeConfirmationsAreOneUseExpireAndRequireExactText(){
+        var state=new State();var now=Instant.parse("2026-12-01T00:00:00Z");
+        var view=new ChangePreview("t","CAT",Action.UNMOUNT,"CAT","sql");
+        state.prepare(new ChangePrepared(view,"DB_LINK","YES",api.sql(),now.plusSeconds(300)));
+        assertThatThrownBy(()->state.consumeChange("t","cat",now)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(()->state.consumeChange("t","CAT",now)).isInstanceOf(IllegalArgumentException.class);
+        state.prepare(new ChangePrepared(view,"DB_LINK","YES",api.sql(),now.plusSeconds(300)));
+        assertThat(state.consumeChange("t","CAT",now).view().action()).isEqualTo(Action.UNMOUNT);
+        state.prepare(new ChangePrepared(view,"DB_LINK","YES",api.sql(),now));
+        assertThatThrownBy(()->state.consumeChange("t","CAT",now)).isInstanceOf(IllegalArgumentException.class);
+        state.prepare(new ChangePrepared(view,"DB_LINK","YES",api.sql(),now.plusSeconds(300)));state.clear();
+        assertThatThrownBy(()->state.consumeChange("t","CAT",now)).isInstanceOf(IllegalArgumentException.class);
     }
 }

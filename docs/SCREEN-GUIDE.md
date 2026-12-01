@@ -121,6 +121,8 @@ Inspect database links, external tables, network ACLs, and mounted catalogs. Sup
 
 Metadata visibility or an enabled status does not prove remote connectivity. Catalog registration is a database change; ordinary metadata inspection is not a query of remote business rows.
 
+In a selected catalog's detail, **Change registration** previews and runs one documented change at a time: enable or disable it through the `IS_ENABLED` property of [`DBMS_CATALOG.UPDATE_CATALOG_PROPERTY`](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/summary-dbms-catalog.html), or delete the registration with `DBMS_CATALOG.UNMOUNT`. Unmount requires typing the exact catalog name; it does not drop the database link, credentials or remote data. The list is read again after the call; an unconfirmed result is reported without an automatic retry.
+
 ### Credential
 
 Inspect accessible credential names, owners, status, and non-secret metadata. Use the screen to check the database-side credential configuration associated with integrations.

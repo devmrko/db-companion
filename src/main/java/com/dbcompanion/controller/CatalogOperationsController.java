@@ -2,6 +2,7 @@ package com.dbcompanion.controller;
 
 import com.dbcompanion.common.db.PoolSession;
 import com.dbcompanion.common.i18n.UiMessages;
+import com.dbcompanion.model.CatalogOperations.Action;
 import com.dbcompanion.model.CatalogOperations.Level;
 import com.dbcompanion.model.ExternalSources.Failure;
 import com.dbcompanion.repository.ExternalSourcesRepository;
@@ -19,6 +20,8 @@ public class CatalogOperationsController {
     public CatalogOperationsController(CatalogOperationsService service){this.service=service;}
     public record Draft(String owner,String link,String catalog) {}
     public record Confirmation(String token) {}
+    public record ChangeDraft(String catalog,Action action) {}
+    public record ChangeConfirmation(String token,String confirmation) {}
     @PostMapping("/preview")
     public ResponseEntity<?> preview(@RequestBody Draft body,HttpServletRequest request){
         return respond(request,()->service.preview(session(request),body.owner(),body.link(),body.catalog()));
@@ -26,6 +29,14 @@ public class CatalogOperationsController {
     @PostMapping("/mount")
     public ResponseEntity<?> mount(@RequestBody Confirmation body,HttpServletRequest request){
         return respond(request,()->service.mount(session(request),body.token()));
+    }
+    @PostMapping("/change/preview")
+    public ResponseEntity<?> previewChange(@RequestBody ChangeDraft body,HttpServletRequest request){
+        return respond(request,()->service.previewChange(session(request),body.catalog(),body.action()));
+    }
+    @PostMapping("/change/apply")
+    public ResponseEntity<?> applyChange(@RequestBody ChangeConfirmation body,HttpServletRequest request){
+        return respond(request,()->service.applyChange(session(request),body.token(),body.confirmation()));
     }
     @GetMapping("/browse")
     public ResponseEntity<?> browse(@RequestParam String name,@RequestParam Level level,@RequestParam(required=false) String schemaName,
