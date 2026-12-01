@@ -36,6 +36,8 @@ public final class ExternalSources {
     public static final class State {
         private final MountedCatalogs.State mounted=new MountedCatalogs.State();
         public MountedCatalogs.State mounted(){return mounted;}
+        private final ExternalTableCreation.State creation=new ExternalTableCreation.State();
+        public ExternalTableCreation.State creation(){return creation;}
         private record Scope(String schema,Kind kind) {}
         private record Key(Scope scope,String owner,String name) {}
         private final Map<Scope,Catalog> lists=new HashMap<>();

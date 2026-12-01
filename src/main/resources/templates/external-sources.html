@@ -30,6 +30,7 @@ SELECT * FROM user_host_aces;
 SELECT grantee, granted_role, default_role
 FROM dba_role_privs
 WHERE grantee IN (:schema_name, 'PUBLIC');</pre></div></details>
+        <button class="btn app-btn app-btn-primary" type="button" data-external-create hidden th:text="#{externalCreate.open}"></button>
         <details class="app-dds-help" data-external-catalog-help hidden><summary th:aria-label="#{catalog.helpTitle}">?</summary><div><p th:text="#{catalog.help}"></p><pre>SELECT catalog_name, catalog_type, is_enabled
 FROM user_mounted_catalogs
 ORDER BY catalog_name;</pre></div></details>
@@ -42,6 +43,29 @@ ORDER BY catalog_name;</pre></div></details>
     </div>
     <section class="app-card app-dds-detail app-external-detail" data-external-detail aria-live="polite" hidden></section>
     <input type="hidden" data-catalog-csrf th:value="${_csrf != null ? _csrf.token : ''}" th:attr="data-csrf-header=${_csrf != null ? _csrf.headerName : ''}">
+    <dialog class="app-preview-dialog app-profile-editor-compact" data-xt-dialog aria-labelledby="xt-title">
+      <header class="app-preview-header"><h2 id="xt-title" th:text="#{externalCreate.title}"></h2><button type="button" class="btn app-btn app-btn-quiet" data-xt-close th:text="#{catalogOps.close}"></button></header>
+      <div class="app-editor-form">
+        <details class="app-assistant-help"><summary th:text="#{externalCreate.helpTitle}"></summary><p th:text="#{externalCreate.help}"></p></details>
+        <form data-xt-form class="app-creation-grid">
+          <label class="app-field"><span th:text="#{externalCreate.table}"></span><input class="form-control" data-xt-table maxlength="128" required autocomplete="off" spellcheck="false"></label>
+          <label class="app-field"><span th:text="#{externalCreate.credential}"></span><input class="form-control" data-xt-credential maxlength="128" autocomplete="off" spellcheck="false"></label>
+          <label class="app-field"><span th:text="#{externalCreate.uris}"></span><textarea class="form-control" data-xt-uris rows="3" required spellcheck="false" placeholder="https://objectstorage.<region>.oraclecloud.com/n/<namespace>/b/<bucket>/o/<file>.csv"></textarea></label>
+          <label class="app-field"><span th:text="#{externalCreate.columns}"></span><textarea class="form-control" data-xt-columns rows="4" required spellcheck="false" placeholder="ID NUMBER&#10;NAME VARCHAR2(100)&#10;CREATED DATE"></textarea></label>
+          <label class="app-field"><span th:text="#{externalCreate.format}"></span><select class="form-select" data-xt-format><option value="CSV">CSV</option><option value="PARQUET">Parquet</option></select></label>
+          <label class="app-field" data-xt-delimiter-field><span th:text="#{externalCreate.delimiter}"></span><select class="form-select" data-xt-delimiter><option value="COMMA">,</option><option value="PIPE">|</option><option value="SEMICOLON">;</option><option value="TAB">TAB</option></select></label>
+          <label class="app-check-field" data-xt-header-field><input type="checkbox" data-xt-header checked><span th:text="#{externalCreate.skipHeader}"></span></label>
+        </form>
+        <p role="status" class="app-filter-message" data-xt-message></p>
+        <section data-xt-review hidden>
+          <p class="app-alert" th:text="#{externalCreate.warning}"></p>
+          <pre class="app-preview-source" data-xt-sql></pre>
+          <label class="app-field"><span data-xt-confirm-label></span><input class="form-control" data-xt-confirm autocomplete="off" spellcheck="false"></label>
+          <label class="app-check-field"><input type="checkbox" data-xt-consent><span th:text="#{externalCreate.consent}"></span></label>
+        </section>
+        <div class="app-assistant-actions"><button type="button" class="btn app-btn app-btn-quiet" data-xt-preview th:text="#{externalCreate.preview}"></button><button type="button" class="btn app-btn app-btn-primary" data-xt-apply disabled th:text="#{externalCreate.apply}"></button></div>
+      </div>
+    </dialog>
     <dialog class="app-preview-dialog app-profile-editor-compact" data-catalog-dialog aria-labelledby="catalog-mount-title">
       <header class="app-preview-header"><h2 id="catalog-mount-title" th:text="#{catalogOps.register}"></h2><button type="button" class="btn app-btn app-btn-quiet" data-catalog-close th:text="#{catalogOps.close}"></button></header>
       <div class="app-editor-form">
