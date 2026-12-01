@@ -24,7 +24,11 @@ public class AiNetworkSetupService {
         if(input==null||input.name()==null||input.provider()==null||(!HOSTS.containsKey(input.provider())&&!"CUSTOM".equals(input.provider())))throw error(400,"invalid");
         if(!input.name().matches("[A-Z][A-Z0-9_]{2,29}")||Set.of("SYS","SYSTEM","PUBLIC","GUEST","ANONYMOUS").contains(input.name()))throw error(400,"invalid");
         if(!"CUSTOM".equals(input.provider()))return HOSTS.get(input.provider());
-        String value=input.customHost();
+        return dnsHost(input.customHost());
+    }
+    /** Exact DNS host name (no IP literal, wildcard, port or path), normalized to lower-case ASCII. */
+    public static String dnsHost(String raw){
+        String value=raw;
         if(value==null||value.length()>253||value.chars().anyMatch(c->Character.isISOControl(c)))throw error(400,"invalidHost");
         try{
             value=java.net.IDN.toASCII(value.strip(),java.net.IDN.USE_STD3_ASCII_RULES).toLowerCase(Locale.ROOT);
@@ -58,6 +62,7 @@ public class AiNetworkSetupService {
         try(var q=c.prepareCall("BEGIN DBMS_NETWORK_ACL_ADMIN.APPEND_HOST_ACE(host => ?, ace => XS$ACE_TYPE(privilege_list => XS$NAME_LIST('http'), principal_name => ?, principal_type => XS_ACL.PTYPE_DB)); END;")){
             q.setQueryTimeout(30);q.setString(1,plan.before().host());q.setString(2,plan.input().name());q.execute();
         }
-        c.commit();var after=read(c,plan.input());if(!after.directGrant())throw error(503,"failed");return new Result("VERIFIED",after);
+        if(!c.getAutoCommit())c.commit(); // pooled connections auto-commit; ojdbc rejects an explicit commit then
+        var after=read(c,plan.input());if(!after.directGrant())throw error(503,"failed");return new Result("VERIFIED",after);
     });}
 }

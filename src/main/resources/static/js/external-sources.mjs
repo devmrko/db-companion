@@ -1,6 +1,7 @@
 import {t} from './i18n.mjs';
 import {pageOf} from './table-list.mjs';
 import {canMountLink,mountDialog,catalogExplorer} from './catalog-operations.mjs';
+import {canManageAcl,removableAce,aclDialog} from './network-acl-manage.mjs';
 
 export const entryKey=entry=>JSON.stringify(entry.acl?[entry.acl,entry.mapping??null]:[entry.owner,entry.name]);
 export function aclEntries(items){return items.map(acl=>({name:acl.host,owner:acl.principal,description:[acl.privilege,acl.grantType,acl.status,acl.lowerPort,acl.upperPort,acl.invertedPrincipal,acl.principalType].filter(Boolean).join(' '),acl}));}
@@ -52,11 +53,15 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-external]').fo
     kind='catalogs';hideDetail();navigation();get('filter').value='';await list(true);
     const entry=items.find(item=>item.name===name);if(entry)await select(entry);
   });
+  const aclAdmin=()=>canManageAcl(get('scope').dataset.login,root.dataset.schema);
+  const manageAcl=aclDialog(root,async()=>{hideDetail();await list(true);});
+  get('acl-add').addEventListener('click',()=>manageAcl.add());
   function navigation(){
     const path=externalReturn(kind,aclView);history.replaceState(null,'',path);
     document.querySelectorAll('input[name="returnTo"]').forEach(input=>{input.value=path;});
     tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.externalTab===kind)));
     get('acl-help').hidden=kind!=='acl';get('acl-mode').hidden=kind!=='acl';get('acl-mode').value=aclView;
+    get('acl-add').hidden=kind!=='acl'||!aclAdmin();
     get('catalog-help').hidden=kind!=='catalogs';get('capabilities').hidden=kind!=='catalogs';get('capabilities').textContent='';
     get('scope').textContent=kind==='catalogs'||kind==='acl'&&aclView==='all'?get('scope').dataset.login:root.dataset.schema;
     get('filter').placeholder=kind==='catalogs'?t('catalog.filter','카탈로그명·종류·상태 검색'):kind==='acl'?'Host · Principal · Privilege':label('filter');get('filter').setAttribute('aria-label',get('filter').placeholder);
@@ -157,7 +162,9 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-external]').fo
     const request=detailGate.start();current=entry;render();const host=get('detail');host.hidden=false;host.setAttribute('aria-busy','true');host.replaceChildren(node('p',t('ui.8bf609c884ca','불러오는 중…'),'app-empty'));
     if(entry.acl){
       const pathRows=entry.mapping?[[label('schema'),entry.mapping.schema],[label('route'),routeText(entry.mapping)],[label('defaultRole'),entry.mapping.defaultRole]]:[];
-      host.replaceChildren(node('h2',entry.name,'app-object-title'),table([label('field'),label('value')],[...pathRows,...Object.entries(entry.acl).map(([key,value])=>[aclLabel(key),value]) ]));host.setAttribute('aria-busy','false');return;
+      host.replaceChildren(node('h2',entry.name,'app-object-title'),table([label('field'),label('value')],[...pathRows,...Object.entries(entry.acl).map(([key,value])=>[aclLabel(key),value]) ]));
+      if(aclView==='all'&&aclAdmin()&&removableAce(entry.acl)){const actions=node('div',undefined,'app-assistant-actions'),remove=node('button',t('aclManage.remove','이 권한 삭제'),'btn app-btn app-btn-danger');remove.type='button';remove.addEventListener('click',()=>manageAcl.remove(entry.acl));actions.append(remove);host.append(actions);}
+      host.setAttribute('aria-busy','false');return;
     }
     try{const data=await api(entry.catalog?'/catalogs/detail':'/detail',{owner:entry.owner,name:entry.name},request.signal);if(request.current()){if(entry.catalog)showCatalog(data);else show(data);}}
     catch(ex){if(request.current()&&ex.name!=='AbortError')host.replaceChildren(node('p',ex.message,'app-alert is-error'));}
