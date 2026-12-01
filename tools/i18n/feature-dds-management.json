@@ -299,5 +299,7 @@
     "Another role already maps to this group.",
     "已有其他角色映射到此组。",
     "同じグループに別のロールが対応しています。"
-  ]
+  ],
+  "ddsManage.ownRows": ["로그인한 사용자 본인 데이터만 (ORA_END_USER_CONTEXT.username)", "Only the signed-in user's own data (ORA_END_USER_CONTEXT.username)", "仅限登录用户本人的数据 (ORA_END_USER_CONTEXT.username)", "ログインしたユーザー本人のデータのみ (ORA_END_USER_CONTEXT.username)"],
+  "ddsManage.ownRowsHelp": ["선택한 문자 컬럼 값이 로그인한 최종 사용자 이름(SSO·IAM 또는 로컬 최종 사용자)과 같은 행만 보이게 합니다. 생성 조건: 컬럼 = ORA_END_USER_CONTEXT.username. 컬럼에는 DB가 반환하는 사용자 이름과 같은 값(대소문자 포함)을 저장해야 합니다. 먼저 SELECT ORA_END_USER_CONTEXT.username FROM DUAL로 실제 값을 확인하세요.", "Shows only rows whose selected text column equals the signed-in end user's name (SSO/IAM or local end user). Generated condition: column = ORA_END_USER_CONTEXT.username. Store the same value the database returns for the user name, including letter case. Check the actual value first with SELECT ORA_END_USER_CONTEXT.username FROM DUAL.", "仅显示所选文本列的值等于登录最终用户名（SSO/IAM 或本地最终用户）的行。生成条件：列 = ORA_END_USER_CONTEXT.username。列中须存储与数据库返回的用户名相同的值（包括大小写）。请先用 SELECT ORA_END_USER_CONTEXT.username FROM DUAL 确认实际值。", "選択した文字列列の値がログインしたエンドユーザー名（SSO・IAM またはローカルエンドユーザー）と等しい行のみ表示します。生成条件: 列 = ORA_END_USER_CONTEXT.username。列にはデータベースが返すユーザー名と同じ値（大文字・小文字を含む）を格納してください。先に SELECT ORA_END_USER_CONTEXT.username FROM DUAL で実際の値を確認してください。"]
 }
