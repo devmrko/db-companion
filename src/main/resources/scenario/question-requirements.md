@@ -7,11 +7,24 @@ These are required deliverables, not suggestions for the user to write later.
   question ID, difficulty, intended role and target objects. Include basic lookup,
   stage/time comparison and aggregation questions. Use actual generated shipment/tracking
   numbers or equivalent business identifiers, never invented placeholder records.
+  Every question must be independently copyable: repeat the input startDate/endDate as
+  absolute timestamp bounds, the population date field and the fixed reference timestamp
+  with time zone in that question, including lookup and DDS questions. For shipments say
+  "registered (REGISTERED_AT) during [start, end-exclusive)"; never silently filter by
+  DELIVERED_AT instead. Use endDate plus one day for the exclusive bound, and endDate
+  23:59:59 as the status reference for second-precision fixtures. Do not depend on a shared
+  header or the current calendar. Relative terms such as today, this quarter, recent,
+  오늘, 이번 분기 or 최근 are forbidden unless that same question includes absolute bounds
+  and reference time. If a question legitimately needs a different business date, state
+  that exception explicitly and align its reference SQL and expected result.
 - At least 5 questions AND at least one third of all questions must require a business-term
   definition to have a determinate answer. For logistics, use terms such as on-time delivery
   rate, delay, long dwell, lead time and SLA. Keep the question short: do not embed its full
   definition or answer in the question. The exact same question must be usable before and
   after connecting the business definitions to compare behavior.
+  Absolute population dates and reference timestamps are required context, not the business
+  formula: keep term thresholds, numerator/denominator choices and answers in the definition
+  and answer files, not in the copyable question.
 - `04-business-rules.md`: label each definition as a proposed training assumption, not a
   verified company rule. For every term record its target population, numerator/denominator,
   period and fixed reference timestamp/time zone, inclusive/exclusive boundaries, NULL and

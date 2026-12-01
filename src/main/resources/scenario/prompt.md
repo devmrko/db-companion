@@ -10,6 +10,11 @@ practice brief is part of this prompt. Data generation is incomplete without its
 `QUESTION-ANSWERS.md` and independent `03-verify.sql` comparisons. Include questions whose
 answers require agreed business definitions, and keep those questions identical before and
 after connecting the terms. A generated prompt or SQL answer is not an actual AI access test.
+Use the supplied startDate/endDate in every independently copyable question, with the
+population date field (for example REGISTERED_AT for shipments), absolute bounds and fixed
+status reference timestamp/time zone. A shared file header alone is insufficient. Never use
+today, this quarter or recent without the absolute scope in that same question. Dates may be
+explicit without embedding business-term formulas, thresholds or answers in the question.
 
 ## Preparation
 
