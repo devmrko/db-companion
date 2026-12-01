@@ -423,7 +423,18 @@ SELECT TABLE_NAME, DIRECTORY_NAME, LOCATION FROM SYS.USER_EXTERNAL_LOCATIONS
 WHERE TABLE_NAME = '<TABLE_NAME>';`,'repository/ExternalSourcesRepository'),
     recipe('links','DB Link 목록 조회','Read database links',`SELECT DB_LINK, USERNAME, HOST, CREATED FROM SYS.USER_DB_LINKS ORDER BY DB_LINK;`,'repository/ExternalSourcesRepository'),
     recipe('acl','호스트 접근 권한 조회','Read host access privileges',`SELECT HOST, LOWER_PORT, UPPER_PORT, PRIVILEGE
-FROM SYS.USER_HOST_ACES ORDER BY HOST, LOWER_PORT, UPPER_PORT;`,'repository/ExternalSourcesRepository')
+FROM SYS.USER_HOST_ACES ORDER BY HOST, LOWER_PORT, UPPER_PORT;`,'repository/ExternalSourcesRepository'),
+    recipe('create-table','Object Storage 파일로 External Table 생성','Create an external table over Object Storage files',`BEGIN
+  DBMS_CLOUD.CREATE_EXTERNAL_TABLE(
+    table_name      => '<TABLE_NAME>',
+    credential_name => '<CREDENTIAL_NAME>',  -- NULL for public or PAR URIs
+    file_uri_list   => 'https://objectstorage.<region>.oraclecloud.com/n/<namespace>/b/<bucket>/o/<file>.csv',
+    column_list     => 'ID NUMBER, NAME VARCHAR2(100)',
+    format          => '{"type":"csv","delimiter":",","skipheaders":"1"}');
+END;
+/`,'model/ExternalTableCreation',{risk:'ddl',doc:'https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-subprograms.html',
+      verify:`SELECT TABLE_NAME, TYPE_NAME FROM SYS.USER_EXTERNAL_TABLES WHERE TABLE_NAME = '<TABLE_NAME>';`,
+      note:pair('화면: 외부 데이터 소스 → External Table → External Table 생성. 로그인 스키마에만 만들고 파일은 읽지 않습니다. 형식 오류는 조회 시 드러나므로 DBMS_CLOUD.VALIDATE_EXTERNAL_TABLE이나 소량 SELECT로 따로 확인하세요.','Screen: External data sources → External Table → Create external table. Creates only in the signed-in schema and does not read files. Format errors appear when queried; check separately with DBMS_CLOUD.VALIDATE_EXTERNAL_TABLE or a small SELECT.')})
   ],
   security:[
     recipe('roles','Data Role 조회','Read Data Roles',`SELECT * FROM SYS.DBA_DATA_ROLES ORDER BY DATA_ROLE;`,'repository/DeepDataSecurityRepository'),

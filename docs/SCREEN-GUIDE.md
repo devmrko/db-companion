@@ -121,6 +121,8 @@ Inspect database links, external tables, network ACLs, and mounted catalogs. Sup
 
 Metadata visibility or an enabled status does not prove remote connectivity. Catalog registration is a database change; ordinary metadata inspection is not a query of remote business rows.
 
+On the **External Table** tab of the signed-in schema, **Create external table** runs [`DBMS_CLOUD.CREATE_EXTERNAL_TABLE`](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-subprograms.html) for HTTPS object URIs (Object Storage native, Swift or pre-authenticated request URIs), a simple `NAME TYPE` column list, and CSV or Parquet. Use an existing credential owned by the signed-in account for private buckets; leave it empty for public or PAR URIs. The preview hides URI paths, because they can contain access tokens; the call binds the entered values. Typing the table name confirms the call, and the external table list is read again afterwards. Creation does not read the files.
+
 ### Credential
 
 Inspect accessible credential names, owners, status, and non-secret metadata. Use the screen to check the database-side credential configuration associated with integrations.

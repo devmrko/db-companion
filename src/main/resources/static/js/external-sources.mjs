@@ -1,6 +1,7 @@
 import {t} from './i18n.mjs';
 import {pageOf} from './table-list.mjs';
 import {canMountLink,mountDialog,catalogExplorer} from './catalog-operations.mjs';
+import {canCreateHere,createDialog} from './external-table-create.mjs';
 
 export const entryKey=entry=>JSON.stringify(entry.acl?[entry.acl,entry.mapping??null]:[entry.owner,entry.name]);
 export function aclEntries(items){return items.map(acl=>({name:acl.host,owner:acl.principal,description:[acl.privilege,acl.grantType,acl.status,acl.lowerPort,acl.upperPort,acl.invertedPrincipal,acl.principalType].filter(Boolean).join(' '),acl}));}
@@ -52,11 +53,16 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-external]').fo
     kind='catalogs';hideDetail();navigation();get('filter').value='';await list(true);
     const entry=items.find(item=>item.name===name);if(entry)await select(entry);
   });
+  const openCreate=createDialog(root,async name=>{
+    hideDetail();await list(true);const entry=items.find(item=>item.name===name);if(entry)await select(entry);
+  });
+  get('create').addEventListener('click',()=>openCreate());
   function navigation(){
     const path=externalReturn(kind,aclView);history.replaceState(null,'',path);
     document.querySelectorAll('input[name="returnTo"]').forEach(input=>{input.value=path;});
     tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.externalTab===kind)));
     get('acl-help').hidden=kind!=='acl';get('acl-mode').hidden=kind!=='acl';get('acl-mode').value=aclView;
+    get('create').hidden=kind!=='tables'||!canCreateHere(root.dataset.schema,get('scope').dataset.login);
     get('catalog-help').hidden=kind!=='catalogs';get('capabilities').hidden=kind!=='catalogs';get('capabilities').textContent='';
     get('scope').textContent=kind==='catalogs'||kind==='acl'&&aclView==='all'?get('scope').dataset.login:root.dataset.schema;
     get('filter').placeholder=kind==='catalogs'?t('catalog.filter','카탈로그명·종류·상태 검색'):kind==='acl'?'Host · Principal · Privilege':label('filter');get('filter').setAttribute('aria-label',get('filter').placeholder);
