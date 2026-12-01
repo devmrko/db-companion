@@ -17,7 +17,8 @@ or use the ZIP containing both files and the startup instructions. Running the
 release requires Java 21+; Maven and Node.js are only needed for source builds
 and development checks.
 
-Place the files in a new directory. Copy `.env.example` to `.env` and set
+Place the files in a new directory. Copy `.env.example` to `.env` (GitHub names
+the individually downloaded asset `default.env.example`) and set
 `ORACLE_WALLET_PATH` to your extracted Wallet directory. Then run:
 
 ```sh
