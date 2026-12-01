@@ -115,7 +115,8 @@ public class BusinessGlossaryRepository {
     public void lockTransfer(String owner) {
         jdbc.execute("LOCK TABLE "+table(owner)+" IN SHARE ROW EXCLUSIVE MODE WAIT 5");
     }
-    public Term find(String owner,String id){var rows=jdbc.query("SELECT * FROM "+table(owner)+" WHERE TERM_ID=?",(r,n)->term(r),BusinessGlossary.id(id));if(rows.size()!=1)throw BusinessGlossary.stale();return enrich(owner,rows.getFirst());}
+    private Term storedTerm(String owner,String id){var rows=jdbc.query("SELECT * FROM "+table(owner)+" WHERE TERM_ID=?",(r,n)->term(r),BusinessGlossary.id(id));if(rows.size()!=1)throw BusinessGlossary.stale();return rows.getFirst();}
+    public Term find(String owner,String id){return enrich(owner,storedTerm(owner,id));}
     public Term revision(String owner,String id,long revision){
         var current=find(owner,id);if(current.revision()==revision)return current;
         if(history==null)throw BusinessGlossary.stale();return history.revision(owner,id,revision);
@@ -127,7 +128,9 @@ public class BusinessGlossaryRepository {
         String sql=insert?"INSERT INTO "+table(owner)+" (TERM_TEXT,ALIASES_JSON,DEFINITION_TEXT,SQL_CRITERIA,ENABLED_YN,SEARCH_TEXT,TERM_ID,REVISION) VALUES (?,?,?,COALESCE(?,EMPTY_CLOB()),?,?,?,1)":
             "UPDATE "+table(owner)+" SET TERM_TEXT=?,ALIASES_JSON=?,DEFINITION_TEXT=?,SQL_CRITERIA=COALESCE(?,EMPTY_CLOB()),ENABLED_YN=?,SEARCH_TEXT=?,REVISION=REVISION+1,UPDATED_AT=SYSTIMESTAMP WHERE TERM_ID=? AND REVISION=?";
         int changed=jdbc.update(sql,s->{s.setString(1,d.term());s.setClob(2,new StringReader(aliases),aliases.length());s.setClob(3,new StringReader(d.definition()),d.definition().length());if(d.criteria().isEmpty())s.setNull(4,Types.CLOB);else s.setClob(4,new StringReader(d.criteria()),d.criteria().length());s.setString(5,d.enabled()?"Y":"N");s.setClob(6,new StringReader(search),search.length());s.setString(7,termId);if(!insert)s.setLong(8,revision);});
-        if(changed!=1)throw BusinessGlossary.stale();return find(owner,termId);
+        // The new revision has not been appended to history yet. Reading history here
+        // repeats metadata validation for every imported term without adding evidence.
+        if(changed!=1)throw BusinessGlossary.stale();return storedTerm(owner,termId).withRdf(d.rdf());
     }
     public List<Key> keys(String owner){
         var rows=jdbc.query("SELECT TERM_ID,REVISION,TERM_TEXT,ALIASES_JSON FROM "+table(owner)+" WHERE ENABLED_YN='Y' ORDER BY TERM_TEXT,TERM_ID FETCH FIRST 2001 ROWS ONLY",(r,n)->new Key(r.getString(1),r.getLong(2),r.getString(3),aliases(r)));

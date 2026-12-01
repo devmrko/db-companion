@@ -140,14 +140,16 @@ public class GlossaryDocumentController {
                 // Do not log document text, SQL parameters, credentials or provider responses.
                 LOG.warn("Document request failed: operation={}, reference={}, type={}, oracleCode={}",
                         operation, reference, ex.getClass().getSimpleName(), oracleCode);
-                String detail = oracleCode == 18730 ? "DB 연결에서 입출력이 중단되었습니다. " : "";
+                String detail = ex instanceof org.springframework.transaction.TransactionTimedOutException
+                        ? "저장 트랜잭션 제한시간을 초과했습니다. "
+                        : oracleCode == 18730 ? "DB 연결에서 입출력이 중단되었습니다. " : "";
                 String message = switch (operation) {
                     case PREPARE -> "문서 분석 준비 요청을 완료하지 못했습니다. " + detail
                             + "이 요청은 외부 AI 호출이나 사전 저장을 실행하지 않습니다.";
                     case ANALYZE -> "AI 용어 후보 생성 응답을 받지 못했습니다. " + detail
                             + "AI 사용량이 발생했을 수 있으며 자동 재시도하지 않았습니다. 이 단계에서는 사전에 저장하지 않습니다.";
                     case APPLY -> "사전 저장 결과를 확인하지 못했습니다. " + detail
-                            + "같은 저장을 반복하기 전에 사전을 새로고침해 반영 여부를 확인하세요.";
+                            + "분석 후보는 유지됩니다. AI 분석을 다시 실행하지 마세요. 사전 목록 새로고침으로 반영 여부를 확인한 뒤 현재 후보에서 다시 비교할 수 있습니다.";
                 };
                 return error(503, message + " (확인 번호: " + reference + ")");
             }
