@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-alpha.20
+## 0.1.0-alpha.21
 
 Released on 2026-12-01 as a pre-release. Includes an executable JAR and a ZIP
 with configuration and startup instructions. See the README for validation limits.
@@ -41,9 +41,9 @@ with configuration and startup instructions. See the README for validation limit
   digits or underscores) and recognize the same owner-qualified profile during
   creation readback without accepting a different owner.
 
-### Previously prepared alpha.20 changes
+## 0.1.0-alpha.20
 
-See [validation and remaining scope](docs/validation.md#010-alpha20).
+Prepared on 2026-11-19. See [validation and remaining scope](docs/validation.md#010-alpha20).
 
 - Add purpose-based readiness checks and links to existing configuration screens,
   using a shared capability catalog. Separate missing settings, unreadable state

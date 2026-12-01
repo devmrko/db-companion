@@ -1,6 +1,6 @@
 # DB Companion
 
-**Version: 0.1.0-alpha.20** · Java 21+ · Spring Boot · MIT
+**Version: 0.1.0-alpha.21** · Java 21+ · Spring Boot · MIT
 
 A self-hosted workbench for inspecting Oracle database metadata, Select AI configuration,
 feedback, execution information, and governed business definitions.
@@ -12,7 +12,7 @@ vendor support commitment. Product names identify the systems with which it work
 ## Download and run
 
 Download the executable JAR and `.env.example` from
-[v0.1.0-alpha.20](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.20),
+[v0.1.0-alpha.21](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.21),
 or use the ZIP containing both files and the startup instructions. Running the
 release requires Java 21+; Maven and Node.js are only needed for source builds
 and development checks.
@@ -21,7 +21,7 @@ Place the files in a new directory. Copy `.env.example` to `.env` and set
 `ORACLE_WALLET_PATH` to your extracted Wallet directory. Then run:
 
 ```sh
-java -jar db-manage-companion-0.1.0-alpha.20.jar
+java -jar db-manage-companion-0.1.0-alpha.21.jar
 ```
 
 Open `http://127.0.0.1:8080/login`. The server binds to loopback by default.
@@ -138,7 +138,7 @@ No database credentials, Wallet, customer dataset, or private documentation are 
 
 ### Release validation scope
 
-The alpha.20 release is a pre-release. Automated Java/JavaScript checks, packaging,
+The alpha.21 release is a pre-release. Automated Java/JavaScript checks, packaging,
 publication checks and a standalone JAR startup check cover the shipped app.
 Selected workshop paths were also checked against Oracle, as recorded in
 [validation notes](docs/validation.md).
