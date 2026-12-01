@@ -122,15 +122,25 @@ public class BusinessGlossaryRepository {
         if(history==null)throw BusinessGlossary.stale();return history.revision(owner,id,revision);
     }
     public Term save(String owner,String id,long revision,Draft d){
+        return storedTerm(owner,writeTerm(owner,id,revision,d)).withRdf(d.rdf());
+    }
+    /** Import writes are read back together before their history records are appended. */
+    public String writeTerm(String owner,String id,long revision,Draft d){
         String aliases=json.writeValueAsString(d.aliases()),search=d.term()+"\n"+String.join("\n",d.aliases())+"\n"+d.definition();
         boolean insert=id==null||id.isBlank();String termId=insert?UUID.randomUUID().toString():BusinessGlossary.id(id);
         if(insert&&revision!=0||!insert&&revision<1)throw BusinessGlossary.invalid();
         String sql=insert?"INSERT INTO "+table(owner)+" (TERM_TEXT,ALIASES_JSON,DEFINITION_TEXT,SQL_CRITERIA,ENABLED_YN,SEARCH_TEXT,TERM_ID,REVISION) VALUES (?,?,?,COALESCE(?,EMPTY_CLOB()),?,?,?,1)":
             "UPDATE "+table(owner)+" SET TERM_TEXT=?,ALIASES_JSON=?,DEFINITION_TEXT=?,SQL_CRITERIA=COALESCE(?,EMPTY_CLOB()),ENABLED_YN=?,SEARCH_TEXT=?,REVISION=REVISION+1,UPDATED_AT=SYSTIMESTAMP WHERE TERM_ID=? AND REVISION=?";
-        int changed=jdbc.update(sql,s->{s.setString(1,d.term());s.setClob(2,new StringReader(aliases),aliases.length());s.setClob(3,new StringReader(d.definition()),d.definition().length());if(d.criteria().isEmpty())s.setNull(4,Types.CLOB);else s.setClob(4,new StringReader(d.criteria()),d.criteria().length());s.setString(5,d.enabled()?"Y":"N");s.setClob(6,new StringReader(search),search.length());s.setString(7,termId);if(!insert)s.setLong(8,revision);});
+        int changed=jdbc.update(sql,s->{s.setString(1,d.term());s.setCharacterStream(2,new StringReader(aliases),aliases.length());s.setCharacterStream(3,new StringReader(d.definition()),d.definition().length());if(d.criteria().isEmpty())s.setNull(4,Types.CLOB);else s.setClob(4,new StringReader(d.criteria()),d.criteria().length());s.setString(5,d.enabled()?"Y":"N");s.setCharacterStream(6,new StringReader(search),search.length());s.setString(7,termId);if(!insert)s.setLong(8,revision);});
         // The new revision has not been appended to history yet. Reading history here
         // repeats metadata validation for every imported term without adding evidence.
-        if(changed!=1)throw BusinessGlossary.stale();return storedTerm(owner,termId).withRdf(d.rdf());
+        if(changed!=1)throw BusinessGlossary.stale();return termId;
+    }
+    public List<Term> writtenTerms(String owner,List<String> ids){
+        if(ids.isEmpty()||ids.size()>500||new HashSet<>(ids).size()!=ids.size())throw BusinessGlossary.invalid();
+        ids.forEach(BusinessGlossary::id);
+        var rows=jdbc.query("SELECT * FROM "+table(owner)+" WHERE TERM_ID IN ("+String.join(",",Collections.nCopies(ids.size(),"?"))+")",(r,n)->term(r),ids.toArray());
+        if(rows.size()!=ids.size())throw BusinessGlossary.stale();return rows;
     }
     public List<Key> keys(String owner){
         var rows=jdbc.query("SELECT TERM_ID,REVISION,TERM_TEXT,ALIASES_JSON FROM "+table(owner)+" WHERE ENABLED_YN='Y' ORDER BY TERM_TEXT,TERM_ID FETCH FIRST 2001 ROWS ONLY",(r,n)->new Key(r.getString(1),r.getLong(2),r.getString(3),aliases(r)));
