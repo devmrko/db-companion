@@ -6,8 +6,8 @@
     "共有SQLキャッシュの参照"
   ],
   "adminHelp.sqlCacheSteps": [
-    "일반 계정에는 SYS.V_$SQL 직접 조회 권한을 부여하지 않습니다. 같은 DB의 ADMIN으로 계정 설정 → 권한 주기 → 스키마 사용자 SQL 캐시 제한뷰 준비에서 대상 계정과 SQL을 검토하세요. 제한뷰는 DB 로그인 사용자 파싱 캐시만 보여주며 전체 실행 이력이나 공유 계정의 최종 사용자 분리를 제공하지 않습니다. 기존 광역 권한은 자동 회수하지 않습니다. 일반 계정으로 다시 로그인해 원천을 새로고침하고 확인하세요.",
-    "For ordinary accounts, do not grant direct SYS.V_$SQL access. As ADMIN on the same DB, open account setup → privileges → schema-user SQL cache scoped view and review the target and SQL. The view covers the DB login parsing cache, not complete execution history or end-user isolation within shared accounts. Existing broad access is not revoked. Sign back in as the ordinary account and refresh source access.",
+    "일반 계정에는 SYS.V_$SQL 직접 조회 권한을 부여하지 않습니다. 같은 DB의 ADMIN으로 계정 설정 → 권한 주기 → SQL 이력 조회용 뷰·권한 준비에서 대상 계정과 SQL을 검토하세요. 제한뷰는 DB 로그인 사용자 파싱 캐시만 보여주며 전체 실행 이력이나 공유 계정의 최종 사용자 분리를 제공하지 않습니다. 기존 광역 권한은 자동 회수하지 않습니다. 일반 계정으로 다시 로그인해 원천을 새로고침하고 확인하세요.",
+    "For ordinary accounts, do not grant direct SYS.V_$SQL access. As ADMIN on the same DB, open account setup → privileges → Prepare view and permissions for SQL history and review the target and SQL. The view covers the DB login parsing cache, not complete execution history or end-user isolation within shared accounts. Existing broad access is not revoked. Sign back in as the ordinary account and refresh source access.",
     "普通账户不直接授予SYS.V_$SQL访问权限。在同一数据库以ADMIN打开账户设置、权限、模式用户SQL缓存限制视图，检查目标和SQL。视图仅覆盖数据库登录用户解析缓存，不是完整执行历史，也不隔离共享账户的最终用户。不会撤销现有广泛权限。以普通账户重新登录并刷新源访问。",
     "一般アカウントにはSYS.V_$SQLへの直接参照権限を付与しません。同じDBのADMINでアカウント設定、権限、スキーマユーザーSQLキャッシュ制限ビューを開き対象とSQLを確認してください。DBログインの解析キャッシュが対象で、完全な実行履歴や共有アカウント内の最終ユーザー分離ではありません。既存の広域権限は取り消しません。一般アカウントで再ログインしてソースを更新してください。"
   ]

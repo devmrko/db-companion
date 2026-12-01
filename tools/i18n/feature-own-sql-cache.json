@@ -1,7 +1,7 @@
 {
   "accountSetup.ownSqlRequired": [
-    "SYS.V_$SQL 직접 권한 부여는 이 경로에서 지원하지 않습니다. ADMIN의 ‘스키마 사용자 SQL 캐시 제한뷰 준비’를 사용하세요.",
-    "This workflow does not grant direct SYS.V_$SQL access. Use ADMIN's schema-user SQL cache scoped-view setup.",
+    "SYS.V_$SQL 직접 권한 부여는 이 경로에서 지원하지 않습니다. ADMIN의 ‘SQL 이력 조회용 뷰·권한 준비’를 사용하세요.",
+    "This workflow does not grant direct SYS.V_$SQL access. As ADMIN, choose Prepare view and permissions for SQL history.",
     "此流程不直接授予SYS.V_$SQL访问权限。请使用ADMIN的模式用户SQL缓存限制视图设置。",
     "この経路ではSYS.V_$SQLへの直接権限を付与しません。ADMINのスキーマユーザーSQLキャッシュ制限ビュー準備を使用してください。"
   ],
@@ -12,10 +12,10 @@
     "自分のDBユーザーの解析キャッシュ"
   ],
   "ownSqlCache.prepare": [
-    "스키마 사용자 SQL 캐시 제한뷰 준비",
-    "Prepare schema-user SQL cache scoped view",
-    "准备模式用户SQL缓存限制视图",
-    "スキーマユーザーSQLキャッシュ制限ビューの準備"
+    "SQL 이력 조회용 뷰·권한 준비",
+    "Prepare view and permissions for SQL history",
+    "准备SQL历史查询视图和权限",
+    "SQL履歴参照用のビュー・権限を準備"
   ],
   "ownSqlCache.fullScope": [
     "Full set은 스키마 개발·기능 실행 권한 묶음입니다. 전역 SQL 캐시·SQL 매핑·AWR·감사 원천 조회 권한은 포함하지 않습니다. 본인 DB 사용자 캐시는 아래 제한뷰 항목에서 별도로 준비하며, 다른 원천이나 공유 계정의 최종 사용자 격리를 함께 설정하지 않습니다.",
@@ -24,16 +24,16 @@
     "Full setはスキーマ開発と機能実行の権限です。全体SQLキャッシュ・SQLマッピング・AWR・監査元の参照権限は含みません。DBユーザーのキャッシュは制限ビューで別途準備します。他のソースや共有DBアカウントの最終ユーザー分離は設定しません。"
   ],
   "ownSqlCache.scope": [
-    "ADMIN.DBC_OWN_SQL_CACHE만 조회합니다. DB 로그인 사용자의 파싱 사용자 ID와 스키마로 범위를 고정하며 원본 SYS 뷰 권한은 추가하지 않습니다. 커서 누적 통계는 전체 실행 이력이 아니고 공유 DB 계정의 최종 사용자도 구분하지 않습니다.",
-    "Only ADMIN.DBC_OWN_SQL_CACHE is used, with parsing user ID and schema fixed by the DB login. No source SYS view access is added. Cumulative cursor statistics are not a complete execution ledger and do not distinguish end users sharing one DB account.",
-    "仅查询ADMIN.DBC_OWN_SQL_CACHE，由数据库登录身份固定解析用户ID和模式名，不增加原始SYS视图权限。累计游标统计不是完整执行历史，也不区分共享同一数据库账户的最终用户。",
-    "ADMIN.DBC_OWN_SQL_CACHEのみを参照し、解析ユーザーIDとスキーマをDBログインで固定します。元のSYSビュー権限は追加しません。累積統計は完全な実行履歴ではなく、共有DBアカウントの最終ユーザーも区別しません。"
+    "권한 설정은 같은 DB의 ADMIN으로 로그인해 진행합니다. 조회 범위는 ADMIN.DBC_OWN_SQL_CACHE의 SQL 캐시이며, DB 로그인 사용자의 파싱 사용자 ID와 스키마로 고정합니다. 원본 SYS 뷰 권한은 추가하지 않습니다. 커서 누적 통계는 전체 실행 이력이 아니고 공유 DB 계정의 최종 사용자도 구분하지 않습니다.",
+    "Sign in as ADMIN on the same DB to set up access. Queries cover the SQL cache in ADMIN.DBC_OWN_SQL_CACHE, with parsing user ID and schema fixed by the DB login. No source SYS view access is added. Cumulative cursor statistics are not a complete execution ledger and do not distinguish end users sharing one DB account.",
+    "请以同一数据库的ADMIN登录并设置权限。查询范围为ADMIN.DBC_OWN_SQL_CACHE中的SQL缓存，由数据库登录身份固定解析用户ID和模式名，不增加原始SYS视图权限。累计游标统计不是完整执行历史，也不区分共享同一数据库账户的最终用户。",
+    "権限設定は同じDBのADMINでログインして行います。参照範囲はADMIN.DBC_OWN_SQL_CACHEのSQLキャッシュで、解析ユーザーIDとスキーマをDBログインで固定します。元のSYSビュー権限は追加しません。累積統計は完全な実行履歴ではなく、共有DBアカウントの最終ユーザーも区別しません。"
   ],
   "ownSqlCache.adminLink": [
-    "같은 DB의 ADMIN에서 제한뷰 준비",
-    "Prepare scoped view as ADMIN on the same DB",
-    "在同一数据库以ADMIN准备限制视图",
-    "同じDBのADMINで制限ビューを準備"
+    "SQL 이력 조회 권한 설정",
+    "Set up SQL history access",
+    "设置SQL历史查询权限",
+    "SQL履歴の参照権限を設定"
   ],
   "ownSqlCache.confirmation": [
     "표시된 OWN SQL CACHE / 대상 계정 문구 입력",
