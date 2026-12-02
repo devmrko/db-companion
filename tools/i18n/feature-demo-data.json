@@ -1,4 +1,6 @@
 {
+  "demoData.routes": ["데이터 준비 방법", "Data preparation method", "数据准备方式", "データの準備方法"],
+  "demoData.openLocal": ["앱에서 바로 생성·검증", "Generate and verify in the app", "在应用中生成并验证", "アプリで生成・検証"],
   "demoData.promptRoute": [
     "프롬프트로 가상 데이터 준비",
     "Prepare synthetic data using a prompt",

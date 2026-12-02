@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {versionOf, compareVersions, auditControls} from '../../main/resources/static/js/profile-history.mjs';
+import {versionOf, compareVersions, auditControls, profileHistoryQuery} from '../../main/resources/static/js/profile-history.mjs';
+
+test('account audit settings query all profile history before a first profile exists',()=>{
+ assert.deepEqual(profileHistoryQuery(null),{profile:null,scope:'all',page:1});
+ assert.deepEqual(profileHistoryQuery('P',2),{profile:'P',scope:'profile',page:2});
+});
 
 const request = (value, quality = 'LITERAL', attribute = 'additional_instructions', profile = 'P') => ({
   profile, kind: 'REQUEST', payload: JSON.stringify({returnCode: 0, request: {value, quality, attribute}})
@@ -57,7 +62,8 @@ test('history module is lazy, uses CSRF and text rendering, and offers no SQL ex
   assert.match(js, /confirm\(prompt\)/);
   assert.ok(!js.includes('restore'));
   assert.match(js, /textContent/);
-  assert.match(js, /\{profile, scope: 'profile', page: targetPage\}/);
+  assert.match(js, /profileHistoryQuery\(profile, targetPage\)/);
+  assert.match(js, /root\.dataset\.accountScope !== 'true'/);
   assert.ok(!js.includes("find('filter')"));
   const html = readFileSync(new URL('../../main/resources/templates/fragments/profile-history.html', import.meta.url), 'utf8');
   assert.ok(!html.includes('수집 범위와 값의 의미'));

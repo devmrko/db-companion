@@ -62,7 +62,10 @@ public class AiMemoryPolicyService {
                 repository.extract(input);
                 return new Result(true, "DB 추출 호출이 완료되었습니다. 새로운 메모리 생성이나 다음 대화에서의 회상을 보장하지는 않습니다.");
             } catch (RuntimeException ex) {
-                return new Result(false, "추출 완료 여부를 확정하지 못했습니다. 비용이 발생했을 수 있으므로 자동 재시도하지 마세요.");
+                String code=com.dbcompanion.repository.CredentialCatalogRepository.error(ex);
+                org.slf4j.LoggerFactory.getLogger(getClass()).warn("Memory extraction outcome requires readback; code={}",code);
+                return new Result(false, "추출 완료 여부를 확정하지 못했습니다. 비용이 발생했을 수 있으므로 자동 재시도하지 마세요."
+                        +(code.isEmpty()?"":" ("+code+")"));
             }
         });
     }

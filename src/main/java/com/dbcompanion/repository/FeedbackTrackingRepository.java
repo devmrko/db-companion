@@ -31,8 +31,14 @@ public class FeedbackTrackingRepository {
         return FeedbackTrackingSql.expansions().stream().allMatch(e->checks.stream().anyMatch(c->same(c.expression(),e.newExpression()))
                 &&checks.stream().noneMatch(c->same(c.expression(),e.oldExpression())))?"READY":"UPGRADE";
     }
-    public List<Check> checks(String schema) {return jdbc.query("SELECT CONSTRAINT_NAME,SEARCH_CONDITION_VC,STATUS,VALIDATED FROM SYS.ALL_CONSTRAINTS WHERE OWNER=? AND TABLE_NAME='DBC_AI_HISTORY' AND CONSTRAINT_TYPE='C'",
-            (r,n)->new Check(r.getString(1),r.getString(2),r.getString(3),r.getString(4)),schema);}
+    public List<Check> checks(String schema) {
+        // USER_* follows SESSION_USER, including when ADMIN selected another CURRENT_SCHEMA.
+        boolean own=schema.equals(jdbc.queryForObject("SELECT SYS_CONTEXT('USERENV','SESSION_USER') FROM SYS.DUAL",String.class));
+        String sql="SELECT CONSTRAINT_NAME,SEARCH_CONDITION_VC,STATUS,VALIDATED FROM SYS."
+                +(own?"USER_CONSTRAINTS WHERE ":"ALL_CONSTRAINTS WHERE OWNER=? AND ")
+                +"TABLE_NAME='DBC_AI_HISTORY' AND CONSTRAINT_TYPE='C'";
+        return jdbc.query(sql,(r,n)->new Check(r.getString(1),r.getString(2),r.getString(3),r.getString(4)),own?new Object[]{}:new Object[]{schema});
+    }
     private static boolean same(String a,String b){return FeedbackTrackingSql.condition(a).equals(FeedbackTrackingSql.condition(b));}
     public static boolean tableRowsReady(List<Check> checks) {
         return TableRowHistorySql.expansions().stream().allMatch(e->checks.stream().anyMatch(c->same(c.expression(),e.newExpression())))

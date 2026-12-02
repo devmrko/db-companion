@@ -29,11 +29,11 @@ public class AccountSetupService {
         AccountSetup.validate(new Input(name,Preset.LIMITED));
         if(operation==null)throw AccountSetup.error(400,"invalid");
         // Profile creation prepares DBC_AI_HISTORY, whose identity column requires CREATE SEQUENCE.
-        if(operation.equals("PROFILE"))return List.of("GRANT EXECUTE ON DBMS_CLOUD_AI TO \""+name+"\"","GRANT CREATE SEQUENCE TO \""+name+"\"");
+        if(operation.equals("PROFILE"))return List.of("GRANT EXECUTE ON DBMS_CLOUD_AI TO \""+name+"\"","GRANT CREATE SEQUENCE TO \""+name+"\"","GRANT CREATE TABLE TO \""+name+"\"");
         if(operation.equals("COMPANION_BASIC")||operation.equals("COMPANION_FULL"))
             return AccountSetup.privilegeGrants(new Input(name,Preset.valueOf(operation)));
         // Profile history and result archive tables use identity columns, which require CREATE SEQUENCE.
-        if(operation.equals("SELECT_AI"))return List.of("GRANT EXECUTE ON DBMS_CLOUD TO \""+name+"\"","GRANT EXECUTE ON DBMS_CLOUD_AI TO \""+name+"\"","GRANT CREATE SEQUENCE TO \""+name+"\"");
+        if(operation.equals("SELECT_AI"))return List.of("GRANT EXECUTE ON DBMS_CLOUD TO \""+name+"\"","GRANT EXECUTE ON DBMS_CLOUD_AI TO \""+name+"\"","GRANT CREATE SEQUENCE TO \""+name+"\"","GRANT CREATE TABLE TO \""+name+"\"");
         if(operation.equals("SEMANTIC"))return List.of("GRANT CREATE TABLE TO \""+name+"\"","GRANT CREATE PROCEDURE TO \""+name+"\"");
         if(operation.equals("SQL_CACHE"))throw AccountSetup.error(409,"ownSqlRequired");
         if(operation.equals("VECTOR_CREDENTIAL"))return List.of("GRANT CREATE CREDENTIAL TO \""+name+"\"");
@@ -46,9 +46,22 @@ public class AccountSetupService {
     private long ordinaryUserId(Connection c,String name)throws SQLException{
         try(var q=c.prepareStatement("SELECT USER_ID FROM DBA_USERS WHERE USERNAME=? AND ORACLE_MAINTAINED='N' AND COMMON='NO'")){q.setQueryTimeout(15);q.setString(1,name);try(var r=q.executeQuery()){if(!r.next())throw AccountSetup.error(409,"identityChanged");return r.getLong(1);}}
     }
-    public PrivilegePlan privilegePreview(PoolSession s,String name,String operation){var sql=privilegeSql(name,operation);return run(s,c->new PrivilegePlan(UUID.randomUUID().toString(),name,ordinaryUserId(c,name),operation,sql,java.time.Instant.now().plusSeconds(300)));}
+    public static List<String> storageGrants(String name,String operation,long quota){
+        var sql=new ArrayList<>(privilegeSql(name,operation));
+        if((sql.contains("GRANT CREATE TABLE TO \""+name+"\"")||operation.equals("RDF"))&&quota>=0&&quota<100L*1024*1024)
+            sql.add("ALTER USER \""+name+"\" QUOTA 100M ON DATA");
+        return List.copyOf(sql);
+    }
+    private long quota(Connection c,String name)throws SQLException{
+        try(var q=c.prepareStatement("SELECT MAX_BYTES FROM DBA_TS_QUOTAS WHERE USERNAME=? AND TABLESPACE_NAME='DATA'")){q.setQueryTimeout(15);q.setString(1,name);try(var r=q.executeQuery()){return r.next()?r.getLong(1):0;}}
+    }
+    public List<String> historyTargets(PoolSession s,String name){AccountSetup.validate(new Input(name,Preset.LIMITED));return run(s,c->{
+        ordinaryUserId(c,name);
+        return strings(c,"SELECT TABLE_NAME FROM DBA_TABLES WHERE OWNER=? AND TEMPORARY='N' AND NESTED='NO' AND SECONDARY='N' AND TABLE_NAME NOT LIKE 'DBC\\_%' ESCAPE '\\' ORDER BY TABLE_NAME",name);
+    });}
+    public PrivilegePlan privilegePreview(PoolSession s,String name,String operation){privilegeSql(name,operation);return run(s,c->new PrivilegePlan(UUID.randomUUID().toString(),name,ordinaryUserId(c,name),operation,storageGrants(name,operation,quota(c,name)),java.time.Instant.now().plusSeconds(300)));}
     public Status privilegeApply(PoolSession s,PrivilegePlan plan){run(s,c->{
-        if(ordinaryUserId(c,plan.name())!=plan.userId()||!plan.statements().equals(privilegeSql(plan.name(),plan.operation())))throw AccountSetup.error(409,"identityChanged");
+        if(ordinaryUserId(c,plan.name())!=plan.userId()||!plan.statements().equals(storageGrants(plan.name(),plan.operation(),quota(c,plan.name()))))throw AccountSetup.error(409,"identityChanged");
         for(var sql:plan.statements())try(var q=c.createStatement()){q.setQueryTimeout(30);q.execute(sql);}return null;
     });return status(s,plan.name());}
     public static void admin(PoolSession s){if(!"ADMIN".equals(s.metadata().info().username())||!"ADMIN".equals(s.metadata().selectedSchema()))throw AccountSetup.error(403,"admin");}

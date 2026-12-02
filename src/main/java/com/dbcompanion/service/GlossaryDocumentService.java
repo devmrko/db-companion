@@ -86,7 +86,12 @@ public class GlossaryDocumentService {
             return query(session, true, () -> {
                 var before = draft.preview().profile();
                 if (!before.equals(assistant.profile(before.selection()))) throw AiAssistant.stale();
-                String result = assistant.explain(profiles.packageOwner(before.selection().owner()), before.selection().name(), GlossaryDocument.prompt(draft.language(), draft.preview().source()), executionSettings.generateTimeoutSeconds());
+                // Analyze the selected document only. A linked SQL glossary callback would
+                // tokenize the entire extraction prompt and can reject it or add unrelated rules.
+                // Override for this call; preserve the saved profile and its normal SQL behavior.
+                String result = assistant.generate(profiles.packageOwner(before.selection().owner()), before.selection().name(),
+                        GlossaryDocument.prompt(draft.language(), draft.preview().source()), SelectAiTest.Action.CHAT,
+                        executionSettings.generateTimeoutSeconds(), "{\"conversation\":false,\"semantic_source\":[]}");
                 var payload = json.readTree(draft.preview().source());
                 List<GlossaryDocument.Chunk> sent = json.readerForListOf(GlossaryDocument.Chunk.class).readValue(payload.get("chunks"));
                 try { return GlossaryDocument.validate(result, sent, json); }

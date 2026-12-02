@@ -34,7 +34,7 @@ public class OntologyQueryService {
         if(releases!=null&&releases.active(s)!=null&&graphName!=null&&!graphName.isBlank())throw SemanticRelease.invalid();
         var grounding=glossary.interpret(s,dictionaryId,question,termIds);
         if(graphName!=null&&!graphName.isBlank())return searchGrounding(s,schema,anchor,language,graphName,grounding,List.of());
-        var terms=grounding.terms().stream().map(BusinessGlossary.Term::term).limit(12).toList();
+        var terms=OntologyQuestionGrounding.rdfTerms(analysis.analyze(s,question,language),grounding);
         return searchRdf(s,new AiStep("","INTERPRET",schema,anchor,language,"",grounding,""),
             new OntologyAssistantReply.Interpretation(grounding.original(),terms,List.of(),List.of()));
     }}

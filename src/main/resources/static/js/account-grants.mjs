@@ -16,6 +16,6 @@ export function mountAccountGrants(root){
  get('refresh').addEventListener('click',load);
  get('preview').addEventListener('click',()=>{if(!get('name').value)return;run(async()=>{clear();get('result').textContent='';plan=await post(own()?'own-sql-cache/preview':'privilege-preview',{name:get('name').value,operation:get('operation').value});get('sql').textContent=plan.statements.join(';\n')+(plan.statements.length?';':'');get('raw-warning').hidden=!plan.existingDirectRawGrant;get('review').hidden=false;get('message').textContent=own()?t('ownSqlCache.review','제한뷰 SQL과 DB 사용자 필터, 대상 계정을 확인하세요.'):label('help');});});
  get('apply').addEventListener('click',()=>{if(busy||!canApply())return;const scoped=own(),payload={token:plan.token,confirmed:true,...(scoped?{confirmation:plan.confirmation,scopeConsent:true}:{})};run(async()=>{clear();const status=await post(scoped?'own-sql-cache/apply':'privilege-apply',payload);get('result').textContent=JSON.stringify(status,null,2);get('message').textContent=scoped?t('ownSqlCache.configured','제한뷰와 SELECT 위임을 확인했습니다. 일반 계정으로 다시 로그인해 원천을 새로고침하고 실제 조회를 확인하세요.'):label('done');});});
- return load();
+ return load().then(()=>get('name').dispatchEvent?.(new Event('change')));
 }
 if(typeof document!=='undefined')document.querySelectorAll('[data-privilege-setup]').forEach(mountAccountGrants);

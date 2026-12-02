@@ -1,4 +1,6 @@
 {
+  "ddsManage.cancel": ["미리보기 취소", "Cancel preview", "取消预览", "プレビューをキャンセル"],
+  "ddsManage.cancelled": ["미리보기를 취소했습니다. 변경은 적용하지 않았습니다.", "Preview cancelled. No change was applied.", "已取消预览，未应用更改。", "プレビューをキャンセルしました。変更は適用していません。"],
   "ddsManage.grantCapabilityReady": ["CREATE DATA GRANT 보유", "CREATE DATA GRANT: granted", "拥有 CREATE DATA GRANT", "CREATE DATA GRANT あり"],
   "ddsManage.grantCapabilityMissing": ["CREATE DATA GRANT 없음", "CREATE DATA GRANT: missing", "缺少 CREATE DATA GRANT", "CREATE DATA GRANT なし"],
   "ddsManage.administerCapabilityReady": ["대상 스키마의 ADMINISTER ANY DATA GRANT 보유", "ADMINISTER ANY DATA GRANT on target schema: granted", "拥有目标模式的 ADMINISTER ANY DATA GRANT", "対象スキーマの ADMINISTER ANY DATA GRANT あり"],

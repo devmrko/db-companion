@@ -9,6 +9,10 @@ export function demoDataInput(formData) {
 }
 
 export function mountDemoData(root) {
+  root.querySelector('[data-demo-open-local]')?.addEventListener('click', () => {
+    const local=root.querySelector('[data-synthetic-local]');
+    if(local){local.open=true;local.scrollIntoView({block:'start'});local.querySelector('summary')?.focus();}
+  });
   const form = root.querySelector('[data-demo-form]');
   const field = name => form.elements.namedItem(name);
   const status = root.querySelector('[data-demo-message]');

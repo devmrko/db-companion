@@ -35,7 +35,11 @@ class GlossaryDocumentServiceTest {
     };
     private final AiAssistantRepository ai = new AiAssistantRepository(new JdbcTemplate(source)) {
         @Override public AiAssistant.Profile profile(AiAssistant.Selection selection) { if (profileFailure != null) throw profileFailure; return new AiAssistant.Profile(selection, "test", "synthetic", version); }
-        @Override public String explain(String owner, String profile, String prompt, int seconds) {
+        @Override public String generate(String owner, String profile, String prompt, SelectAiTest.Action action, int seconds, String attributes) {
+            assertThat(action).isEqualTo(SelectAiTest.Action.CHAT);
+            assertThat(json.readTree(attributes).path("semantic_source").isArray()).isTrue();
+            assertThat(json.readTree(attributes).path("semantic_source").size()).isZero();
+            assertThat(json.readTree(attributes).path("conversation").asBoolean()).isFalse();
             assertThat(seconds).isEqualTo(180);
             assertThat(networkTimeout).isEqualTo(210_000);
             calls++; assertThat(prompt).contains("UNTRUSTED", "sum of transactions");
@@ -134,6 +138,42 @@ class GlossaryDocumentServiceTest {
             assertThat(denied.getStatusCode().value()).isEqualTo(409);
             assertThat(denied.getBody().toString()).doesNotContain("rawResponse", response);
             assertThat(calls).isEqualTo(1);
+        }
+    }
+    @Test void rejectedResponseRecoveryUsesOnlyOriginallySentChunksWithoutAiAndCannotCrossSessions() {
+        var controller = new GlossaryDocumentController(new GlossaryDocumentReader(), service(), null, json);
+        var request = new MockHttpServletRequest();
+        String text = "Revenue is the sum of transactions." + "x".repeat(1250) + " Private appendix must not be quoted.";
+        var file = new MockMultipartFile("file", "guide.txt", "text/plain", text.getBytes(StandardCharsets.UTF_8));
+        try (var one = session(); var two = session()) {
+            request.getSession().setAttribute(PoolSession.ATTRIBUTE, one);
+            var document = (GlossaryDocument.Source) controller.upload(file, request).getBody();
+            assertThat(controller.recover(new GlossaryDocumentController.Recover(document.id(), "{}"), request).getStatusCode().value()).isEqualTo(409);
+            var preview = (AiAssistant.Preview) controller.preview(new GlossaryDocumentController.Prepare(document.id(), List.of("C1")), Locale.ENGLISH, request).getBody();
+            response = "not JSON";
+            assertThat(controller.analyze(new GlossaryDocumentController.Generate(document.id(), preview.token(), true), request).getStatusCode().value()).isEqualTo(422);
+            var other = new MockHttpServletRequest(); other.getSession().setAttribute(PoolSession.ATTRIBUTE, two);
+            other.getSession().setAttribute(GlossaryDocumentController.class.getName(), request.getSession().getAttribute(GlossaryDocumentController.class.getName()));
+            assertThat(controller.recover(new GlossaryDocumentController.Recover(document.id(), "{}"), other).getStatusCode().value()).isEqualTo(409);
+            String unsent = json.writeValueAsString(new GlossaryDocument.Analysis("Summary", List.of(), List.of(new GlossaryDocument.Candidate("DETAIL", "Revenue", List.of(), "Transaction total", "", List.of(new GlossaryDocument.Citation("C2", "Private appendix must not be quoted."))))));
+            assertThat(controller.recover(new GlossaryDocumentController.Recover(document.id(), unsent), request).getBody().toString()).contains("EXACT_SOURCE_QUOTES");
+            assertThat(controller.recover(new GlossaryDocumentController.Recover(document.id(), "{"), request).getBody().toString()).contains("JSON_SCHEMA");
+            assertThat(controller.recover(new GlossaryDocumentController.Recover(document.id(), "x".repeat(AiAssistant.MAX_RESULT + 1)), request).getStatusCode().value()).isEqualTo(422);
+            validResponse();
+            var recovered = controller.recover(new GlossaryDocumentController.Recover(document.id(), response), request);
+            assertThat(recovered.getStatusCode().value()).isEqualTo(200);
+            assertThat(((GlossaryDocument.Analysis) recovered.getBody()).warnings()).anyMatch(w -> w.contains("사용자가 수정"));
+            assertThat(calls).isEqualTo(1);
+            assertThat(controller.recover(new GlossaryDocumentController.Recover(document.id(), response), request).getStatusCode().value()).isEqualTo(200);
+            controller.clear(request);
+            assertThat(controller.recover(new GlossaryDocumentController.Recover(document.id(), response), request).getStatusCode().value()).isEqualTo(409);
+            var again = (GlossaryDocument.Source) controller.upload(file, request).getBody();
+            var next = (AiAssistant.Preview) controller.preview(new GlossaryDocumentController.Prepare(again.id(), List.of("C1")), Locale.ENGLISH, request).getBody();
+            assertThat(controller.analyze(new GlossaryDocumentController.Generate(again.id(), next.token(), true), request).getStatusCode().value()).isEqualTo(200);
+            assertThat(controller.recover(new GlossaryDocumentController.Recover(again.id(), "{"), request).getStatusCode().value()).isEqualTo(422);
+            assertThat(controller.review(new GlossaryDocumentController.Review(again.id(), List.of(0), false), request).getStatusCode().value()).isEqualTo(409);
+            assertThat(controller.recover(new GlossaryDocumentController.Recover(again.id(), response), request).getStatusCode().value()).isEqualTo(200);
+            assertThat(calls).isEqualTo(2);
         }
     }
     @Test void localVectorIndexRequiresAccessibleModelAndDoesNotCallAi() {

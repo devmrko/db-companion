@@ -18,5 +18,8 @@ class ProfileHistoryTemplateTest {
         assertThat(html).doesNotContain("<script>", "th:text=");
         String install = engine.process("fragments/profile-history", Set.of("//button[@data-ph-install]"), context);
         assertThat(install).contains("data-ph-install", "hidden", "공통 이력 준비");
+        context.setVariable("profileName",null);
+        assertThat(engine.process("fragments/profile-history",Set.of("//button[@data-ph-open]"),context))
+            .contains("프로필 이력·계정 감사 설정");
     }
 }

@@ -1,0 +1,158 @@
+{
+  "accountHistory.title": [
+    "권한 부여 후 이력 준비",
+    "Prepare histories after granting privileges",
+    "授权后准备历史记录",
+    "権限付与後の履歴準備"
+  ],
+  "accountHistory.scope": [
+    "Full set은 스키마 작업 권한입니다. 메타정보 트리거 설치·사용자 위임과 SQL 제한뷰 준비는 ADMIN이 아래에서 계속 진행해야 합니다. 각 단계의 실제 결과를 확인한 뒤 일반 계정으로 재로그인하세요.",
+    "Full set grants schema privileges. Continue below as ADMIN to install metadata triggers, delegate access and prepare scoped SQL views. Verify each step, then sign in again as the target user.",
+    "完整集授予模式权限。请由ADMIN继续安装元数据触发器、委派访问及准备SQL限制视图。确认每步结果后，以目标用户重新登录。",
+    "Full setはスキーマ権限です。ADMINでメタ情報トリガーの導入・委任とSQL制限ビューの準備を続け、各結果を確認して対象ユーザーで再ログインしてください。"
+  ],
+  "accountHistory.choose": [
+    "위에서 대상 계정을 선택하세요.",
+    "Select the target account above.",
+    "请在上方选择目标账户。",
+    "上で対象アカウントを選択してください。"
+  ],
+  "accountHistory.pending": [
+    "권한 부여와 이력 설치·위임은 별도 단계입니다. 아래 항목을 확인하세요.",
+    "Grants and history installation/delegation are separate steps. Check the items below.",
+    "授权与历史安装/委派是不同步骤。请检查以下项目。",
+    "権限付与と履歴の導入・委任は別の手順です。以下を確認してください。"
+  ],
+  "accountHistory.sql": [
+    "실행 이력: ADMIN이 대상 사용자만 볼 수 있는 제한뷰를 준비합니다. 일반 계정 재로그인 후 실제 SQL 조회를 확인하세요.",
+    "SQL history: ADMIN prepares views scoped to the target user. Verify actual SQL after signing in again.",
+    "SQL历史：ADMIN准备仅限目标用户的视图，重新登录后验证实际SQL。",
+    "SQL履歴：ADMINで対象ユーザーに限定したビューを準備し、再ログイン後に実際のSQLを確認します。"
+  ],
+  "accountHistory.metadata": [
+    "메타정보 이력: 대상 테이블마다 ADMIN이 트리거를 설치하고 해당 사용자에게 조회·수집 ON/OFF를 위임합니다. CREATE TRIGGER만으로는 이 DB 트리거를 설치할 수 없습니다.",
+    "Metadata history: for each table, ADMIN installs triggers and delegates read/collection switches to the user. CREATE TRIGGER alone cannot install these database triggers.",
+    "元数据历史：每张表由ADMIN安装触发器，并委派读取及采集开关。仅CREATE TRIGGER不足以安装数据库触发器。",
+    "メタ情報履歴：テーブルごとにADMINでトリガーを導入し、参照・収集切替を委任します。CREATE TRIGGERだけでは導入できません。"
+  ],
+  "accountHistory.load": [
+    "대상 테이블 조회",
+    "Load target tables",
+    "查询目标表",
+    "対象テーブルを取得"
+  ],
+  "accountHistory.table": [
+    "이력을 준비할 테이블",
+    "Table to prepare",
+    "准备历史的表",
+    "履歴を準備するテーブル"
+  ],
+  "accountHistory.install": [
+    "ADMIN 설치 → 사용자 위임",
+    "ADMIN install → delegate access",
+    "ADMIN安装 → 委派访问",
+    "ADMIN導入 → ユーザー委任"
+  ],
+  "accountHistory.selectTable": [
+    "테이블을 선택해 ADMIN 설치 → 사용자 위임을 진행하세요.",
+    "Select a table, then install and delegate as ADMIN.",
+    "选择表后，以ADMIN安装并委派访问。",
+    "テーブルを選択し、ADMINで導入・委任してください。"
+  ],
+  "accountHistory.empty": [
+    "대상 테이블이 없습니다. 일반 계정에서 업무 테이블을 만든 뒤 다시 조회하세요.",
+    "No target tables. Create a business table as the user, then reload.",
+    "没有目标表。以普通用户创建业务表后重新查询。",
+    "対象テーブルがありません。一般ユーザーで業務テーブルを作成後、再取得してください。"
+  ],
+  "accountHistory.profile": [
+    "AI 프로필 이력: 일반 작업은 공통 이력에 저장됩니다. DB 감사 수집 ON/OFF와 감사 원천 조회는 ADMIN에서 대상 스키마를 선택해 설정합니다.",
+    "AI profile history: app operations use common history. ADMIN configures database audit collection and source access in the target schema.",
+    "AI配置历史：应用操作存入公共历史。数据库审计采集及来源访问由ADMIN在目标模式设置。",
+    "AIプロファイル履歴：アプリ操作は共通履歴に保存されます。DB監査収集・原本参照はADMINで対象スキーマを選択して設定します。"
+  ],
+  "accountHistory.profileOpen": [
+    "대상 스키마의 프로필 이력 설정 열기",
+    "Open target schema profile history",
+    "打开目标模式配置历史",
+    "対象スキーマのプロファイル履歴を開く"
+  ],
+  "accountHistory.rows": [
+    "테이블 데이터 변경 이력: 대상 계정으로 재로그인하여 저장소 준비 → 테이블별 트리거 설치 → 실제 행 변경 → 이력 조회를 확인하세요.",
+    "Row history: sign in as the target user and prepare storage → install table triggers → change rows → verify history.",
+    "行历史：以目标用户登录，准备存储 → 安装表触发器 → 修改行 → 验证历史。",
+    "行履歴：対象ユーザーで再ログインし、保存領域準備 → トリガー導入 → 行変更 → 履歴参照を確認してください。"
+  ],
+  "accountHistory.rowsOpen": [
+    "대상 스키마 테이블 열기",
+    "Open target schema tables",
+    "打开目标模式表",
+    "対象スキーマのテーブルを開く"
+  ],
+  "accountHistory.audit": [
+    "DB 감사·DDS 이력: 전체 감사 원천 조회와 수집 작업은 ADMIN에서 관리합니다. 일반 계정의 Full set 완료와 별도로 확인하세요.",
+    "Database audit/DDS history: ADMIN manages audit source access and collection. Verify separately from the ordinary user's Full set.",
+    "数据库审计/DDS历史：由ADMIN管理审计来源及采集，与普通用户完整集分开确认。",
+    "DB監査・DDS履歴：監査原本の参照と収集はADMINで管理し、一般ユーザーのFull setとは別に確認します。"
+  ],
+  "accountHistory.auditOpen": [
+    "ADMIN 감사 이력 열기",
+    "Open ADMIN audit history",
+    "打开ADMIN审计历史",
+    "ADMIN監査履歴を開く"
+  ],
+  "accountHistory.profileSettings": [
+    "프로필 이력·계정 감사 설정",
+    "Profile history and account audit settings",
+    "配置历史与账户审计设置",
+    "プロファイル履歴・アカウント監査設定"
+  ],
+  "login.failure.credentials": [
+    "DB 사용자명 또는 비밀번호가 맞지 않습니다. 선택한 Wallet·서비스가 해당 계정의 DB인지 확인하고 계정 정보를 다시 입력하세요.",
+    "The DB username or password is incorrect. Check that this Wallet/service belongs to the account's database, then re-enter the credentials.",
+    "数据库用户名或密码不正确。确认Wallet和服务对应账户所在数据库后重新输入。",
+    "DBユーザー名またはパスワードが違います。Wallet・サービスが対象DBか確認し、再入力してください。"
+  ],
+  "login.failure.locked": [
+    "DB 계정이 잠겨 있습니다. 반복 시도를 멈추고 ADMIN에 계정 잠금 해제를 요청하세요.",
+    "The DB account is locked. Stop retrying and ask ADMIN to unlock it.",
+    "数据库账户已锁定。请停止重试并联系ADMIN解锁。",
+    "DBアカウントがロックされています。再試行を止め、ADMINに解除を依頼してください。"
+  ],
+  "login.failure.expired": [
+    "DB 비밀번호가 만료되었습니다. SQLcl 또는 ADMIN을 통해 비밀번호를 변경한 뒤 다시 로그인하세요.",
+    "The DB password expired. Change it using SQLcl or ADMIN, then sign in again.",
+    "数据库密码已过期。通过SQLcl或ADMIN修改后重新登录。",
+    "DBパスワードの期限が切れています。SQLclまたはADMINで変更し、再ログインしてください。"
+  ],
+  "login.failure.privilege": [
+    "DB 접속 또는 초기 조회 권한이 부족합니다. ADMIN에서 대상 계정의 CREATE SESSION과 표시된 Oracle 코드에 해당하는 권한을 확인하세요.",
+    "DB login or initial metadata privileges are missing. Ask ADMIN to check CREATE SESSION and the displayed Oracle code.",
+    "缺少数据库连接或初始查询权限。请ADMIN检查CREATE SESSION及所示Oracle代码对应权限。",
+    "DB接続または初期参照権限が不足しています。ADMINでCREATE SESSIONと表示Oracleコードの権限を確認してください。"
+  ],
+  "login.failure.timeout": [
+    "DB 연결 또는 로그인 초기 조회 시간이 초과되었습니다. DB 실행 상태와 네트워크를 확인한 뒤 다시 시도하세요. 비밀번호 오류로 판정한 것은 아닙니다.",
+    "DB connection or initial login queries timed out. Check DB availability and networking before retrying. This does not identify an incorrect password.",
+    "数据库连接或登录初始查询超时。检查数据库运行状态及网络后重试，此结果不表示密码错误。",
+    "DB接続または初期参照が時間切れになりました。DB稼働状態・ネットワークを確認後、再試行してください。パスワード誤りとは判定していません。"
+  ],
+  "login.failure.network": [
+    "Wallet·접속 서비스 또는 DB 네트워크 연결을 확인하지 못했습니다. Wallet의 서비스명, DB 실행 상태와 접속 허용 IP를 확인하세요.",
+    "The Wallet/service or DB network connection failed. Check the Wallet's service name, DB availability and allowed client IP.",
+    "Wallet、服务或数据库网络连接失败。请检查服务名、数据库状态及允许的客户端IP。",
+    "Wallet・接続サービスまたはネットワーク接続を確認できません。サービス名・DB稼働状態・許可IPを確認してください。"
+  ],
+  "login.failure.unknown": [
+    "접속 준비를 완료하지 못했습니다. Wallet·서비스·DB 실행 상태를 확인하고, 계속되면 관리자에게 발생 시각과 LOGIN_SETUP_FAILED를 전달하세요.",
+    "Login preparation failed. Check the Wallet, service and DB availability. If it persists, give the administrator the time and LOGIN_SETUP_FAILED.",
+    "登录准备失败。请检查Wallet、服务及数据库运行状态。如持续发生，请向管理员提供时间和LOGIN_SETUP_FAILED。",
+    "ログイン準備を完了できません。Wallet・サービス・DB稼働状態を確認し、続く場合は時刻とLOGIN_SETUP_FAILEDを管理者に伝えてください。"
+  ],
+  "rowHistory.storeExcluded": [
+    "이력 저장소 자체에는 데이터 이력 트리거를 설치할 수 없습니다.",
+    "The history store cannot have a trigger that records its own changes.",
+    "历史存储自身不能安装记录自身变更的触发器。",
+    "履歴保存表自身の変更を記録するトリガーは導入できません。"
+  ]
+}

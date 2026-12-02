@@ -42,7 +42,7 @@ class AiMemoryPolicyTest {
         @Override public void validateExtraction(Extract input) {
             if (!supported) throw AiMemoryPolicy.error(409, "unsupported");
         }
-        @Override public void extract(Extract input) { extracts++; if (fails) throw new IllegalStateException("uncertain"); }
+        @Override public void extract(Extract input) { extracts++; if (fails) throw new IllegalStateException("uncertain",new java.sql.SQLException("private-provider-response","",20000)); }
     };
     final AiMemoryPolicyService service = new AiMemoryPolicyService(source, repository);
     PoolSession session() {
@@ -126,7 +126,9 @@ class AiMemoryPolicyTest {
     @Test void uncertainExtractionIsNotRetriedAndDoesNotReportSuccess() {
         try (var s = session()) {
             fails = true;
-            assertThat(service.extract(s, new Extract("APP", "PROFILE", "STORE", "conv-1", true)).verified()).isFalse();
+            var result=service.extract(s, new Extract("APP", "PROFILE", "STORE", "conv-1", true));
+            assertThat(result.verified()).isFalse();
+            assertThat(result.message()).contains("ORA-20000").doesNotContain("private-provider-response","uncertain");
             assertThat(extracts).isEqualTo(1);
         }
     }

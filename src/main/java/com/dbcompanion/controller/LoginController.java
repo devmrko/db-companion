@@ -1,7 +1,5 @@
 package com.dbcompanion.controller;
 
-import com.dbcompanion.common.i18n.UiMessages;
-
 import com.dbcompanion.common.exception.AppException;
 
 import com.dbcompanion.common.db.PoolSession;
@@ -10,7 +8,6 @@ import com.dbcompanion.service.TnsCatalogService;
 import com.dbcompanion.service.WalletCatalogService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.sql.SQLException;
 import java.util.List;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -80,7 +77,7 @@ public class LoginController {
             model.addAttribute("error", ex.userMessage());
         } catch (RuntimeException ex) {
             logCode(ex);
-            model.addAttribute("error", UiMessages.text("ui.ebd5e674a407", "접속하지 못했습니다. DB 계정, Wallet 설정 및 네트워크를 확인해 주세요."));
+            model.addAttribute("error", com.dbcompanion.common.db.LoginFailure.message(ex));
         }
         if (result != null) result.session().close();
         model.addAttribute("selectedAlias", tnsAlias);
@@ -110,9 +107,7 @@ public class LoginController {
     }
 
     private void logCode(RuntimeException error) {
-        Throwable cause = error;
-        while (cause.getCause() != null && !(cause instanceof SQLException)) cause = cause.getCause();
-        var code = cause instanceof SQLException sql ? sql.getErrorCode() : 0;
-        LoggerFactory.getLogger(LoginController.class).warn("Database request error: code={}", code);
+        var code = com.dbcompanion.common.db.OracleErrorDetails.firstCode(error);
+        LoggerFactory.getLogger(LoginController.class).warn("Database request error: code={}, type={}", code,error.getClass().getSimpleName());
     }
 }
