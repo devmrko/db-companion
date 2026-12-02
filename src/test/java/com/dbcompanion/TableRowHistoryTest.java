@@ -33,6 +33,12 @@ class TableRowHistoryTest {
         assertThat(TableRowHistorySql.triggerName(new Target("OTHER",target.table(),123,target.columns()))).isNotEqualTo(TableRowHistorySql.triggerName(target));
         assertThat(TableRowHistorySql.triggerName(new Target("APP",target.table(),124,target.columns()))).isNotEqualTo(TableRowHistorySql.triggerName(target));
     }
+    @Test void ordinaryBusinessTablesDoNotNeedAVectorColumnForRowHistory(){
+        var ordinary=new Target("APP","EMP",567,List.of(new Column("EMPNO","NUMBER",false),
+                new Column("SAL","NUMBER",false),new Column("HIREDATE","DATE",false)));
+        assertThat(ordinary.supported()).isTrue();
+        assertThat(TableRowHistorySql.create(ordinary)).contains("INSERT OR UPDATE OR DELETE ON \"APP\".\"EMP\"",":OLD.\"SAL\"",":NEW.\"SAL\"",":NEW.\"HIREDATE\"");
+    }
     @Test void unsupportedColumnsAndOversizedTriggerDoNotProduceInstallableSql() {
         for(var column:List.of(new Column("X","BLOB",false),new Column("X","LONG",false),new Column("X","XMLTYPE",false),new Column("X","VARCHAR2",true))) {
             var t=new Target("A","T",1,List.of(column,new Column("V","VECTOR",false)));
@@ -65,6 +71,7 @@ class TableRowHistoryTest {
     }
     @Test void scopeAndRequestsRequireOwnerAndFreshTableIdentity() {
         TableRowHistoryService.scope("ADMIN","APP","APP","T",false);
+        assertThatThrownBy(()->TableRowHistoryService.scope("APP","APP","APP",AiHistorySql.TABLE,true)).hasMessageContaining("cannot track itself");
         assertThatThrownBy(()->TableRowHistoryService.scope("ADMIN","APP","APP","T",true)).hasMessageContaining("Owner login");
         assertThatThrownBy(()->TableRowHistoryService.scope("APP","OTHER","APP","T",true)).isInstanceOf(VectorSearch.Failure.class);
         var request=new Request("APP","QA_ROWS",123L,target.signature(),"enable");TableRowHistoryService.sameTarget(request,target);

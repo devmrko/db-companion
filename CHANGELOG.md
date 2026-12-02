@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.0-alpha.23
+
+- Connect ADMIN account preparation to metadata-trigger and row-history setup,
+  retaining the selected database, user and object. Prepare missing history-table
+  privileges and a bounded DATA quota without reducing an existing larger quota.
+- Map login errors to actionable diagnostics, repair own-schema row-history and
+  feedback lookups, and improve profile-history layout and synthetic-data discovery.
+- Keep document extraction separate from linked SQL semantic callbacks. Add
+  source-validated JSON recovery and candidate resumption without another AI call;
+  clear stale save reviews and retain session, source and size boundaries.
+- Expose safe Oracle codes when memory extraction is uncertain; repair ontology
+  grounding when no glossary is selected, allow vector source-column inspection
+  before a VECTOR column exists, and improve DDS review cancellation.
+- Separate ADB built-in, OCI Database Tools and local SQLcl MCP setup guidance in
+  four languages, including their different authenticated-user and DDS conditions.
+- Actual isolated rehearsals verified document-to-glossary-to-AI/history workflows,
+  SQLcl and OCI IAM MCP A/B/A row isolation, and separate real AI calls. Built-in
+  MCP END USER password authentication failed; not every menu state or external
+  integration has been verified. See [validation](docs/validation.md#010-alpha23).
+
 ## 0.1.0-alpha.22
 
 - Allow an own-schema account holding `CREATE DATA ROLE` to prepare local or IAM

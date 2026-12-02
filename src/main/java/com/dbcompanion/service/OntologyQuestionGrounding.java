@@ -7,6 +7,13 @@ import java.util.*;
 public final class OntologyQuestionGrounding {
     private OntologyQuestionGrounding(){}
     public record Result(String original,String interpreted,List<BusinessGlossary.Term> terms){public Result{terms=List.copyOf(terms);}}
+    /** Dictionary matches enrich retrieval; they are not a prerequisite for searching saved RDF. */
+    public static List<String> rdfTerms(BusinessGlossary.Analysis analysis,Result grounding){
+        var words=new LinkedHashSet<String>();
+        grounding.terms().stream().map(BusinessGlossary.Term::term).forEach(words::add);
+        analysis.tokens().stream().map(BusinessGlossary.Token::token).forEach(words::add);
+        return words.stream().filter(t->t!=null&&!t.isBlank()&&t.length()<=80).limit(12).toList();
+    }
     /** Retrieval terms are not the evidence payload. Keep definitions and SQL out of token expansion. */
     public static BusinessGlossary.Analysis searchTerms(BusinessGlossary.Analysis original,Result grounding,List<String> concepts){
         var words=new LinkedHashMap<String,BusinessGlossary.Token>();

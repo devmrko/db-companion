@@ -26,6 +26,8 @@ public class GlossaryDocumentController {
         private GlossaryDocument.Analysis analysis;
         private GlossaryTransfer.Preview transfer;
         private String previewToken;
+        private List<GlossaryDocument.Chunk> sent = List.of();
+        private boolean recoverable;
         Held(PoolSession owner, GlossaryDocument.Source source) { this.owner = owner; this.source = source; index = new GlossaryDocument.Index(source); }
     }
     private final GlossaryDocumentReader reader;
@@ -74,15 +76,33 @@ public class GlossaryDocumentController {
     public ResponseEntity<?> preview(@RequestBody Prepare value, Locale locale, HttpServletRequest request) {
         return run(request, session -> {
             var held = held(request, session, value.id());
-            var preview = service.preview(session, held.source, value.chunks(), locale); held.previewToken = preview.token(); return preview;
+            var preview = service.preview(session, held.source, value.chunks(), locale);
+            held.previewToken = preview.token(); held.sent = GlossaryDocument.select(held.source, value.chunks());
+            held.recoverable = false; return preview;
         });
     }
     public record Generate(String id, String token, boolean consent) {}
     @PostMapping("/analyze")
     public ResponseEntity<?> analyze(@RequestBody Generate value, HttpServletRequest request) {
         return run(request, Operation.ANALYZE, session -> {
-            var held = held(request, session, value.id()); held.analysis = null; held.transfer = null;
-            held.analysis = service.analyze(session, held.source, value.token(), value.consent()); return held.analysis;
+            var held = held(request, session, value.id()); held.analysis = null; held.transfer = null; held.recoverable = false;
+            try { held.analysis = service.analyze(session, held.source, value.token(), value.consent()); held.recoverable = true; return held.analysis; }
+            catch (GlossaryDocument.RejectedResponse ex) { held.recoverable = true; throw ex; }
+        });
+    }
+    public record Recover(String id, String response) {}
+    @PostMapping("/recover")
+    public ResponseEntity<?> recover(@RequestBody Recover value, HttpServletRequest request) {
+        return run(request, session -> {
+            var held = held(request, session, value.id());
+            if (!held.recoverable || held.sent.isEmpty()) throw AiAssistant.stale();
+            held.analysis = null; held.transfer = null;
+            var checked = GlossaryDocument.validate(value.response(), held.sent, json);
+            var warnings = new ArrayList<>(checked.warnings());
+            String notice = "사용자가 수정한 응답을 재검사했습니다. AI를 다시 호출하지 않았습니다. 정의와 인용의 의미를 검토하세요.";
+            if (!warnings.contains(notice)) warnings.add(notice);
+            held.analysis = new GlossaryDocument.Analysis(checked.summary(), List.copyOf(warnings), checked.candidates());
+            return held.analysis;
         });
     }
     public record Review(String id, List<Integer> rows, boolean enabled) {}

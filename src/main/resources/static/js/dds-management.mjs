@@ -64,7 +64,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ddsm]').forEac
       get('kind').value=d.kind;get('action').value='CREATE';mode();get('name').value=d.name;
       if(d.kind==='ROLE'){const mapped=roleMapping(d.mapping);get('role-mode').value=mapped.mode;get('group').value=mapped.group;get('enabled').checked=true;mappingMode();}
       else{get('table').value=d.table;get('role').value=d.role;get('value-type').value=d.valueType;columns();get('column').value=d.column;get('value').value=d.value;}
-      await preview(draft(),generation);root.scrollIntoView({block:'start',behavior:'smooth'});
+      await preview(draft(),generation);if(plan)get('review').scrollIntoView({block:'start'});
     });
   });
   get('kind').addEventListener('change',mode);get('action').addEventListener('change',mode);
@@ -72,6 +72,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ddsm]').forEac
   get('role-mode').addEventListener('change',mappingMode);
   get('value-type').addEventListener('change',controls);
   get('form').addEventListener('submit',e=>{e.preventDefault();run(()=>preview(draft()));});
+  get('cancel')?.addEventListener('click',()=>{if(!busy){invalidate();message(label('cancelled'));get('preview').focus();}});
   get('confirm').addEventListener('input',controls);get('consent').addEventListener('change',controls);
   get('apply').addEventListener('click',()=>{
     if(!canApply(plan,get('confirm').value,get('consent').checked,busy))return;

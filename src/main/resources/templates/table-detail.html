@@ -12,6 +12,10 @@
     <th:block th:if="${detail != null}">
       <p class="app-alert" th:if="${!detail.annotationEditable}" data-view-comments th:text="#{catalog.view.comments}">VIEW · 뷰·컬럼 코멘트의 편집과 변경 이력을 지원합니다. Annotation은 읽기 전용입니다.</p>
       <th:block th:if="${detail.metadataEditable}"><th:block th:replace="~{fragments/metadata-history :: history}"></th:block></th:block>
+      <details class="app-disclosure" th:if="${detail.annotationEditable and targetTable != 'DBC_AI_HISTORY'}"><summary th:text="#{rowHistory.title}"></summary>
+        <th:block th:with="selectedSchema=${targetSchema},tableName=${targetTable}"><section th:replace="~{fragments/table-row-history :: history}"></section></th:block>
+        <script type="module" th:src="@{/js/table-row-history.mjs}"></script>
+      </details>
       <nav class="app-tabs" th:aria-label="#{ui.e93b4661283e}">
         <a th:href="@{/tables/detail(schema=${targetSchema},table=${targetTable},tab='columns')}" th:classappend="${selectedTab == 'columns'} ? 'is-active'" th:attr="aria-current=${selectedTab == 'columns' ? 'page' : null}" th:text="#{ui.10637724093a}">컬럼</a>
         <a th:href="@{/tables/detail(schema=${targetSchema},table=${targetTable},tab='comments')}" th:classappend="${selectedTab == 'comments'} ? 'is-active'" th:attr="aria-current=${selectedTab == 'comments' ? 'page' : null}" th:text="#{ui.eed74758dafd}">코멘트</a>

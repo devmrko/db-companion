@@ -15,7 +15,7 @@
     <div class="app-history-toolbar" th:if="${info != null and info.username == selectedSchema}"><button type="button" class="btn app-btn app-btn-secondary" data-ai-create="PROFILE" th:text="#{creation.newProfile}">프로필 생성</button><button th:replace="~{fragments/common :: sqlHelp('profiles', 'create')}"></button><button th:if="${profileName != null}" type="button" class="btn app-btn app-btn-secondary" data-ai-create="PROFILE" th:attr="data-source=${profileName}" th:text="#{creation.clone}">복제</button></div>
     <div class="app-alert is-error" role="alert" th:if="${schemaError}" th:text="${schemaError}"></div>
     <div class="app-alert is-error" role="alert" th:if="${loadError}" th:text="${loadError}"></div>
-    <th:block th:if="${page != null and profileName != null}"><th:block th:replace="~{fragments/profile-history :: history}"></th:block></th:block>
+    <th:block th:if="${page != null}"><th:block th:replace="~{fragments/profile-history :: history}"></th:block></th:block>
     <section class="app-card" th:if="${page != null and profileName == null}" data-paged-list>
       <div class="app-card-heading"><h2 th:text="${selectedSchema}"></h2></div>
       <div class="table-responsive"><table class="table app-table app-summary-table">

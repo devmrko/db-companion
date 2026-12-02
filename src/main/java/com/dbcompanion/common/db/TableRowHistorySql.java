@@ -24,7 +24,7 @@ public final class TableRowHistorySql {
         public String signature(){return hash(schema+"\0"+table+"\0"+id+"\0"+columns.stream()
                 .map(c->c.name().length()+":"+c.name()+":"+c.type()+":"+c.virtual()).collect(Collectors.joining("\0")));}
         public List<String> unsupported(){return columns.stream().filter(c->!c.supported()).map(c->c.name()+" ("+c.type()+(c.virtual()?", VIRTUAL":"")+")").toList();}
-        public boolean supported(){return columns.stream().anyMatch(Column::vector)&&columns.stream().anyMatch(c->!c.vector())&&unsupported().isEmpty();}
+        public boolean supported(){return columns.stream().anyMatch(c->!c.vector())&&unsupported().isEmpty();}
     }
     public static String hash(String text) {
         try{return HexFormat.of().withUpperCase().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));}

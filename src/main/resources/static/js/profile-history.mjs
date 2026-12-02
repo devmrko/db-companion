@@ -65,14 +65,18 @@ const provenance = entry => changeHistorySummary({actor:entry.actor,at:entry.eve
   content:[label(entry),entry.editStage].filter(Boolean).join(' · '),
   role:entry.kind==='REQUEST'?'request':entry.kind==='EDIT'||entry.editStage?'change':'record'});
 
+export function profileHistoryQuery(profile,page=1){
+  return {profile:profile||null,scope:profile?'profile':'all',page};
+}
 function mount(root) {
-  const profile = root.dataset.profile;
+  const profile = root.dataset.profile || null;
   // Transitional cleanup for already-cached Thymeleaf markup; no server restart/login loss.
-  if (!profile) { root.remove(); return; }
+  if (!profile && root.dataset.accountScope !== 'true') { root.remove(); return; }
   root.querySelector('[data-ph-filter]')?.remove();
   root.querySelector('.app-history-details')?.remove();
   root.querySelector('.app-history-content > p.app-muted:not([data-ph-state])')?.remove();
-  root.querySelector('#profile-history-title').textContent = t('ui.ccf66557e2de', "{0} · 변경 이력", profile);
+  root.querySelector('#profile-history-title').textContent = profile ? t('ui.ccf66557e2de', "{0} · 변경 이력", profile)
+    : root.dataset.schema+' · '+t('accountHistory.profileSettings','프로필 이력·계정 감사 설정');
   const find = name => root.querySelector(`[data-ph-${name}]`);
   const dialog = find('dialog'), message = find('message'), entries = find('entries'), comparison = find('comparison');
   const toggle = find('toggle'), collect = find('collect'), csrf = find('csrf'), schema = root.dataset.schema, base = root.dataset.url;
@@ -219,7 +223,7 @@ function mount(root) {
   async function load(targetPage = 1) {
     const id = ++requestId; busy = true; controls(); message.textContent = t('ui.e630d4ebd914', "이력 조회 중…");
     try {
-      const data = await api('', null, {profile, scope: 'profile', page: targetPage}); if (id !== requestId) return;
+      const data = await api('', null, profileHistoryQuery(profile, targetPage)); if (id !== requestId) return;
       page = data.page; hasNext = data.hasNext; drawRows(data.entries); find('page').textContent = t('ui.25be58ceeac8', "{0} 페이지", page); message.textContent = '';
     } catch (error) { if (id === requestId) { message.textContent = error.message; entries.replaceChildren(); hasNext = false; } }
     finally { if (id === requestId) { busy = false; controls(); } }

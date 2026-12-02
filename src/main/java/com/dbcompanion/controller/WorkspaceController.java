@@ -106,6 +106,7 @@ public class WorkspaceController {
     }
 
     private String safeReturn(String path) {
+        if("/db/accounts".equals(path))return path;
         if("/ontology".equals(path)||"/ontology-query".equals(path))return path;
         if("/db/scheduler".equals(path)||"/db/ords".equals(path)||"/db/vpd".equals(path))return path;
         if(ExternalSourcesController.safeReturn(path))return path;

@@ -434,7 +434,7 @@ textarea.form-control { resize: vertical; }
 .app-history-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .app-history-comparison h3 { font-size: .85rem; margin-top: 12px; }
 .app-history-comparison pre { font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-.app-history-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin-top: 16px; }
+.app-history-pagination { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 16px; }
 .app-history-compare-panel { border: 1px solid var(--app-border); border-radius: var(--app-radius); padding: 16px; margin: 12px 0 20px; background: var(--app-canvas); }
 .app-history-compare-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .app-history-compare-header h3 { font-size: 15px; margin: 0; }

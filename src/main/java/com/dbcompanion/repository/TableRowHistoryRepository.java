@@ -20,7 +20,7 @@ public class TableRowHistoryRepository {
     }
     public static MetadataEditException conflict(String message){return new MetadataEditException(409,"Table history conflict",message);}
     public Target target(String schema,String table) {
-        catalog.columns(schema,table);
+        catalog.tableColumns(schema,table);
         var ids=jdbc.queryForList("SELECT OBJECT_ID FROM SYS.ALL_OBJECTS WHERE OWNER=? AND OBJECT_NAME=? AND OBJECT_TYPE='TABLE'",Long.class,schema,table);
         if(ids.size()!=1)throw conflict("Table identity is unavailable");
         if(jdbc.queryForObject("SELECT COUNT(*) FROM SYS.ALL_MVIEWS WHERE OWNER=? AND MVIEW_NAME=?",Integer.class,schema,table)!=0)

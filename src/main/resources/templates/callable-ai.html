@@ -52,12 +52,22 @@ SELECT DBC_AI_QUERY.ASK(
     <a href="https://docs.oracle.com/en-us/iaas/database-tools/doc/database-tools-mcp-toolsets.html" target="_blank" rel="noopener noreferrer">Oracle Database Tools MCP</a>
     <details class="app-disclosure"><summary th:text="#{externalSetup.title}"></summary><div class="app-disclosure-body">
       <p th:text="#{externalSetup.scope}"></p>
+      <details class="app-disclosure"><summary th:text="#{externalSetup.builtin}"></summary><div class="app-disclosure-body"><p th:text="#{externalSetup.builtinHelp}"></p>
+      <a href="https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/use-mcp-server.html" target="_blank" rel="noopener noreferrer">ADB MCP</a>
+      <a href="https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/security.html" target="_blank" rel="noopener noreferrer">ADB MCP Security</a>
+      </div></details>
+      <details class="app-disclosure"><summary th:text="#{externalSetup.sqlcl}"></summary><div class="app-disclosure-body"><p th:text="#{externalSetup.sqlclHelp}"></p>
+      <a href="https://docs.oracle.com/en/database/oracle/sql-developer-command-line/26.3/sqcug/sqlcl-mcp-server-tools.html" target="_blank" rel="noopener noreferrer">SQLcl MCP</a>
+      </div></details>
       <h3 th:text="#{externalSetup.apex}"></h3><ol><li th:text="#{externalSetup.apexStep1}"></li><li th:text="#{externalSetup.apexStep2}"></li><li th:text="#{externalSetup.apexStep3}"></li></ol>
       <a href="https://github.com/oracle-devrel/oracle-autonomous-database-samples/tree/main/apex/Ask-Oracle-Select-AI-Chatbot" target="_blank" rel="noopener noreferrer" th:text="#{externalSetup.officialApex}"></a>
       <a href="https://docs.oracle.com/en/database/oracle/apex/26.2/htmdb/configuring-deep-data-security-with-apex.html" target="_blank" rel="noopener noreferrer" th:text="#{externalSetup.officialDds}"></a>
-      <h3 th:text="#{externalSetup.mcp}"></h3><ol><li th:text="#{externalSetup.mcpStep1}"></li><li th:text="#{externalSetup.mcpStep2}"></li><li th:text="#{externalSetup.mcpStep3}"></li></ol>
+      <details class="app-disclosure"><summary th:text="#{externalSetup.mcp}"></summary><div class="app-disclosure-body"><ol><li th:text="#{externalSetup.mcpStep1}"></li><li th:text="#{externalSetup.mcpStep2}"></li><li th:text="#{externalSetup.mcpStep3}"></li></ol>
+      <p th:text="#{externalSetup.remoteIdentity}"></p>
+      <a href="https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/integrate-database-tools-mcp-server.html" target="_blank" rel="noopener noreferrer">Database Tools MCP DDS</a>
       <a href="https://docs.oracle.com/en-us/iaas/database-tools/doc/tutorial.html" target="_blank" rel="noopener noreferrer" th:text="#{externalSetup.officialMcp}"></a>
       <a href="https://docs.oracle.com/en-us/iaas/database-tools/doc/connecting-mcp-server.html" target="_blank" rel="noopener noreferrer" th:text="#{externalSetup.officialClient}"></a>
+      </div></details>
     </div></details>
     <a href="https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/dbms-cloud-ai-agent-package.html" target="_blank" rel="noopener noreferrer">Select AI Agent CREATE_TOOL</a>
   </section>

@@ -28,6 +28,6 @@ class OntologyRdfSearchTest {
         var data=fixture.data(List.of(fixture.entry("A","standard","DRAFT",List.of()),fixture.entry("B","business","DRAFT",List.of())));
         assertThat(OntologyRdfSearch.search(data,"missing",List.of("unregistered term"),"").hits()).isEmpty();
         assertThat(OntologyRdfSearch.search(data,"both",List.of("standard","business"),"B").hits()).extracting(OntologyRdfSearch.Hit::table).containsExactly("B");
-        assertThatThrownBy(()->OntologyRdfSearch.search(data,"q",List.of(),"")).isInstanceOf(Ontology.Failure.class);
+        assertThat(OntologyRdfSearch.search(data,"q",List.of(),"").hits()).isEmpty();
     }
 }

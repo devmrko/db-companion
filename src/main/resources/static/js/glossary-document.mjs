@@ -24,6 +24,8 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
   const payload=pre(''),previewInfo=node('p');
   const invalidReply=pre(''),invalidReplyPanel=details(label('rejectedReply','검증에 실패한 AI 응답 원문 · 미저장'),invalidReply);
   invalidReplyPanel.hidden=true;
+  const repaired=node('textarea');repaired.className='form-control';repaired.rows=12;repaired.maxLength=2_000_000;
+  const repairMessage=node('p');repairMessage.setAttribute('role','alert');repairMessage.className='app-alert is-error';repairMessage.hidden=true;
   const modelInfo=node('p'),sourceInfo=node('div'),aiConsent=node('div'),saveActions=node('div'),done=node('p');
   modelInfo.role='status';modelInfo.setAttribute('aria-live','polite');
   const stepTitles=[label('stepUpload','문서 올리기'),label('stepAnalyze','AI 분석 확인'),label('stepCandidates','용어 후보 검토'),label('stepSave','사전에 반영')];
@@ -47,6 +49,7 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
     semantic.disabled=busy()||!indexed;
     prepare.disabled=busy()||!source||!chunkIds().length||!canWrite();
     generate.disabled=busy()||!preview||!consent.checked||!canWrite();
+    recover.disabled=busy()||invalidReplyPanel.hidden||!repaired.value.trim()||!canWrite();
     storageNotice.hidden=canWrite();
     for(const [proxy,name] of [[createStorage,'create'],[createHistory,'history-setup']]){
       const original=root.querySelector(`[data-glossary-${name}]`);
@@ -58,8 +61,8 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
     for(const check of diff.querySelectorAll('input[data-import-row]'))check.disabled=busy()||uncertain||!['NEW','UPDATE'].includes(review?.entries.find(e=>e.row===Number(check.dataset.importRow))?.status);
     candidateSelection.controls();reviewSelection?.controls();
   }
-  async function work(fn){if(busy())return;setBusy(true);controls();try{await fn();}catch(ex){message(ex.message,true);if(typeof ex.rawResponse==='string'){invalidReply.textContent=ex.rawResponse;invalidReplyPanel.hidden=false;}}finally{setBusy(false);controls();}}
-  function reset(){analysisSettings=false;source=null;indexed=false;semantic.checked=false;analysis=null;uncertain=false;enabled.checked=false;indexConsent.checked=false;query.value='';modelInfo.textContent='';meta.textContent='';chunks.replaceChildren();hits.replaceChildren();summary.replaceChildren();candidates.replaceChildren();original.replaceChildren();invalidReply.textContent='';invalidReplyPanel.hidden=true;originalPanel.open=false;advanced.open=false;invalidatePreview();invalidateReview();}
+  async function work(fn){if(busy())return;setBusy(true);controls();try{await fn();}catch(ex){message(ex.message,true);if(typeof ex.rawResponse==='string'){invalidReplyPanel.querySelector('summary').textContent=label('rejectedReply','검증에 실패한 AI 응답 원문 · 미저장');invalidReply.textContent=ex.rawResponse;repaired.value=ex.rawResponse;invalidReplyPanel.hidden=false;}}finally{setBusy(false);controls();}}
+  function reset(){analysisSettings=false;source=null;indexed=false;semantic.checked=false;analysis=null;uncertain=false;enabled.checked=false;indexConsent.checked=false;query.value='';modelInfo.textContent='';meta.textContent='';chunks.replaceChildren();hits.replaceChildren();summary.replaceChildren();candidates.replaceChildren();original.replaceChildren();invalidReply.textContent='';repaired.value='';invalidReplyPanel.hidden=true;originalPanel.open=false;advanced.open=false;invalidatePreview();invalidateReview();}
   function renderSource(){
     meta.textContent=label('source','{0} · 원문 조각 {1}개 · 보관 만료 {2}',source.name,source.chunks.length,new Date(source.expires).toLocaleString());
     chunks.replaceChildren();for(const chunk of source.chunks){
@@ -93,7 +96,7 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
   }));
   const prepare=button(label('preview','AI 전송 미리보기'),()=>work(async()=>{
     if(!canWrite())return;
-    invalidatePreview();preview=await post('preview',{id:source.id,chunks:chunkIds()});
+    invalidatePreview();invalidReplyPanel.hidden=true;repaired.value='';preview=await post('preview',{id:source.id,chunks:chunkIds()});
     previewInfo.textContent=`${preview.profile.selection.owner}.${preview.profile.selection.name} · ${preview.profile.provider} / ${preview.profile.model} · ${chunkIds().length}/${source.chunks.length}`;
     payload.textContent=preview.source;message(label('previewNote','선택한 원문으로 요약·용어 후보를 생성합니다. 한 번의 유료 AI 호출이며 자동 재시도하지 않습니다.'));
   }));
@@ -103,6 +106,14 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
     const token=preview.token;analysisSettings=false;invalidatePreview();analysis=null;summary.replaceChildren();candidates.replaceChildren();invalidateReview();
     message(label('running','AI가 선택한 원문을 분석 중입니다. 다시 누르지 마세요.'));
     analysis=await post('analyze',{id:source.id,token,consent:true});
+    editableResponse();renderAnalysis();
+  }));
+  function editableResponse(){
+    invalidReplyPanel.querySelector('summary').textContent=label('reviewReply','AI 응답 검토·수정');
+    invalidReply.textContent=JSON.stringify(analysis,null,2);repaired.value=invalidReply.textContent;invalidReplyPanel.hidden=false;
+  }
+  function renderAnalysis(){
+    summary.replaceChildren();candidates.replaceChildren();
     summary.append(node('h3',label('summary','선택한 원문 요약')),node('p',analysis.summary));
     for(const warning of analysis.warnings)summary.append(node('p',warning));
     analysis.candidates.forEach((candidate,i)=>{
@@ -112,7 +123,19 @@ export function mountGlossaryDocument(root,{csrf,busy,setBusy,canWrite,reload}){
       for(const cite of candidate.citations){const chunk=source.chunks.find(c=>c.id===cite.chunkId);card.append(details(`${cite.chunkId} · ${chunk.location}`,pre(cite.quote)));}
       candidates.append(card);
     });message(label('drafts','후보 {0}개. 인용 일치는 확인했지만 업무 정확성은 검토가 필요합니다. 아직 저장하지 않았습니다.',analysis.candidates.length));
+  }
+  const recover=button(label('recover','수정한 응답 재검사 (AI 호출 없음)'),()=>work(async()=>{
+    analysis=null;summary.replaceChildren();candidates.replaceChildren();invalidateReview();
+    repairMessage.hidden=true;repairMessage.textContent='';
+    try{analysis=await post('recover',{id:source.id,response:repaired.value});}
+    catch(ex){repairMessage.textContent=ex.message;repairMessage.hidden=false;throw ex;}
+    analysisSettings=false;
+    editableResponse();renderAnalysis();
   }));
+  repaired.addEventListener('input',controls);
+  const repairFields=node('div');repairFields.className='app-glossary-form';
+  repairFields.append(field(label('repairResponse','수정할 응답 JSON'),repaired),repairMessage,recover);
+  invalidReplyPanel.append(node('p',label('recoverHelp','원문을 대조해 응답의 JSON 형식·인용을 수정한 뒤 재검사할 수 있습니다. 인용은 전송한 조각의 연속된 원문과 일치해야 합니다. 재검사는 AI 호출·사전 저장을 하지 않습니다.')),repairFields);
   const compare=button(label('compare','선택 후보 · 기존 사전과 비교'),()=>work(async()=>{
     invalidateReview();review=await post('review',{id:source.id,rows:rows(),enabled:enabled.checked});uncertain=false;
     reviewSelection=renderImportPreview(diff,review,controls);message(label('reviewNote','새 용어·변경 내용을 확인하고 저장할 항목을 다시 선택하세요. 기존 항목은 자동 덮어쓰지 않습니다.'));

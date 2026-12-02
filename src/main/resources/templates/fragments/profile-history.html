@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="ko" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org"><body>
 <th:block th:fragment="history">
-  <section class="app-history" data-profile-history th:attr="data-schema=${selectedSchema},data-profile=${profileName},data-url=@{/ai-profiles/history}">
+  <section class="app-history" data-profile-history th:attr="data-schema=${selectedSchema},data-profile=${profileName},data-account-scope=${profileName == null},data-url=@{/ai-profiles/history}">
     <input type="hidden" th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}" data-ph-csrf>
-    <div class="app-history-toolbar"><button type="button" class="btn app-btn app-btn-secondary" data-ph-open th:text="#{ui.e78d03ec8597}">변경 이력</button></div>
+    <div class="app-history-toolbar"><button type="button" class="btn app-btn app-btn-secondary" data-ph-open th:text="${profileName == null} ? #{accountHistory.profileSettings} : #{ui.e78d03ec8597}">변경 이력</button></div>
     <dialog class="app-preview-dialog" aria-labelledby="profile-history-title" data-ph-dialog>
       <header class="app-preview-header"><h2 id="profile-history-title" th:text="${profileName + #messages.msg('ui.3bcb6f249ac7')}"><th:block th:text="#{ui.e78d03ec8597}">변경 이력</th:block></h2><button type="button" class="btn app-btn app-btn-quiet" data-ph-close th:text="#{ui.1e8c10206f5b}">닫기</button></header>
       <div class="app-history-content">

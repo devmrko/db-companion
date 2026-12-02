@@ -25,6 +25,8 @@ public class TableRowHistoryService {
     }
     public static void scope(String login,String selected,String schema,String table,boolean changing) {
         VectorSearch.name(schema);VectorSearch.name(table);VectorSearch.scope(selected,schema);
+        if(AiHistorySql.TABLE.equals(table))throw new MetadataEditException(409,"History store cannot track itself",
+                UiMessages.text("rowHistory.storeExcluded","이력 저장소 자체에는 데이터 이력 트리거를 설치할 수 없습니다."));
         if(changing&&!login.equals(schema))throw new MetadataEditException(403,"Owner login required",
                 UiMessages.text("ui.9a62c453b27d","설치는 해당 스키마 계정으로 로그인해 주세요. 권한은 자동 부여하지 않습니다."));
     }

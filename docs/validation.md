@@ -1,5 +1,59 @@
 # Release validation
 
+## 0.1.0-alpha.23
+
+Prepared on 2026-12-02. This release repairs connected history, document and query
+workflows. It does not certify every menu state or production business result.
+
+- Java: 1,724 tests, no failures/errors/skips. JavaScript: 837 passed and one optional
+  real-app lifecycle test skipped. Quality packaging, PMD and publication checks
+  passed for the feature candidate and the clean alpha.23 release build. The
+  distributable ZIP is also started independently before publication.
+- Actual isolated DB/browser rehearsal covered ADMIN privilege preparation and
+  quota readback, metadata-trigger installation/delegation, ordinary-user login,
+  actual metadata before/after history, row-history enablement/change/readback,
+  and schema-scoped SQL-cache views. Some fixture changes were performed through
+  explicitly identified JDBC preparation, not browser actions.
+- Actual document analysis, candidate selection/comparison, active glossary save,
+  text search, native semantic callback, transmitted definitions, generated SQL,
+  executed results and retained historical results were connected in one business
+  exercise. A deliberately changed denominator produced 75 then 60 against an
+  independently calculated expected result. The no-definition baseline was already
+  60; it was not treated as a model error. A two-table question returned the expected
+  eight records. Nineteen contextual SQL-help operations were inspected, not all run.
+- The linked semantic callback's token-limit failure was directly reproduced.
+  Document-only generation now overrides semantic sources for that call. After a
+  real AI response, deliberately invalid user-edited JSON and unmatched quotations
+  were rejected; source-based repair, candidate resumption and inactive-draft
+  exclusion required no additional model call. This is injected edit-error recovery,
+  not evidence that a provider naturally returned malformed JSON in the rehearsal.
+- Real SQLcl MCP END USER A/B/A logins each returned five allowed rows and zero
+  opposite-status rows. After IAM setup, the same local checks passed again.
+  Separate actual AI-generated SQL returned the expected 60.
+- OCI Database Tools MCP used actual IAM OAuth authorization-code/PKCE logins and
+  a dedicated approved test domain, user groups and resource-scoped policies.
+  Actual end-user contexts and A/B/A allowed-five/opposite-zero results passed.
+  A fixed definer function over a separate synthetic fixture returned a real AI
+  response of 60; this does not test AI-generated SQL under the DDS predicate.
+- ADB built-in MCP database-account discovery, fixed tools, actual authenticated
+  context and AI response passed. Its database-password token grant rejected both
+  local DDS END USER principals with HTTP 400 invalid_grant. Built-in MCP DDS A/B
+  is therefore not verified. SQLcl success does not replace that missing result.
+- The three MCP guidance disclosures passed authenticated browser checks in four
+  languages at 1440 and 390 pixels. Earlier document/history narrow-screen checks
+  and final release packaging remain separately identified evidence.
+
+Remaining scope: of 31 menu entries, 28 had bounded functional evidence and three
+were inspected as read-only guidance/readiness screens. Fresh external DB Link and
+External Table creation, external vector-provider authentication, ORDS publication
+and external HTTP, and a complete model-driven Team business workflow were not
+verified. This is developer-assisted E2E, not an independent first-time-user study.
+Intermittent DB I/O failures and initial automation failures were retained in the
+private evidence; no universal network-recovery guarantee is claimed. Source
+publication does not install DB objects or deploy to an existing application.
+Private Wallets, credentials, resource inventories, source documents and screenshots
+are excluded from source and release assets.
+
 ## Global modeless assistant and dashboard spacing (2026-11-26)
 
 - User correction: setup chat belongs behind a lower-right button on existing screens, not another standalone page. The common app shell now mounts one lazy-loaded, modeless assistant. Background controls remain interactive; closing/reopening preserves the same conversation and pending task. The old route redirects to the dashboard and opens the panel. Page navigation/reload still resets page-memory state.

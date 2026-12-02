@@ -30,13 +30,13 @@ test('document UI progresses through consent, candidates, review and completion 
   const host=new Element('div'),root={querySelector:()=>host},calls=[];
   const source={id:'doc',name:'example.txt',expires:'2099-01-01T00:00:00Z',chunks:[{id:'C1',location:'text',start:0,end:30,text:'Revenue uses payment transactions.'}]};
   const candidate={term:'Revenue',level:'DETAIL',definition:'Period transaction total',criteria:'Sum payments',aliases:[],citations:[{chunkId:'C1',quote:source.chunks[0].text}]};
-  let failAnalyze=false;
+  let failAnalyze=false,rejected=false;
   globalThis.fetch=async(url,options)=>{
     const key=url.split('/').at(-1);calls.push(key);
     const data={upload:source,models:[],preview:{token:'once',source:'{"source":"example"}',profile:{selection:{owner:'DEMO',name:'ASSISTANT'},provider:'test',model:'test'}},analyze:{summary:'Revenue rules',warnings:[],candidates:[candidate]},review:{token:'review',entries:[{row:0,status:'NEW',value:{...candidate,enabled:false}}]},apply:{saved:1},clear:{cleared:true}};
     const fail=key==='analyze'&&failAnalyze;
     if(key==='analyze')assert.equal(JSON.parse(options.body).consent,true);
-    return {ok:!fail,status:fail?503:200,headers:{get:()=> 'application/json'},json:async()=>fail?{error:'Model unavailable'}:data[key]};
+    return {ok:!fail,status:fail?(rejected?422:503):200,headers:{get:()=> 'application/json'},json:async()=>fail?(rejected?{error:'JSON_SCHEMA',rawResponse:'{broken'}:{error:'Model unavailable'}):key==='recover'?{...data.analyze,warnings:['사용자가 수정한 응답']}:data[key]};
   };
   try{
     let busy=false,writable=false;const mounted=mountGlossaryDocument(root,{csrf:{dataset:{csrfHeader:'X-CSRF'},value:'test'},busy:()=>busy,setBusy:v=>{busy=v;},canWrite:()=>writable,reload:async()=>{}});
@@ -80,6 +80,13 @@ test('document UI progresses through consent, candidates, review and completion 
     consent.checked=true;failAnalyze=true;await button('요약·용어 후보 생성 (AI 1회)').fire('click');
     assert.deepEqual(stage(),[1]);assert.equal(button('요약·용어 후보 생성 (AI 1회)').disabled,true);assert.equal(consent.checked,false);
     assert.equal(calls.filter(x=>x==='analyze').length,2);assert.equal(calls.filter(x=>x==='apply').length,1);
+    rejected=true;await button('AI 전송 미리보기').fire('click');consent.checked=true;
+    await button('요약·용어 후보 생성 (AI 1회)').fire('click');
+    assert.deepEqual(stage(),[1]);assert.match(text(host),/JSON_SCHEMA/);
+    const repaired=all().find(n=>n.tag==='textarea');assert.equal(repaired.value,'{broken');
+    repaired.value=JSON.stringify({summary:'Revenue rules',warnings:[],candidates:[candidate]});await repaired.fire('input');
+    await button('수정한 응답 재검사 (AI 호출 없음)').fire('click');assert.deepEqual(stage(),[2]);
+    assert.equal(calls.filter(x=>x==='analyze').length,3);assert.equal(calls.filter(x=>x==='recover').length,1);assert.equal(calls.filter(x=>x==='apply').length,1);
   }finally{globalThis.fetch=oldFetch;delete globalThis.document;}
 });
 

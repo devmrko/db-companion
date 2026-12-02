@@ -47,6 +47,12 @@ public class VectorSearchRepository {
         return vectors.entrySet().stream().map(e->new Table(e.getKey(),comments.get(e.getKey()),e.getValue())).toList();
     }
     public List<Column> columns(String schema,String table) {
+        return columns(schema,table,true);
+    }
+    public List<Column> tableColumns(String schema,String table) {
+        return columns(schema,table,false);
+    }
+    private List<Column> columns(String schema,String table,boolean vectorRequired) {
         var kind=jdbc.query("""
                 SELECT t.IOT_TYPE, t.TEMPORARY, t.NESTED,
                   (SELECT COUNT(*) FROM SYS.ALL_EXTERNAL_TABLES e WHERE e.OWNER=t.OWNER AND e.TABLE_NAME=t.TABLE_NAME)
@@ -60,7 +66,7 @@ public class VectorSearchRepository {
                 LEFT JOIN SYS.ALL_COL_COMMENTS x ON x.OWNER=c.OWNER AND x.TABLE_NAME=c.TABLE_NAME AND x.COLUMN_NAME=c.COLUMN_NAME
                 WHERE c.OWNER=? AND c.TABLE_NAME=? ORDER BY c.COLUMN_ID
                 """,(r,i)->new Column(r.getString(1),r.getString(2),r.getString(3)),schema,table);
-        if(columns.stream().noneMatch(Column::vector)) throw new Failure(409,UiMessages.text("ui.60c14175846f", "현재 테이블에 VECTOR 컬럼이 없습니다. 목록을 새로고침해 주세요."));
+        if(vectorRequired&&columns.stream().noneMatch(Column::vector)) throw new Failure(409,UiMessages.text("ui.60c14175846f", "현재 테이블에 VECTOR 컬럼이 없습니다. 목록을 새로고침해 주세요."));
         return columns;
     }
     public List<Model> models() {

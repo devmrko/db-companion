@@ -1,6 +1,6 @@
 # DB Companion
 
-**Version: 0.1.0-alpha.22** · Java 21+ · Spring Boot · MIT
+**Version: 0.1.0-alpha.23** · Java 21+ · Spring Boot · MIT
 
 A self-hosted workbench for inspecting Oracle database metadata, Select AI configuration,
 feedback, execution information, and governed business definitions.
@@ -12,7 +12,7 @@ vendor support commitment. Product names identify the systems with which it work
 ## Download and run
 
 Download the executable JAR and `.env.example` from
-[v0.1.0-alpha.22](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.22),
+[v0.1.0-alpha.23](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.23),
 or use the ZIP containing both files and the startup instructions. Running the
 release requires Java 21+; Maven and Node.js are only needed for source builds
 and development checks.
@@ -22,7 +22,7 @@ the individually downloaded asset `default.env.example`) and set
 `ORACLE_WALLET_PATH` to your extracted Wallet directory. Then run:
 
 ```sh
-java -jar db-manage-companion-0.1.0-alpha.22.jar
+java -jar db-manage-companion-0.1.0-alpha.23.jar
 ```
 
 Open `http://127.0.0.1:8080/login`. The server binds to loopback by default.
@@ -139,15 +139,19 @@ No database credentials, Wallet, customer dataset, or private documentation are 
 
 ### Release validation scope
 
-The alpha.22 release is a pre-release. Automated Java/JavaScript checks, packaging,
+The alpha.23 release is a pre-release. See the [current validation scope](docs/validation.md#010-alpha23)
+for actual history, document, glossary and external MCP checks and their remaining limits.
+Automated Java/JavaScript checks, packaging,
 publication checks and a standalone JAR startup check cover the shipped app.
 Selected workshop paths were also checked against Oracle, as recorded in
 [validation notes](docs/validation.md).
 
-DDS role/grant setup and free-text predicates have not completed a new end-to-end
-IAM A/B isolation test. The APEX and Database Tools MCP guides describe external
-setup; they do not provision those services or certify a participant's connection.
-Metadata history still needs its actual installation and object-level delegation.
+Isolated SQLcl and OCI Database Tools MCP rehearsals verified actual DDS A/B/A
+identities and allowed/blocked rows. ADB built-in MCP END USER password login failed,
+and AI-generated SQL under a DDS predicate remains unverified. The APEX and MCP
+guides describe external setup; the app does not provision those services or
+certify another environment. Metadata history requires installation and object-level
+delegation, whose ADMIN-to-user handoff was verified in the isolated rehearsal.
 SQL cache/bind snapshots are not a complete execution log, and uncaptured bind
 values cannot be recovered. A separate persistent question-to-generated/executed-SQL
 ledger is not included in this release.

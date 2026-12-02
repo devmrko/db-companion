@@ -3,6 +3,7 @@
 <body class="app-shell"><aside th:replace="~{fragments/common :: sidebar}"></aside><div class="app-main"><header th:replace="~{fragments/common :: topbar}"></header>
 <main class="app-content"><th:block th:replace="~{fragments/common :: pageTitle('accounts')}"></th:block><p th:text="#{accountSetup.help}"></p>
 <p class="app-alert" th:unless="${accountAdmin}" th:text="#{accountSetup.admin}"></p>
+<form method="post" th:action="@{/schema}" th:if="${!accountAdmin and info.username == 'ADMIN'}"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input type="hidden" name="schema" value="ADMIN"><input type="hidden" name="returnTo" value="/db/accounts"><button class="btn app-btn app-btn-secondary" th:text="#{accountSetup.title}"></button></form>
 <section th:if="${accountAdmin}" class="app-card app-module-card" data-account-setup>
   <input type="hidden" data-as-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
   <p><strong th:text="${info.database}"></strong> · ADMIN</p>
@@ -32,6 +33,20 @@
  <button type="button" class="btn app-btn app-btn-secondary" data-ag-preview th:text="#{accountGrant.preview}"></button>
  <section data-ag-review hidden><pre class="app-preview-source" data-code-language="sql" data-ag-sql></pre><p class="app-alert" data-ag-raw-warning hidden th:text="#{ownSqlCache.rawWarning}"></p><label class="app-check-field"><input type="checkbox" data-ag-consent><span th:text="#{accountGrant.consent}"></span></label><button type="button" class="btn app-btn app-btn-primary" data-ag-apply disabled th:text="#{accountGrant.apply}"></button></section>
  <p role="status" aria-live="polite" data-ag-message></p><pre class="app-preview-source" data-code-language="json" data-ag-result></pre>
+ <section data-account-history th:attr="data-database=${info.database}">
+  <h3 th:text="#{accountHistory.title}"></h3><p th:text="#{accountHistory.scope}"></p>
+  <p role="status" aria-live="polite" data-ah-status th:text="#{accountHistory.choose}"></p>
+  <ol>
+   <li><p th:text="#{accountHistory.sql}"></p><button type="button" class="btn app-btn app-btn-secondary" data-ah-sql disabled th:text="#{ownSqlCache.prepare}"></button></li>
+   <li><p th:text="#{accountHistory.metadata}"></p><button type="button" class="btn app-btn app-btn-secondary" data-ah-load disabled th:text="#{accountHistory.load}"></button>
+    <label class="app-field"><span th:text="#{accountHistory.table}"></span><select class="form-select" data-ah-table disabled></select></label>
+    <a class="btn app-btn app-btn-secondary" data-ah-metadata hidden th:text="#{accountHistory.install}"></a></li>
+   <li><p th:text="#{accountHistory.profile}"></p><form method="post" th:action="@{/schema}"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input type="hidden" name="schema" data-ah-schema><input type="hidden" name="returnTo" value="/ai-profiles"><button class="btn app-btn app-btn-secondary" data-ah-profile disabled th:text="#{accountHistory.profileOpen}"></button></form></li>
+   <li><p th:text="#{accountHistory.rows}"></p><form method="post" th:action="@{/schema}"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input type="hidden" name="schema" data-ah-schema><input type="hidden" name="returnTo" value="/tables"><button class="btn app-btn app-btn-secondary" data-ah-rows disabled th:text="#{accountHistory.rowsOpen}"></button></form></li>
+   <li><p th:text="#{accountHistory.audit}"></p><a class="btn app-btn app-btn-secondary" th:href="@{/db/audit}" th:text="#{accountHistory.auditOpen}"></a></li>
+  </ol>
+ </section>
+ <script type="module" th:src="@{/js/account-history.mjs}"></script>
 </section>
 <th:block th:if="${accountAdmin}"><section th:replace="~{fragments/resource-principal :: panel}"></section></th:block>
 <th:block th:if="${accountAdmin}"><section th:replace="~{fragments/semantic-access :: panel}"></section></th:block>

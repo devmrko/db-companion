@@ -156,10 +156,10 @@
     "Full set・Subsetの範囲と次の手順"
   ],
   "accountGrant.setHelp": [
-    "기본 묶음: CREATE SESSION·CREATE TABLE·CREATE PROCEDURE·CREATE SEQUENCE(이력·결과 보관 표 번호), DBMS_CLOUD·DBMS_CLOUD_AI 실행. Full set은 기본에 뷰·트리거·타입·작업·Property Graph 생성과 Agent·Oracle Text·VPD 패키지 실행을 추가합니다. 각 Subset으로 필요한 부분만 선택할 수 있습니다. 계정·암호·기존 quota는 바꾸지 않습니다. Full set도 DDS 정책 관리·DB 공용 SQL 조회·Resource Principal·OCI IAM·네트워크 설정과 이력 저장소 설치는 별도입니다. 적용 후 일반 계정으로 다시 로그인해 저장소·인증·프로필을 준비하고 실제 기능을 확인하세요. DB가 지원하지 않는 기능은 해당 Subset을 제외하세요.",
-    "Basics: CREATE SESSION, CREATE TABLE, CREATE PROCEDURE, CREATE SEQUENCE (history/result table numbering) and execution of DBMS_CLOUD/DBMS_CLOUD_AI. Full adds views, triggers, types, jobs, Property Graph and Agent/Oracle Text/VPD package execution. Select individual subsets as needed. Existing accounts, passwords and quotas are unchanged. DDS policy administration, shared SQL access, Resource Principal, OCI IAM/network setup and history storage installation remain separate. Re-login as the regular user, prepare storage/credentials/profiles and verify actual features. Exclude unsupported features using subsets.",
-    "基础集包括CREATE SESSION、CREATE TABLE、CREATE PROCEDURE、CREATE SEQUENCE（历史/结果表编号）及DBMS_CLOUD/DBMS_CLOUD_AI执行权限。完整集增加视图、触发器、类型、作业、Property Graph及Agent/Oracle Text/VPD包执行权限。可按需选择子集，不更改现有账户、密码或配额。DDS策略管理、共享SQL查询、Resource Principal、OCI IAM和网络及历史存储安装需单独准备。重新以普通用户登录完成存储、凭据、配置文件并验证实际功能。不支持的功能请通过子集排除。",
-    "基本はCREATE SESSION・CREATE TABLE・CREATE PROCEDURE・CREATE SEQUENCE(履歴・結果保管表の採番)とDBMS_CLOUD/DBMS_CLOUD_AIの実行権限です。Fullはビュー・トリガー・型・ジョブ・Property Graphの作成とAgent・Oracle Text・VPDパッケージ実行を追加します。Subsetで必要な範囲を選択できます。既存アカウント・パスワード・quotaは変更しません。DDSポリシー管理・共有SQL参照・Resource Principal・OCI IAM/ネットワーク・履歴保存領域の導入は別手順です。一般ユーザーで再ログインし設定と実際の動作を確認します。未対応機能はSubsetで除外してください。"
+    "기본 묶음은 테이블·프로시저·시퀀스 생성과 DBMS_CLOUD·DBMS_CLOUD_AI 실행 권한입니다. Full set은 뷰·트리거·타입·작업·Property Graph·Credential 생성과 Agent·Oracle Text·VPD 실행을 추가합니다. 저장소 필요 기능에는 최소 100MB DATA 할당량을 준비합니다. DB 메타정보 트리거는 ADMIN 설치와 대상별 위임, 실행 이력은 사용자 범위 제한뷰 준비가 필요합니다. 아래 이력 준비에서 계속하세요. DDS 정책·Resource Principal·OCI IAM·네트워크는 해당 설정에서 별도로 준비합니다.",
+    "Basics grant table/procedure/sequence creation and DBMS_CLOUD/DBMS_CLOUD_AI execution. Full adds views, triggers, types, jobs, Property Graph, credentials and Agent/Oracle Text/VPD execution. Storage features receive at least 100MB DATA quota. Metadata triggers require ADMIN installation and per-target delegation; SQL history requires scoped views. Continue with history preparation below. Prepare DDS policies, Resource Principal, OCI IAM and networking in their respective settings.",
+    "基础集提供表/过程/序列及DBMS_CLOUD/DBMS_CLOUD_AI执行。完整集增加视图、触发器、类型、作业、Property Graph、凭据和Agent/Oracle Text/VPD执行。存储功能提供至少100MB DATA配额。元数据触发器需ADMIN安装与逐目标委派，SQL历史需限制视图。请继续下方历史准备。DDS策略、Resource Principal、OCI IAM及网络分别设置。",
+    "基本は表・プロシージャ・シーケンス作成とDBMS_CLOUD/DBMS_CLOUD_AI実行です。Fullはビュー・トリガー・型・ジョブ・Property Graph・資格証明作成とAgent/Oracle Text/VPD実行を追加します。保存機能は最低100MB DATA割当量を準備します。メタ情報はADMIN導入・対象別委任、SQL履歴は制限ビューが必要です。以下の履歴準備を続けてください。DDS・Resource Principal・OCI IAM・ネットワークは各設定で準備します。"
   ],
   "accountGrant.title": [
     "기존 계정의 기능별 권한 설정",
@@ -168,10 +168,10 @@
     "既存アカウントの機能別権限設定"
   ],
   "accountGrant.help": [
-    "ADMIN이 기존 일반 계정에 선택한 기능의 고정 권한만 추가합니다. 대상 USER_ID를 다시 확인하며 계정·암호·역할·ACL·할당량은 변경하지 않습니다. 필요한 기능만 선택하고 SQL을 검토하세요. 적용 후 대상 계정은 다시 로그인해야 합니다.",
-    "ADMIN adds only the fixed grants for the selected feature to an existing ordinary account. The USER_ID is rechecked. Accounts, passwords, roles, ACLs and quotas are unchanged. Review the SQL for the needed feature only. Re-login after applying.",
-    "ADMIN仅向现有普通账户添加所选功能的固定权限，并重新核对USER_ID。不修改账户、密码、角色、ACL或配额。请仅选择必要功能并审核SQL，应用后重新登录。",
-    "ADMINが既存の一般アカウントに選択機能の固定権限だけ追加します。USER_IDを再確認し、アカウント・パスワード・ロール・ACL・割当量は変更しません。必要な機能のみ選びSQLを確認し、適用後は再ログインしてください。"
+    "ADMIN이 선택한 기능 권한을 부여하고 재조회합니다. 저장소가 필요한 기능은 DATA 할당량을 최소 100MB로 준비하며 더 큰 기존 할당량과 무제한 설정은 유지합니다. SQL 검토 후 적용하고, 아래 이력 설치·위임까지 진행하세요.",
+    "ADMIN grants and rechecks selected privileges. Storage features receive at least 100MB DATA quota; larger or unlimited quotas are preserved. Review SQL, apply, then continue with history installation/delegation below.",
+    "ADMIN授予并核对所选权限。需要存储的功能准备至少100MB DATA配额，保留更大及无限配额。审核SQL并应用后，继续完成下方历史安装与委派。",
+    "ADMINで選択権限を付与・再取得します。保存領域が必要な機能はDATA割当量を最低100MBにし、より大きい既存値・無制限設定は維持します。SQL確認・適用後、下の履歴導入・委任を進めてください。"
   ],
   "accountGrant.name": [
     "권한을 추가할 기존 계정",
@@ -210,9 +210,9 @@
     "確認中…"
   ],
   "accountGrant.done": [
-    "권한 추가 요청을 실행하고 실제 계정 권한을 재조회했습니다. 대상 계정으로 다시 로그인한 뒤 설정을 재시도하세요.",
-    "Executed the grants and re-read actual account privileges. Sign in again with that account and retry setup.",
-    "已执行授权并重新查询实际权限。请以该账户重新登录后重试设置。",
-    "権限付与を実行し実際の権限を再取得しました。対象アカウントで再ログインし設定を再試行してください。"
+    "권한 부여 후 계정 권한을 재조회했습니다. 이력 설치·위임은 아직 완료된 것으로 판단하지 않았습니다. 아래에서 필요한 이력 준비를 계속하세요.",
+    "Grants were executed and account privileges re-read. History installation/delegation has not been marked complete. Continue below.",
+    "授权后已重新核对账户权限。尚未将历史安装与委派标记为完成，请继续下方步骤。",
+    "権限付与後に再取得しました。履歴の導入・委任は完了扱いにしていません。以下を続けてください。"
   ]
 }

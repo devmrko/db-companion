@@ -6,6 +6,19 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
 class OntologyQuestionGroundingTest {
+    @Test void rdfSearchUsesQuestionTokensWhenTheDictionaryHasNoMatch(){
+        var grounding=OntologyQuestionGrounding.resolve(search(List.of()),List.of());
+        var analysis=new Analysis("ORACLE_TEXT",List.of(new Token("배송",0,2),new Token("상태",3,2)));
+        assertThat(OntologyQuestionGrounding.rdfTerms(analysis,grounding)).containsExactly("배송","상태");
+        var data=new OntologyInquiryTest().data(List.of(new OntologyInquiryTest().entry("SHIPMENTS","배송 상태","APPROVED",List.of())));
+        assertThat(com.dbcompanion.service.OntologyRdfSearch.search(data,"교육용 배송 상태",OntologyQuestionGrounding.rdfTerms(analysis,grounding),"").hits()).extracting(com.dbcompanion.service.OntologyRdfSearch.Hit::table).containsExactly("SHIPMENTS");
+    }
+    @Test void rdfTermsKeepDefinitionsOutAndRespectTheRetrievalBudget(){
+        var grounding=OntologyQuestionGrounding.resolve(search(List.of(term("a","secret definition must stay evidence"))),List.of("a"));
+        var tokens=java.util.stream.IntStream.range(0,20).mapToObj(i->new Token(i==0?"x".repeat(81):"word"+i,i,1)).toList();
+        assertThat(OntologyQuestionGrounding.rdfTerms(new Analysis("ORACLE_TEXT",tokens),grounding)).hasSize(12).startsWith("AU","word1").doesNotContain("x".repeat(81),"secret definition must stay evidence");
+        assertThat(OntologyQuestionGrounding.rdfTerms(new Analysis("ORACLE_TEXT_UNCONFIGURED",List.of()),OntologyQuestionGrounding.resolve(search(List.of()),List.of()))).isEmpty();
+    }
     @Test void longDefinitionsRemainEvidenceWithoutBecomingSearchTokens(){
         String definition=java.util.stream.IntStream.range(0,100).mapToObj(i->"definitionWord"+i).collect(java.util.stream.Collectors.joining(" "));
         var evidence=OntologyQuestionGrounding.resolve(search(List.of(term("a",definition))),List.of("a"));

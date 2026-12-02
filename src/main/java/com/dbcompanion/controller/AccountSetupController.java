@@ -28,6 +28,7 @@ public class AccountSetupController {
     @GetMapping public String page(HttpServletRequest r,Model model){var s=session(r);if(s==null)return "redirect:/login";model.addAttribute("info",s.metadata().info());model.addAttribute("activePage","accounts");model.addAttribute("languageReturn","/db/accounts");model.addAttribute("accountAdmin","ADMIN".equals(s.metadata().info().username())&&"ADMIN".equals(s.metadata().selectedSchema()));return "account-setup";}
     @GetMapping("/status") @ResponseBody public ResponseEntity<?> status(@RequestParam String name,HttpServletRequest r){return run(r,()->service.status(session(r),name));}
     @GetMapping("/targets") @ResponseBody public ResponseEntity<?> targets(@RequestParam(defaultValue="false") boolean includeAdmin,HttpServletRequest r){return run(r,()->service.targets(session(r),includeAdmin));}
+    @GetMapping("/history-targets") @ResponseBody public ResponseEntity<?> historyTargets(@RequestParam String name,HttpServletRequest r){return run(r,()->service.historyTargets(session(r),name));}
     @PostMapping("/privilege-preview") @ResponseBody public ResponseEntity<?> privilegePreview(@RequestBody PrivilegeInput input,HttpServletRequest r){return run(r,()->{
         r.getSession().removeAttribute(PRIVILEGE);var plan=service.privilegePreview(session(r),input.name(),input.operation());r.getSession().setAttribute(PRIVILEGE,new PrivilegePending(plan,session(r)));return plan;
     });}

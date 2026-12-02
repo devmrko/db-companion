@@ -7,8 +7,12 @@
   <p><strong th:text="${info.database}"></strong> · <strong th:text="${info.username}"></strong></p>
   <p class="app-alert" th:if="${info.username == 'ADMIN' or info.username == 'SYS' or info.username == 'SYSTEM'}"><span th:text="#{demoData.export.preparationHelp}"></span> <a th:href="@{/db/accounts}" th:text="#{synthetic.accounts}"></a></p>
   <p class="app-alert" th:if="${configurationError}" th:text="${configurationError}"></p>
+  <nav class="app-actions" th:aria-label="#{demoData.routes}">
+    <a class="btn app-btn app-btn-secondary" href="#demo-prompt-section" th:text="#{demoData.promptRoute}"></a>
+    <button type="button" class="btn app-btn app-btn-secondary" data-demo-open-local aria-controls="synthetic-local" th:text="#{demoData.openLocal}"></button>
+  </nav>
   <input type="hidden" data-demo-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
-  <section class="app-card app-section" data-demo-prompt-section>
+  <section class="app-card app-section" id="demo-prompt-section" data-demo-prompt-section>
   <h2 th:text="#{demoData.promptRoute}"></h2>
   <section class="app-card app-section" data-demo-input>
     <h2 th:text="#{demoData.step1}"></h2>
@@ -37,7 +41,7 @@
     <details><summary th:text="#{demoData.step3}"></summary><p th:text="#{demoData.verify}"></p><a th:href="@{/tables}" th:text="#{dashboard.ready.metadata}"></a> · <a th:href="@{/business-glossary}" th:text="#{businessGlossary.title}"></a></details>
   </section>
   </section>
-  <details class="app-card app-module-card" data-synthetic-local><summary th:text="#{demoData.localOptional}"></summary><section data-synthetic-data></section></details>
+  <details class="app-card app-module-card" id="synthetic-local" data-synthetic-local><summary th:text="#{demoData.localOptional}"></summary><section data-synthetic-data></section></details>
   <details class="app-card app-module-card"><summary th:text="#{demoData.export.admin}"></summary><p th:text="#{demoData.export.adminHelp}"></p><a th:href="@{/db/accounts}" th:text="#{synthetic.accounts}"></a><p th:text="#{demoData.export.adminReason}"></p></details>
   <p role="status" aria-live="polite" data-demo-message></p>
 </main></div><script type="module" th:src="@{/js/synthetic-data.mjs}"></script><script type="module" th:src="@{/js/demo-data.mjs}"></script></body></html>

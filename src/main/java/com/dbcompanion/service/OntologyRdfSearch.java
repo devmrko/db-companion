@@ -14,7 +14,7 @@ public final class OntologyRdfSearch {
         return search(data,question,terms,anchor,Set.of());
     }
     public static Result search(OntologyInquiry.Dataset data,String question,List<String> terms,String anchor,Set<String> preferred){
-        if(question==null||question.isBlank()||question.length()>2000||terms==null||terms.isEmpty()||terms.size()>12||terms.stream().anyMatch(t->t==null||t.isBlank()||t.length()>80))throw new Ontology.Failure(400,"query.invalid");
+        if(question==null||question.isBlank()||question.length()>2000||terms==null||terms.size()>12||terms.stream().anyMatch(t->t==null||t.isBlank()||t.length()>80))throw new Ontology.Failure(400,"query.invalid");
         var found=new ArrayList<Hit>();int chars=0;boolean limited=false;
         var ordered=data.entries().stream().sorted(Comparator.comparingInt((Ontology.Entry e)->preferred.contains(e.document().source().table())?1000:(int)terms.stream().filter(t->BusinessGlossary.mentions(e.document().meaning().concept(),t)||BusinessGlossary.mentions(e.document().source().table(),t)).count()*10).reversed().thenComparing(e->e.document().source().table())).toList();
         for(var entry:ordered){

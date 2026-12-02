@@ -96,7 +96,7 @@ class AccountSetupTest {
     @Test void existingAccountGrantsAreFixedAndOneShot(){
         assertThat(AccountSetupService.privilegeSql("APP_TEST","RDF")).containsExactly("GRANT CREATE TABLE, CREATE VIEW, CREATE PROCEDURE, CREATE SEQUENCE, CREATE TRIGGER, CREATE TYPE TO \"APP_TEST\"");
         // DBC_AI_HISTORY uses an identity column; CREATE TABLE alone fails with ORA-01031.
-        assertThat(AccountSetupService.privilegeSql("APP_TEST","PROFILE")).containsExactly("GRANT EXECUTE ON DBMS_CLOUD_AI TO \"APP_TEST\"","GRANT CREATE SEQUENCE TO \"APP_TEST\"");
+        assertThat(AccountSetupService.privilegeSql("APP_TEST","PROFILE")).containsExactly("GRANT EXECUTE ON DBMS_CLOUD_AI TO \"APP_TEST\"","GRANT CREATE SEQUENCE TO \"APP_TEST\"","GRANT CREATE TABLE TO \"APP_TEST\"");
         assertThat(com.dbcompanion.service.AdminHelpService.advice("ADMIN","APP_TEST","profile-history").instructions().stream().map(com.dbcompanion.service.AdminHelpService.Instruction::sql))
             .anySatisfy(sql->assertThat(sql).contains("GRANT CREATE TABLE TO \"APP_TEST\";"))
             .anySatisfy(sql->assertThat(sql).contains("GRANT CREATE SEQUENCE TO \"APP_TEST\";"));
@@ -126,6 +126,17 @@ class AccountSetupTest {
         var guide=com.dbcompanion.controller.AdminHelpController.instructions("APP_TEST");
         assertThat(guide).hasSize(10);
         assertThat(guide.stream().map(com.dbcompanion.service.AdminHelpService.Instruction::sql)).allSatisfy(sql->assertThat(sql).endsWith("TO \"APP_TEST\";").doesNotContain(" ANY ","DBA","UNLIMITED","WITH GRANT"));
+    }
+    @Test void existingStorageDependentAccountsReceiveQuotaWithoutShrinkingExistingAllocations(){
+        for(String operation:List.of("COMPANION_BASIC","COMPANION_FULL","PROFILE","SELECT_AI","SEMANTIC","TABLE","RDF")){
+            assertThat(AccountSetupService.storageGrants("APP_TEST",operation,0)).contains("ALTER USER \"APP_TEST\" QUOTA 100M ON DATA");
+            for(long quota:List.of(-1L,100L*1024*1024,256L*1024*1024))
+                assertThat(AccountSetupService.storageGrants("APP_TEST",operation,quota)).isEqualTo(AccountSetupService.privilegeSql("APP_TEST",operation));
+        }
+        assertThat(AccountSetupService.storageGrants("APP_TEST","TEXT",0)).noneMatch(sql->sql.startsWith("ALTER USER"));
+        try(var user=session("APP_TEST")){
+            assertThatThrownBy(()->new AccountSetupService().historyTargets(user,"APP_TEST")).isInstanceOf(AiAssistant.Failure.class);
+        }
     }
     @Test void controllerConsumesCreationAndOnlyRecoversItsCreatedIdentity(){
         int[] creates={0},configures={0};boolean[] fail={true};

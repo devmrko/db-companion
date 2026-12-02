@@ -52,7 +52,8 @@ class ProfileLayoutTemplateTest {
                 .doesNotContain("??semantic.");
     }
     @Test void listDoesNotAcquireDetailLayoutRules() {
-        assertThat(render("ko", false, true)).contains("data-list-row").doesNotContain("app-profile-detail-page", "data-profile-editor", "data-ph-dialog");
+        assertThat(render("ko", false, true)).contains("data-list-row", "data-account-scope=\"true\"", "프로필 이력·계정 감사 설정")
+            .doesNotContain("app-profile-detail-page", "data-profile-editor");
     }
     @Test void crossSchemaDetailRetainsReadOnlyBoundary() {
         assertThat(render("ko", true, false)).contains("app-profile-detail-page", NAME, "data-ph-dialog")
