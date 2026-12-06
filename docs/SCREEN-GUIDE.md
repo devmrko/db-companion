@@ -101,6 +101,8 @@ Inspect saved conversations, Agent executions, and Select AI SQL information thr
 
 Related screens expose SQL history sources and SQL-cache archival configuration. Cached SQL, database conversation records, and archived records have different coverage and retention; an empty result does not prove that no execution occurred.
 
+On the **Archived SQL** screen, the owner can save a retention period, preview expired cursor keys and confirm deletion of the reviewed batch. [Archive controls](sql-cache-archive.md#retention-and-limitations)
+
 ## Database management
 
 ### Scheduler

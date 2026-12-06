@@ -18,7 +18,11 @@ The primary key hashes instance, container, SQL ID, child number/address, first-
 
 ## Retention and limitations
 
-Oracle does not promise a fixed cache lifetime. Polling cannot guarantee capturing SQL that leaves memory before the next run. The job is asynchronous and continues when the application exits. Pausing disables future runs; it does not cancel an active run. No automatic archive purge is performed; the owner must manage storage/retention. The job logs its runs and exposes the latest status/error. Capture failure does not become a successful empty result.
+1. Open **Archived SQL** as the archive owner. With the archive table ready, enter a retention period from 1 to 3,650 days and save it. The policy is stored in the owner's `DBC_APP_RECORD`. Saving the period leaves existing rows in place.
+2. Preview expired rows. The screen shows the owner, cutoff and up to 100 candidates ordered by last-seen time. Check the cursor keys and timestamps.
+3. Confirm deletion only for the reviewed batch. Check the deleted count and preview again if you need to review more rows. The collection job does not perform scheduled purges.
+
+Oracle does not promise a fixed cache lifetime. Polling cannot guarantee capturing SQL that leaves memory before the next run. The job is asynchronous and continues when the application exits. Pausing disables future runs; it does not cancel an active run. The job logs its runs and exposes the latest status/error. Capture failure does not become a successful empty result.
 
 SQL text can contain sensitive literals. No bind values, returned AI responses, result rows or mapped-SQL pairs are collected. In particular, a bound `DBMS_CLOUD_AI.GENERATE` PL/SQL block is not the original bound prompt or the generated SQL response. Separately executed ordinary SELECT statements cannot reliably be identified as AI-generated and are not collected. The source filter ignores ordinary quoted strings, common paired q-quotes and comments before matching, but is a text heuristic, not a complete SQL/PLSQL parser or proof that a branch executed. Dynamic calls, wrappers and unusual quoting can be missed. Collector/management statements carrying the reserved `DBC_SQL_ARCHIVE_V1` marker are excluded.
 

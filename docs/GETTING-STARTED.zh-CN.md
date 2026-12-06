@@ -4,6 +4,16 @@
 
 普通用户查看某些历史或采集记录前，需要具有相应管理权限的数据库账户完成准备。先确认目标所有者和已记录的触发器安装者。`ADMIN`只是可能使用的账户，并非所有功能都必须使用的固定账户。
 
+## 启动发行版
+
+从 [alpha.24 发布页](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.24) 下载并解压 ZIP。准备 Java 21 或更高版本，将 `.env.example` 复制为 `.env`，并将 `ORACLE_WALLET_PATH` 设为已解压的 Wallet 目录。在同一目录中运行以下命令。
+
+```sh
+java -jar db-manage-companion-0.1.0-alpha.24.jar
+```
+
+在浏览器中打开 `http://127.0.0.1:8080/login`。使用依赖外部服务的功能前，请查看[本版验证结果](validation.md#010-alpha24)。
+
 ## 1. 确认连接
 
 选择正确的 Wallet 和 TNS 服务，以实际 Oracle 账户登录。在**连接信息**中核对数据库、登录用户和所选模式，再进行更改。模式选择器只改变浏览范围，不切换登录账户，也不提升权限。请求管理员协助时，提供相同数据库/Wallet、目标模式和对象；不要分享密码。

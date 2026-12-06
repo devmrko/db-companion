@@ -16,6 +16,8 @@ java -jar db-manage-companion-0.1.0-alpha.24.jar
 
 브라우저에서 `http://127.0.0.1:8080/login`을 엽니다. 기존 소스 설치를 사용한다면 [빌드·실행 안내](../README.md#build-and-run)를 따르세요.
 
+외부 연동을 실습할 때는 [alpha.24 검증 결과](validation.md#010-alpha24)에서 필요한 조건을 확인하세요. SQL 보관이 목적이라면 소유자 계정에서 [보존 기간 설정과 만료 행 삭제](sql-cache-archive.md#retention-and-limitations)를 진행합니다.
+
 ## 1. 접속 대상 확인
 
 올바른 Wallet과 TNS 서비스를 고르고 실제 Oracle 계정으로 로그인합니다. **접속 정보**에서 DB, 로그인 사용자, 선택한 스키마를 확인한 뒤 변경 작업을 시작하세요. 스키마 선택은 탐색 범위만 바꾸며 로그인 계정이나 권한을 바꾸지 않습니다. 관리자에게 설정을 요청할 때는 같은 DB/Wallet과 대상 스키마·객체를 알려 주세요. 비밀번호는 공유하지 마세요.

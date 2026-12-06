@@ -27,7 +27,7 @@ java -jar db-manage-companion-0.1.0-alpha.24.jar
 
 Open `http://127.0.0.1:8080/login`. The server binds to loopback by default.
 Choose your Wallet and TNS alias, then sign in with your DB account.
-[한국어 첫 사용 안내](docs/GETTING-STARTED.ko.md) covers the next steps.
+For your first query, follow the guide in [English](docs/GETTING-STARTED.md), [한국어](docs/GETTING-STARTED.ko.md), [日本語](docs/GETTING-STARTED.ja.md) or [简体中文](docs/GETTING-STARTED.zh-CN.md).
 Database permissions and Select AI configuration remain prerequisites for the
 features that use them; downloading the app does not change your database.
 
@@ -139,22 +139,9 @@ No database credentials, Wallet, customer dataset, or private documentation are 
 
 ### Release validation scope
 
-The alpha.24 release is a pre-release. See the [current validation scope](docs/validation.md#010-alpha24)
-for actual history, document, glossary and external MCP checks and their remaining limits.
-Automated Java/JavaScript checks, packaging,
-publication checks and a standalone JAR startup check cover the shipped app.
-Selected workshop paths were also checked against Oracle, as recorded in
-[validation notes](docs/validation.md).
+In alpha.24, the setup assistant and ontology wizard can read a single fenced JSON response from the model. Review the proposed settings or candidates before applying them. Mapped SQL lookup now handles Oracle's blank-padded SQL IDs. Owners can save a SQL archive retention period and review expired rows before deleting them. [SQL archive instructions](docs/sql-cache-archive.md#retention-and-limitations)
 
-Isolated SQLcl and OCI Database Tools MCP rehearsals verified actual DDS A/B/A
-identities and allowed/blocked rows. ADB built-in MCP END USER password login failed,
-and AI-generated SQL under a DDS predicate remains unverified. The APEX and MCP
-guides describe external setup; the app does not provision those services or
-certify another environment. Metadata history requires installation and object-level
-delegation, whose ADMIN-to-user handoff was verified in the isolated rehearsal.
-SQL cache/bind snapshots are not a complete execution log, and uncaptured bind
-values cannot be recovered. A separate persistent question-to-generated/executed-SQL
-ledger is not included in this release.
+**134 of 142 registered scenarios passed** across the isolated baseline and targeted repair builds. Three were partially verified, three were blocked, and two had unresolved impact. Native RDF graph installation succeeded, but the query failed on the test database without Java support. [Results and conditions for all eight outstanding cases](docs/validation.md#010-alpha24)
 
 ### Before you start
 
@@ -201,9 +188,7 @@ and the app's **DB administrator instructions** (`/db/admin-help`) for feature-s
 
 First-use guide: [English](docs/GETTING-STARTED.md) · [한국어](docs/GETTING-STARTED.ko.md) · [简体中文](docs/GETTING-STARTED.zh-CN.md) · [日本語](docs/GETTING-STARTED.ja.md).
 
-The [changelog](CHANGELOG.md) describes shared RDF question grounding,
-question-evidence graphs, glossary JSON transfer, column statistics and SQL-history
-candidate inspection. The optional [semantic-query Agent example](demos/semantic-query-agent/README.md)
+The [changelog](CHANGELOG.md) lists the SQL history, AI setup, ontology and archive changes in alpha.24. The optional [semantic-query Agent example](demos/semantic-query-agent/README.md)
 provides APEX result-recovery components; it requires explicit installation and app
 integration. [Reporting and threshold alerts](docs/explanation/reporting-and-alerts.md)
 describes a deployment-neutral integration pattern, not an installed scheduler job.
@@ -313,7 +298,7 @@ An optional runtime integration suite starts and stops isolated app instances on
 ports (never your already running app):
 
 ```sh
-RUNTIME_TEST_JAR=target/db-manage-companion-0.1.0-alpha.13.jar node --test src/test/js/app-runtime.test.mjs
+RUNTIME_TEST_JAR=target/db-manage-companion-0.1.0-alpha.24.jar node --test src/test/js/app-runtime.test.mjs
 ```
 
 Translation sources are public development assets under `tools/i18n`, not private
@@ -330,8 +315,7 @@ project documentation. Regenerate the bundled resources with `node scripts/i18n-
   database grants and review of the SQL remain necessary.
 - Metadata edits, profile edits, and history installation can change database objects.
   Review the exact target, generated SQL, and required grants before confirming.
-- Deep Data Security pages inspect configured policies; they do not create policies or
-  prove the effective access of every end user. Application identity propagation requires
+- Deep Data Security pages support inspection and selected configuration changes. Verify effective row access with the intended end-user identity. Application identity propagation requires
   separate configuration and verification.
 - A reconstructed SHOWPROMPT is not a historical copy of the actual transmitted request.
   A SQL table reference is not evidence of which context an LLM internally used.

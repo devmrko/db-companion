@@ -42,6 +42,10 @@ receipts is displayed as incomplete, not as a successful exhaustive analysis.
 An old application's unsaved session candidates are not automatically migrated by
 a restart. Preserve or review them before deployment.
 
+## Native graph setup and query
+
+The native backend prefers Oracle's `RDF_APIS` package when available and selects the matching query functions. In the alpha.24 rehearsal, network and graph installation succeeded. The subsequent native query returned `ORA-29538` because database Java was unavailable. If installation succeeds but the first query returns that code, have the database administrator check Java support before repeating setup. [Scenario 120](../validation.md#010-alpha24)
+
 ## Verification boundaries
 
 Synthetic tests cover mixed valid/invalid mappings, persisted RDF round trips,

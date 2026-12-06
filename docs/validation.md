@@ -2,7 +2,9 @@
 
 ## 0.1.0-alpha.24
 
-The isolated QC ledger recorded **134 of 142 scenarios passing**. Results combine valid baseline evidence and targeted checks on repaired builds. The remaining cases are listed by registered test order.
+The isolated QC ledger recorded **134 of 142 scenarios passing**. Results combine valid baseline evidence and targeted checks on repaired builds. Three cases were partially verified, three were blocked and two had unresolved impact. The table lists them by registered test order.
+
+The release build passed 1,740 Java tests, PMD and the source publication check. JavaScript had 842 passes and one optional runtime test skipped. All 1,893 application and library entries compared in the release JAR matched the final QC build byte for byte.
 
 | Order | Outcome | Observation and remaining condition |
 | --- | --- | --- |
