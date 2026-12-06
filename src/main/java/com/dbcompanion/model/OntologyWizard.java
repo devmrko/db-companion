@@ -12,6 +12,7 @@ public final class OntologyWizard {
     private OntologyWizard(){}
     public static final int MAX_COLUMNS=20,MAX_CELL=200;
     public static final int MAX_AI_DESCRIPTION=80,MAX_AI_NOTE=160;
+    private static final Pattern JSON_FENCE = Pattern.compile("\\A```(?:json)?[ \\t]*\\R(.*)\\R```\\z", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern WORDY_DEFINITION=Pattern.compile("보이며|보입니다|보인다|것으로\\s*보|추정(?:됨|되|된다|됩니다)|짐작(?:됨|되)|판단됩니다|해당하는\\s*것|나타내는\\s*것");
     private static final Pattern PRIVATE_NAME=Pattern.compile("(?i)(PASSWORD|PASSWD|PWD|SECRET|TOKEN|CREDENTIAL|PRIVATE.?KEY|EMAIL|E_MAIL|PHONE|MOBILE|SSN|PASSPORT|RESIDENT|CARD.?NO|ACCOUNT.?NO|BIRTH|ADDRESS|USER.?NAME|FULL.?NAME|비밀번호|주민|이메일|전화|주소|성명)");
     private static final Pattern PRIVATE_VALUE=Pattern.compile("(?i)([A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}|(?:\\+?\\d[ ()-]?){10,}|-----BEGIN|bearer\\s+|sk-[a-z0-9]{12,}|eyJ[a-z0-9_-]+\\.)");
@@ -138,7 +139,11 @@ public final class OntologyWizard {
     public static List<Recommendation> parse(String output,Sample sample,String profile,JsonMapper json){
         try{
             if(output==null||output.length()>AiAssistant.MAX_RESULT)throw new Failure(422,"aiInvalid");
-            var root=json.readTree(output);if(!root.isObject()||root.size()!=1||!root.path("columns").isArray()||root.path("columns").size()!=sample.columns().size())throw new Failure(422,"aiInvalid");
+            String text = output.strip();
+            var fence = JSON_FENCE.matcher(text);
+            if (fence.matches()) text = fence.group(1);
+            var root = json.reader().with(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(text);
+            if(!root.isObject()||root.size()!=1||!root.path("columns").isArray()||root.path("columns").size()!=sample.columns().size())throw new Failure(422,"aiInvalid");
             var names=Set.copyOf(sample.columns().stream().map(SampleColumn::name).toList());var allowed=new HashSet<>(names);var result=new ArrayList<Recommendation>();
             for(var row:root.path("columns")){
                 // Keep legacy responses readable; new shapes must include every extension field.

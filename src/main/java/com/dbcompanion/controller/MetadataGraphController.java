@@ -21,7 +21,7 @@ public class MetadataGraphController {
     @PostMapping("/create") public ResponseEntity<?> create(@RequestBody Request v,HttpServletRequest r){return run(r,()->service.create(session(r),v.schema(),v.token(),Boolean.TRUE.equals(v.confirmed())));}
     @PostMapping("/list") public ResponseEntity<?> existing(@RequestBody Request v,HttpServletRequest r){return run(r,()->service.existing(session(r),v.schema()));}
     @PostMapping("/query") public ResponseEntity<?> query(@RequestBody Request v,HttpServletRequest r){return run(r,()->service.query(session(r),v.schema(),v.name()));}
-    private PoolSession session(HttpServletRequest r){var s=r.getSession(false);return s==null?null:(PoolSession)s.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     private ResponseEntity<?> error(int status,String text){return ResponseEntity.status(status).header("Cache-Control","no-store").body(Map.of("error",text));}
     private ResponseEntity<?> run(HttpServletRequest r,Supplier<?> action){
         if(session(r)==null)return error(401,UiMessages.text("ui.b9c067f345b1","Login required"));

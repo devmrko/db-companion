@@ -21,7 +21,7 @@ public class SchedulerManagementController {
     @PostMapping("/preview") @ResponseBody public ResponseEntity<?> preview(@RequestBody Request d,HttpServletRequest r){return call(r,s->service.preview(s,d));}
     @PostMapping("/apply") @ResponseBody public ResponseEntity<?> apply(@RequestBody Apply a,HttpServletRequest r){return call(r,s->service.apply(s,a));}
     private ResponseEntity<?> call(HttpServletRequest r,Function<PoolSession,Object> action){
-        var http=r.getSession(false);var session=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(r);
         if(session==null)return error(401,"expired");
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(action.apply(session));}
         catch(Failure ex){return error(409,ex.getMessage());}

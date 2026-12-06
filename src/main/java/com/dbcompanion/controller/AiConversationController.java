@@ -20,7 +20,7 @@ public class AiConversationController {
         return ResponseEntity.ok().header("Cache-Control","no-store").body(Map.of("menus",AiConversationService.menus(),"services",AiConversationService.tools(),"limits",Map.of("modelCallsPerMessage",7,"workspaceOperationsPerMessage",1,"databaseWriteTools",0)));
     }
     @PostMapping("/message") public ResponseEntity<?> message(@RequestBody AiConversationService.Input input,Locale locale,HttpServletRequest request){
-        var http=request.getSession(false);var s=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var s = PoolSession.current(request);
         if(s==null)return error(401,"로그인 세션이 만료되었습니다.");
         String requestId=UUID.randomUUID().toString();
         try{return ResponseEntity.ok().header("Cache-Control","no-store").header("X-Request-ID",requestId).body(service.message(s,input,locale));}

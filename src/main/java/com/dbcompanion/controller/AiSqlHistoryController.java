@@ -99,7 +99,5 @@ public class AiSqlHistoryController {
         catch(RuntimeException ex) { return error(503,UiMessages.text("sqlh.candidates.failed","후보 조회를 완료하지 못했습니다. 기존 상세 정보는 그대로 확인할 수 있습니다.")); }
     }
     private ResponseEntity<?> error(int status, String text) { return ResponseEntity.status(status).header("Cache-Control", "no-store").body(Map.of("error", text)); }
-    private PoolSession session(HttpServletRequest request) {
-        var http = request.getSession(false); return http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
-    }
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
 }

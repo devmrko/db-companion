@@ -20,7 +20,7 @@ class AiMappedSqlTest {
         String question = "한글 %_' OR 1=1 --";
         var statement = AiMappedSqlRepository.listStatement(new Query(SQL_ID, question, 2));
         assertThat(statement.args()).containsExactly(SQL_ID, question, 10);
-        assertThat(statement.sql()).contains("SYS.V_$MAPPED_SQL", "REGEXP_LIKE(SQL_TEXT", "SQL_ID = ?", "INSTR(UPPER(SQL_FULLTEXT), UPPER(?))", "FETCH NEXT 11 ROWS ONLY", "NULLS LAST")
+        assertThat(statement.sql()).contains("SYS.V_$MAPPED_SQL", "REGEXP_LIKE(SQL_TEXT", "RTRIM(SQL_ID) = ?", "INSTR(UPPER(SQL_FULLTEXT), UPPER(?))", "FETCH NEXT 11 ROWS ONLY", "NULLS LAST")
                 .doesNotContain(question, SQL_ID, "MAPPED_SQL_FULLTEXT", "COUNT(*)", "JOIN", "PARSING_USER", "OWNER", "PROFILE_NAME");
         assertThat(statement.sql().chars().filter(c -> c == '?').count()).isEqualTo(statement.args().size());
         assertThat(AiMappedSqlRepository.listStatement(Query.parse("", "", "1")).args()).containsExactly(0);
@@ -48,7 +48,7 @@ class AiMappedSqlTest {
     private String encode(String text) { return Base64.getUrlEncoder().withoutPadding().encodeToString(text.getBytes(StandardCharsets.UTF_8)); }
     @Test void detailUsesCompleteBoundIdentityFullClobsAndAtMostTwoRows() {
         var statement = AiMappedSqlRepository.detailStatement(key());
-        assertThat(statement.sql()).contains("SQL_FULLTEXT, MAPPED_SQL_FULLTEXT", "FETCH FIRST 2 ROWS ONLY", "REGEXP_LIKE(SQL_TEXT", "SQL_ID = ?", "NVL(CON_ID, -1) = ?")
+        assertThat(statement.sql()).contains("SQL_FULLTEXT, MAPPED_SQL_FULLTEXT", "FETCH FIRST 2 ROWS ONLY", "REGEXP_LIKE(SQL_TEXT", "RTRIM(SQL_ID) = ?", "NVL(CON_ID, -1) = ?")
                 .doesNotContain("SUBSTR", key().sqlId(), key().translated());
         assertThat(statement.args()).containsExactly(SQL_ID, "987654321abcd", 42L, 3L, "2026-09-17 12:34:56");
         assertThat(AiMappedSqlRepository.detailStatement(new Key(SQL_ID, "-", "-", "-", "-")).args()).containsExactly(SQL_ID, "-", -1L, -1L, "-");

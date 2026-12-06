@@ -13,8 +13,8 @@
   </div><p th:text="#{accountSetup.scope}"></p><div class="app-actions"><button class="btn app-btn app-btn-secondary" type="submit" data-as-preview th:text="#{accountSetup.preview}"></button> <button class="btn app-btn app-btn-quiet" type="button" data-as-status th:text="#{accountSetup.status}"></button></div></form>
   <section data-as-review hidden><h2 th:text="#{accountSetup.review}"></h2><pre class="app-preview-source" data-code-language="sql" data-as-sql></pre>
     <p class="app-alert" th:text="#{accountSetup.warning}"></p>
-    <label class="app-field"><span th:text="#{accountSetup.password}"></span><input type="password" class="form-control" data-as-password autocomplete="new-password" minlength="12" maxlength="30"></label>
-    <p th:text="#{accountSetup.passwordHelp}"></p>
+    <label class="app-field"><span th:text="#{accountSetup.password}"></span><input type="password" class="form-control" data-as-password autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="account-password-help"></label>
+    <p id="account-password-help" th:text="#{accountSetup.passwordHelp}"></p>
     <label class="app-check-field"><input type="checkbox" data-as-consent><span th:text="#{accountSetup.consent}"></span></label>
     <div class="app-actions"><button type="button" class="btn app-btn app-btn-primary" data-as-create disabled th:text="#{accountSetup.create}"></button>
     <button type="button" class="btn app-btn app-btn-secondary" data-as-configure hidden disabled th:text="#{accountSetup.configure}"></button></div>

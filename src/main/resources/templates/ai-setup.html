@@ -33,7 +33,7 @@
         </select>
       </label>
       <div class="app-config-actions"><button type="submit" class="app-btn app-btn-primary" th:disabled="${#lists.isEmpty(profiles)}" th:text="${assistantOnly == true ? #messages.msg('setup.natural.start') : #messages.msg('setup.inspect')}"></button>
-        <a class="app-btn" th:href="@{/ai-profiles}" th:text="#{setup.manageProfiles}"></a></div>
+        <a class="app-btn" th:href="${#strings.isEmpty(profile)} ? @{/ai-profiles} : @{/ai-profiles/detail(profile=${profile})}" th:text="#{setup.manageProfiles}"></a></div>
     </form>
     <p th:if="${ownerRequired != true and unavailable != true and #lists.isEmpty(profiles)}" th:text="#{setup.noProfiles}"></p>
   </section>
@@ -83,7 +83,7 @@
   <section class="app-config-card" th:if="${savedEvidence != null and !#lists.isEmpty(savedEvidence)}" data-saved-evidence>
     <h2 th:text="#{setup.saved.title}"></h2>
     <p th:text="#{setup.saved.help}"></p>
-    <details class="app-config-disclosure" th:each="group : ${savedEvidence}">
+    <details class="app-config-disclosure" th:each="group : ${savedEvidence}" th:attr="data-saved-evidence-source=${group.source},data-saved-evidence-state=${group.state}">
       <summary><span th:text="${#messages.msg('setup.saved.' + group.source)}"></span> · <span th:text="${#messages.msg('setup.saved.' + group.state)}"></span></summary>
       <p th:text="${#messages.msg('setup.saved.help.' + group.state)}"></p>
       <ul th:if="${!#lists.isEmpty(group.items)}">
@@ -92,7 +92,7 @@
       <a class="app-btn" th:href="${group.source == 'conversation' ? '/ai-executions?profile=' + #uris.escapeQueryParam(profile) : '/ai-test/problems'}" th:text="#{setup.openAction}"></a>
     </details>
   </section>
-  <section class="app-config-card" th:if="${historyReview != null}" data-history-review>
+  <section class="app-config-card" th:if="${historyReview != null}" data-history-review th:attr="data-history-review-state=${historyReview.state}">
     <details class="app-config-disclosure">
       <summary th:text="#{setup.review.title}"></summary>
       <p th:text="#{setup.review.help}"></p>

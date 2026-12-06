@@ -43,8 +43,7 @@ public class AiMemoryPolicyController {
         return invoke(request, s -> service.record(s, schema, name, kind, id));
     }
     private ResponseEntity<?> invoke(HttpServletRequest request, Function<PoolSession,Object> action) {
-        var http = request.getSession(false);
-        var session = http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if (session == null) return response(401, Map.of("error", "로그인 세션이 만료되었습니다."));
         try {
             Object result = action.apply(session);

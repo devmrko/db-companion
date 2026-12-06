@@ -23,18 +23,20 @@ public class AiSetupController {
     @GetMapping("/ai-setup/summary")
     public String summary(HttpServletRequest request, HttpServletResponse response, Model model) {
         response.setHeader("Cache-Control", "no-store");
-        var http = request.getSession(false);
-        var session = http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if (session == null) { response.setStatus(401); return "fragments/setup-summary"; }
-        model.addAttribute("summary", setup.summary(session));
+        // Logout may close a pool after this request has captured its session reference.
+        synchronized (session) {
+            if (session.isClosed()) { response.setStatus(401); return "fragments/setup-summary"; }
+            model.addAttribute("summary", setup.summary(session));
+        }
         return "fragments/setup-summary";
     }
     @GetMapping({"/ai-setup","/ai-setup/assistant"})
     public String page(@RequestParam(defaultValue="") String purpose, @RequestParam(defaultValue="") String profile,
                        HttpServletRequest request, HttpServletResponse response, Model model) {
         response.setHeader("Cache-Control", "no-store");
-        var http = request.getSession(false);
-        var session = http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if (session == null) return "redirect:/login";
         boolean natural=request.getRequestURI().endsWith("/ai-setup/assistant");
         if(natural&&!"1".equals(request.getParameter("panel")))return "redirect:/?assistant=open&profile="+

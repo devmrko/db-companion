@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.24
+
+- Fix mapped SQL lookup for blank-padded Oracle SQL IDs.
+- Accept a single fenced JSON document from the setup assistant and ontology wizard while retaining schema validation and review before applying changes.
+- Use native Oracle RDF APIs for graph setup and lookup. RDF queries require database Java support.
+- Add owner-managed SQL archive retention with a separate expired-row deletion review. Update request lifecycle handling and semantic setup, profile and memory workflows.
+- See the [scenario verification results and remaining conditions](docs/validation.md#010-alpha24).
+
 ## 0.1.0-alpha.23
 
 - Connect ADMIN account preparation to metadata-trigger and row-history setup,

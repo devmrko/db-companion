@@ -24,7 +24,7 @@ public class AiSetupAssistantController {
     @PostMapping("/change-preview") public ResponseEntity<?> changePreview(HttpServletRequest r){return respond(r,service::changePreview);}
     @PostMapping("/apply") public ResponseEntity<?> apply(@RequestBody Run input,HttpServletRequest r){return respond(r,s->service.apply(s,input.token(),input.consent()));}
     private ResponseEntity<?> respond(HttpServletRequest r,Function<PoolSession,Object> action) {
-        var http=r.getSession(false);var s=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var s = PoolSession.current(r);
         if(s==null)return error(401,"로그인 세션이 만료되었습니다.");
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(action.apply(s));}
         catch(AiAssistant.Failure ex){return error(ex.status(),ex.getMessage());}

@@ -1,3 +1,4 @@
+import {mountRetention} from './sql-archive-retention.mjs';
 import {assistantApi,assistantPost} from './ai-assistant.mjs';
 import {t} from './i18n.mjs';
 const text=(key,...args)=>t('archive.'+key,key,...args);
@@ -16,11 +17,12 @@ export function archiveAccessControls(access,username,busy=false){
 export function mountArchive(root){
   const get=name=>root.querySelector(`[data-ar-${name}]`),api=path=>assistantApi('/ai-executions/sql/archive/'+path),
     post=(path,data)=>assistantApi('/ai-executions/sql/archive/'+path,assistantPost(get('csrf'),data));
+  const retention=mountRetention(root.querySelector('[data-archive-retention]'),get('csrf'));
   let status=null,busy=false,preview=null,previewKind='capture',access=null,page=1,more=false,filters=null;
   // Disabled controls are omitted by FormData, including during the initial status load.
   const readFilters=()=>Object.fromEntries(['from','to','match','sqlId','text'].map(name=>[name,get('filters').elements.namedItem(name).value]));
   function message(value,error=false){get('message').textContent=value;get('message').className=error?'app-alert is-error':'app-filter-message';}
-  function lock(value){busy=value;root.setAttribute('aria-busy',String(value));for(const n of root.querySelectorAll('button,input,select'))n.disabled=value;
+  function lock(value){busy=value;root.setAttribute('aria-busy',String(value));for(const n of root.querySelectorAll('button,input,select'))if(!n.closest('[data-archive-retention]'))n.disabled=value;
     const controls=archiveControls(status,value);for(const n of root.querySelectorAll('[data-ar-op]')){
       const op=n.dataset.arOp;n.disabled=!controls[op];
       n.hidden=Boolean(status)&&(op==='INSTALL'?status.table==='READY'&&status.job==='READY':status.job==='MISSING'||op==='PAUSE'&&!status.enabled||op==='RESUME'&&status.enabled);
@@ -51,7 +53,7 @@ export function mountArchive(root){
       const td=el('td'),b=el('button',row.SQL_PREVIEW||'SQL','app-inline-link');b.type='button';b.addEventListener('click',()=>detail(row.CURSOR_KEY));td.append(b);tr.append(td);get('rows').append(tr);}
     get('empty').textContent=result.rows.length?'':text('empty');get('page').textContent=text('page',page,result.rows.length);
   }
-  async function load(){if(busy)return;status=null;lock(true);message(text('loading'));clearRows('');try{status=await api('status');renderStatus(status);await loadAccess();
+  async function load(){if(busy)return;status=null;lock(true);message(text('loading'));clearRows('');try{status=await api('status');renderStatus(status);await retention(status.table==='READY');await loadAccess();
     if(status.table==='READY'){page=1;filters=readFilters();await list();}else clearRows(text('notInstalled'));
     message(status.table==='CONFLICT'||status.job==='CONFLICT'?text('conflict'):text('ready'));return true;
   }catch(e){get('status').replaceChildren();clearRows(text('queryFailed'));message(e.message,true);return false;}finally{lock(false);}}
@@ -83,6 +85,7 @@ export function mountArchive(root){
   });
   get('filters').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;filters=readFilters();page=1;lock(true);message(text('loading'));try{await list();message('');}catch(ex){clearRows(text('queryFailed'));message(ex.message,true);}finally{lock(false);}});
   for(const [name,delta] of [['prev',-1],['next',1]])get(name).addEventListener('click',async()=>{if(busy)return;page+=delta;lock(true);message(text('loading'));try{await list();message('');}catch(e){clearRows(text('queryFailed'));message(e.message,true);}finally{lock(false);}});
+  root.addEventListener('archive-retention-purged',()=>{if(filters&&!busy)load();});
   load();
 }
 if(typeof document!=='undefined')document.querySelectorAll('[data-sql-archive]').forEach(mountArchive);

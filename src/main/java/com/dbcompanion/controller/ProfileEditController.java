@@ -51,8 +51,5 @@ public class ProfileEditController {
                     .body(Map.of("error",UiMessages.text("ui.5c6e09f32183", "프로필 사전 확인 또는 변경 전 이력 보관에 실패했습니다. 프로필 변경은 실행하지 않았습니다. (Oracle 오류 ")+code+")"));
         }
     }
-    private PoolSession session(HttpServletRequest request) {
-        var http=request.getSession(false);
-        return http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
-    }
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
 }

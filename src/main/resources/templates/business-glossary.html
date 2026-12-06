@@ -4,6 +4,7 @@
 <body class="app-shell"><aside th:replace="~{fragments/common :: sidebar}"></aside>
 <div class="app-main"><header th:replace="~{fragments/common :: topbar}"></header>
 <main class="app-content" data-glossary-manager>
+  <p><a class="btn app-btn app-btn-secondary" data-glossary-setup-return hidden th:text="#{semanticSetup.continue}"></a></p>
   <div class="app-page-heading"><th:block th:replace="~{fragments/common :: pageTitle('business-glossary')}"></th:block><a th:href="@{/ai-test}" th:text="#{businessGlossary.goTest}">Select AI 테스트</a></div>
   <details class="app-disclosure app-section"><summary th:text="#{semantic.selection}">사용할 배포 버전</summary><section th:replace="~{fragments/semantic-release :: panel}"></section></details>
   <p><a class="app-inline-link" th:href="@{/db/functions/ai-query}" th:text="#{callable.title}">사용자용 AI 함수</a></p>

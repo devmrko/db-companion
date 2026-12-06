@@ -29,7 +29,7 @@ public class FeedbackTrackingController {
         return invoke(request,s->service.entry(s,schema,profile,seq));
     }
     private ResponseEntity<?> invoke(HttpServletRequest request,Function<PoolSession,Object> work) {
-        var http=request.getSession(false);var session=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if(session==null)return response(401,Map.of("error",UiMessages.text("ui.e0cca5f2b4e4", "로그인 세션이 만료되었습니다.")));
         try{return response(200,work.apply(session));}
         catch(MetadataEditException ex){return response(ex.status(),Map.of("error",ex.userMessage()));}

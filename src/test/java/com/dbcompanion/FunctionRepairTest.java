@@ -16,8 +16,15 @@ class FunctionRepairTest {
     Source original=new Source("DEMO_FN",42,"FUNCTION DEMO_FN RETURN NUMBER IS BEGIN RETURN 1; END;","VALID",List.of());
     @Test void replacementIsBoundToAnExactStandaloneOwnerTarget(){
         assertThat(FunctionRepairService.sql("APP_TEST","DEMO_FN",original.source())).startsWith("CREATE OR REPLACE FUNCTION \"APP_TEST\".\"DEMO_FN\" RETURN NUMBER");
-        assertThat(FunctionRepairService.sql("APP_TEST","DEMO_FN","FUNCTION \"DEMO_FN\"(p_input CLOB) RETURN CLOB IS BEGIN RETURN p_input; END;")).contains("\"APP_TEST\".\"DEMO_FN\" (");
+        assertThat(FunctionRepairService.sql("APP_TEST","DEMO_FN","FUNCTION \"DEMO_FN\"(p_input CLOB) RETURN CLOB IS BEGIN RETURN p_input; END;")).contains("\"APP_TEST\".\"DEMO_FN\"(");
         for(String source:List.of("FUNCTION OTHER RETURN NUMBER IS BEGIN RETURN 1; END;","FUNCTION DEMO_FN_EVIL RETURN NUMBER IS BEGIN RETURN 1; END;","FUNCTION SYS.DEMO_FN RETURN NUMBER IS BEGIN RETURN 1; END;","PROCEDURE DEMO_FN IS BEGIN NULL; END;","CREATE OR REPLACE "+original.source(),original.source()+"\n/","x".repeat(60001)))assertThatThrownBy(()->FunctionRepairService.sql("APP_TEST","DEMO_FN",source)).isInstanceOf(Failure.class);
+    }
+    @Test void replacementPreservesTheOriginalParameterSeparatorAndRejectsNamePrefixConfusion(){
+        for(String separator:List.of(""," ","\n  ")){
+            String source="FUNCTION \"DEMO_FN\""+separator+"(p_input CLOB) RETURN CLOB IS BEGIN RETURN p_input; END;";
+            assertThat(FunctionRepairService.sql("APP_TEST","DEMO_FN",source)).isEqualTo("CREATE OR REPLACE FUNCTION \"APP_TEST\".\"DEMO_FN\""+separator+"(p_input CLOB) RETURN CLOB IS BEGIN RETURN p_input; END;");
+        }
+        assertThatThrownBy(()->FunctionRepairService.sql("APP_TEST","DEMO_FN","FUNCTION DEMO_FNRETURN NUMBER IS BEGIN RETURN 1; END;")).isInstanceOf(Failure.class);
     }
     @Test void concurrentReplacementAndExpiredConsentNeverOverwrite(){
         FunctionRepairService.unchanged(original,original);

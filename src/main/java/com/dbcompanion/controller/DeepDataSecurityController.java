@@ -44,5 +44,5 @@ public class DeepDataSecurityController {
         catch(RuntimeException ex){return error(503,UiMessages.text("dds.error","보안 정보를 조회하지 못했습니다.")+" · "+OracleErrorDetails.forDisplay(ex));}
     }
     private ResponseEntity<?> error(int status,String message){return ResponseEntity.status(status).header("Cache-Control","no-store").body(Map.of("error",message));}
-    private PoolSession session(HttpServletRequest request){var http=request.getSession(false);return http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
 }

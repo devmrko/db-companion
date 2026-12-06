@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 public class ExternalTableCreationController {
     private final ExternalTableCreationService service;
     public ExternalTableCreationController(ExternalTableCreationService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @GetMapping("/options") public ResponseEntity<?> options(HttpServletRequest r){return run(r,()->service.options(session(r)));}
     @PostMapping("/preview") public ResponseEntity<?> preview(@RequestBody Input input,HttpServletRequest r){return run(r,()->service.preview(session(r),input));}
     @PostMapping("/create") public ResponseEntity<?> create(@RequestBody ExternalTableCreationService.Apply input,HttpServletRequest r){return run(r,()->service.apply(session(r),input));}

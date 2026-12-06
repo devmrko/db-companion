@@ -100,6 +100,7 @@ export function mountBusinessGlossary(root,{csrf,question,profile,busy,setBusy,c
 }
 
 if(typeof document!=='undefined')document.querySelectorAll('[data-glossary-manager]').forEach(root=>{
+  mountGlossarySetupReturn(root);
   mountGlossaryTools(root);
   const get=name=>root.querySelector(`[data-glossary-${name}]`),csrf=get('csrf'),post=(path,data)=>{if(path==='save'){try{data.value.rdf=rdfEditor.value();}catch(ex){ex.status=400;throw ex;}}return assistantApi('/business-glossary/'+path,assistantPost(csrf,data));};
   let transfer=null,documentImport=null;
@@ -129,3 +130,4 @@ const lock=value=>{busy=value;for(const node of root.querySelectorAll('button,in
   documentImport=mountGlossaryDocument(root,{csrf,busy:()=>busy,setBusy:lock,canWrite:()=>status?.table==='READY'&&historyState==='READY'&&!unknownWrite,reload:load});
   load();
 });
+import {mountGlossarySetupReturn} from './semantic-setup.mjs';

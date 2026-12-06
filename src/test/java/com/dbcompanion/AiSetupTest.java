@@ -11,6 +11,18 @@ import org.springframework.ui.ExtendedModelMap;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AiSetupTest {
+    @Test void summaryCapturedBeforeLogoutReturnsUnauthorizedAfterPoolCloses() {
+        var request = new MockHttpServletRequest();
+        var response = new MockHttpServletResponse();
+        var model = new ExtendedModelMap();
+        var pool = new com.zaxxer.hikari.HikariDataSource();
+        var session = new com.dbcompanion.common.db.PoolSession(pool,"synthetic",()->{});
+        request.getSession().setAttribute(com.dbcompanion.common.db.PoolSession.ATTRIBUTE,session);
+        session.close();
+        assertThat(new AiSetupController(null,null).summary(request,response,model)).isEqualTo("fragments/setup-summary");
+        assertThat(response.getStatus()).isEqualTo(401);
+        assertThat(model.containsAttribute("summary")).isFalse();
+    }
     @Test void historyReadinessDoesNotTreatUnknownAsMissingOrReady() {
         assertThat(com.dbcompanion.service.AiSetupHistoryService.storage("READY")).isEqualTo(AiSetupService.State.CONFIGURED);
         for(String value:List.of("MISSING","MISMATCH","CONFLICT"))

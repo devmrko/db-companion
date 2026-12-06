@@ -81,10 +81,7 @@ public class AiMappedSqlController {
     private ResponseEntity<?> reply(int status, String message) {
         return ResponseEntity.status(status).header("Cache-Control", "no-store").body(Map.of("error", message));
     }
-    private PoolSession session(HttpServletRequest request) {
-        var http = request.getSession(false);
-        return http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
-    }
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
     private record Failure(String summary, String details, int code) {}
     public static String failureSummary(String username, int code, String stage) {
         if (code == 942 || code == 1031) {

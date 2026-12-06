@@ -16,7 +16,7 @@ public class CatalogColumnProbeController {
     private static final String STATE="catalogColumnProbeResults";
     private final CatalogColumnProbeService service;
     public CatalogColumnProbeController(CatalogColumnProbeService service){this.service=service;}
-    private PoolSession session(HttpServletRequest request){var http=request.getSession(false);return http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
     private State state(HttpServletRequest request){
         var http=request.getSession(false);var state=(State)http.getAttribute(STATE);
         if(state==null){state=new State();http.setAttribute(STATE,state);}return state;

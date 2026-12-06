@@ -1,0 +1,92 @@
+{
+  "profileAuditProbe.archiveTitle": [
+    "현재 세션 진단의 보관 대조",
+    "Archive comparison for the session diagnostic",
+    "当前会话诊断的归档对照",
+    "現在のセッション診断とアーカイブの照合"
+  ],
+  "profileAuditProbe.archive.MISSING": [
+    "공통 이력 보관소가 없습니다.",
+    "The shared history store is missing.",
+    "共享历史归档不存在。",
+    "共通履歴ストアがありません。"
+  ],
+  "profileAuditProbe.archive.READY": [
+    "공통 이력 보관 구조를 확인했습니다.",
+    "The shared history store structure is valid.",
+    "共享历史归档结构有效。",
+    "共通履歴ストアの構造を確認しました。"
+  ],
+  "profileAuditProbe.archive.PENDING": [
+    "공통 이력 보관 구조 준비가 끝나지 않았습니다.",
+    "The shared history store setup is incomplete.",
+    "共享历史归档尚未准备完毕。",
+    "共通履歴ストアの準備が完了していません。"
+  ],
+  "profileAuditProbe.archive.INCOMPATIBLE": [
+    "공통 이력 보관소의 구조가 앱 요구사항과 다릅니다.",
+    "The shared history store structure is incompatible.",
+    "共享历史归档结构不兼容。",
+    "共通履歴ストアの構造に互換性がありません。"
+  ],
+  "profileAuditProbe.archive.UNAVAILABLE": [
+    "공통 이력 보관 구조를 조회할 수 없습니다.",
+    "The shared history store structure could not be queried.",
+    "无法查询共享历史归档结构。",
+    "共通履歴ストアの構造を照会できません。"
+  ],
+  "profileAuditProbe.archiveComparisonUnavailable": [
+    "같은 세션 진단을 보관본과 대조하지 않았습니다. 대조하려면 진단 ID와 지침 원문을 수집하는 경로 및 저장된 사본이 필요합니다.",
+    "Archive comparison is unverified. It requires a collection path for the same diagnostic ID and full instruction text, and a stored copy.",
+    "尚未验证同一会话诊断的归档对照。需要收集相同诊断 ID 和完整指令原文的路径及已保存的副本。",
+    "同じセッション診断のアーカイブ照合は未検証です。照合には同じ診断 ID と指示全文を収集する経路および保存済みのコピーが必要です。"
+  ],
+  "auditProbe.comparison.label": [
+    "감사 본문 대조",
+    "Audit text comparison",
+    "审计正文对照",
+    "監査本文の照合"
+  ],
+  "auditProbe.comparison.MATCH": [
+    "전체 원문 일치",
+    "Full text matches",
+    "完整正文一致",
+    "全文一致"
+  ],
+  "auditProbe.comparison.MISMATCH": [
+    "본문 불일치",
+    "Text differs",
+    "正文不一致",
+    "本文不一致"
+  ],
+  "auditProbe.comparison.INSUFFICIENT": [
+    "증거 불충분",
+    "Insufficient evidence",
+    "证据不足",
+    "証拠不足"
+  ],
+  "auditProbe.gap.NO_MATCHING_ROW": [
+    "이 입력과 연결할 수 있는 감사 행이 없습니다.",
+    "No audit row could be linked to this input.",
+    "没有可关联到此输入的审计行。",
+    "この入力に紐付けられる監査行がありません。"
+  ],
+  "auditProbe.gap.MULTIPLE_MATCHING_ROWS": [
+    "같은 입력에 대응하는 감사 행이 여러 개여서 대조할 행을 하나로 확정할 수 없습니다.",
+    "Multiple audit rows correspond to this input, so no single row can be confirmed for comparison.",
+    "多个审计行对应此输入，无法确定唯一的对照行。",
+    "この入力に対応する監査行が複数あり、照合する行を一つに確定できません。"
+  ],
+  "auditProbe.gap.BODY_UNAVAILABLE": [
+    "감사 행을 확인했으나 비교에 필요한 본문을 추출하지 못했습니다.",
+    "The audit row was found, but its text could not be extracted for comparison.",
+    "已找到审计行，但无法提取用于对照的正文。",
+    "監査行は確認できましたが、照合に必要な本文を抽出できませんでした。"
+  ],
+  "auditProbe.gap.PREFIX_ONLY": [
+    "감사 바인드에서 입력과 일치하는 앞부분만 확인했습니다. 나머지 본문의 일치 여부는 확인할 수 없습니다.",
+    "Only a matching prefix of the input was available in the audit bind. The rest of the text could not be compared.",
+    "审计绑定中仅确认了与输入匹配的开头部分，无法对照其余正文。",
+    "監査バインドでは入力と一致する先頭部分のみ確認できました。残りの本文は照合できません。"
+  ]
+}

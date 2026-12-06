@@ -100,10 +100,7 @@ public class WorkspaceController {
         return "table-detail";
     }
 
-    private PoolSession database(HttpServletRequest request) {
-        var session = request.getSession(false);
-        return session == null ? null : (PoolSession) session.getAttribute(PoolSession.ATTRIBUTE);
-    }
+    private PoolSession database(HttpServletRequest request) { return PoolSession.current(request); }
 
     private String safeReturn(String path) {
         if("/db/accounts".equals(path))return path;

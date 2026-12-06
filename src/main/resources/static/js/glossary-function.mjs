@@ -1,5 +1,6 @@
 import {t} from './i18n.mjs';
 import {assistantApi,assistantPost} from './ai-assistant.mjs';
+import {mountSetupReturn} from './semantic-setup.mjs';
 
 export function canCreateFunction(status){
   return status?.canCreate===true&&status.dictionary==='READY'&&status.text==='READY'&&['MISSING','LEGACY','INCOMPLETE'].includes(status.function);
@@ -13,6 +14,7 @@ export function searchFlow(codes){
   return start<0||end<start?'':body.slice(start,end).trim();
 }
 export function mountGlossaryFunction(root){
+  mountSetupReturn(root);
   const get=key=>root.querySelector(`[data-gf-${key}]`),csrf=get('csrf');
   let status=null,preview=null,busy=false,uncertain=false,expiryTimer=null,generation=0;
   const api=(path,data)=>assistantApi(root.dataset.base+'/'+path,data===undefined?undefined:assistantPost(csrf,data));
@@ -28,6 +30,7 @@ export function mountGlossaryFunction(root){
     preview=null;clearTimeout(expiryTimer);get('confirm').hidden=true;get('consent').checked=false;controls();
   }
   function render(value){
+    get('prerequisite').hidden=value.dictionary==='READY'&&value.text==='READY';
     status=value;get('status').replaceChildren();get('errors').replaceChildren();
     for(const [key,val] of [['owner',value.owner],['dictionary',value.dictionary],['text',value.text],['function',value.function],['privilege',value.canCreate?'YES':'NO']]){
       const dt=document.createElement('dt'),dd=document.createElement('dd');

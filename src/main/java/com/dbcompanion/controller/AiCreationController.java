@@ -32,7 +32,7 @@ public class AiCreationController {
     @PostMapping("/preview") public ResponseEntity<?> preview(@RequestBody Input v,HttpServletRequest r){return run(r,()->service.preview(session(r),v));}
     @PostMapping("/create") public ResponseEntity<?> create(@RequestBody Create v,HttpServletRequest r){return run(r,()->service.create(session(r),v.token(),v.confirmed(),v.consent()));}
     @PostMapping("/copy") public ResponseEntity<?> copy(@RequestBody Copy v,HttpServletRequest r){return run(r,()->service.copyNext(session(r),v.token(),v.index(),v.consent()));}
-    private PoolSession session(HttpServletRequest r){var s=r.getSession(false);return s==null?null:(PoolSession)s.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     private ResponseEntity<?> run(HttpServletRequest r,Supplier<?> fn){if(session(r)==null)return error(401,"Login required");try{Object result=fn.get();return ResponseEntity.status(result instanceof Result value&&!value.verified()?202:200).header("Cache-Control","no-store").body(result);}catch(MetadataEditException ex){return error(ex.status(),ex.userMessage());}catch(RuntimeException ex){return error(503,CredentialCatalogRepository.error(ex));}}
     private ResponseEntity<?> error(int status,String message){return ResponseEntity.status(status).header("Cache-Control","no-store").body(Map.of("error",message));}
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class) public ResponseEntity<?> invalid(){return error(400,AiCreation.error(400,"attributesInvalid").userMessage());}

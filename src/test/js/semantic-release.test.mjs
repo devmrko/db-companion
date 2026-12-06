@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {pinnedConversationNotice} from '../../main/resources/static/js/semantic-selector.mjs';
 import {selectionItems,editableMembers,versionLabel} from '../../main/resources/static/js/semantic-release.mjs';
 test('revision editor preserves parent membership and offers new current items unselected',()=>{
   const rows=editableMembers({terms:[{id:'a',term:'old',revision:2}],entries:[{document:{source:{table:'T'}},revision:3}]},{terms:[{id:'a',term:'latest',revision:7},{id:'b',term:'new',revision:1}],sources:[{table:'T',revision:9},{table:'U',revision:1}]});
@@ -12,6 +13,14 @@ test('version selector has deployed default and explicit live development, never
   assert.deepEqual(selectionItems(versions).map(x=>x[0]),['DEFAULT','LIVE','12345678-9']);
   assert.equal(selectionItems(versions)[2][1],'v12 · candidate');
   assert.equal(versionLabel(versions[0]),'v12 · candidate');
+});
+test('only a pinned AI test shows the conversation saving restriction',()=>{
+  const pinned={storage:'READY',selected:'test-release'};
+  assert.equal(pinnedConversationNotice(true,pinned),true);
+  assert.equal(pinnedConversationNotice(false,pinned),false);
+  assert.equal(pinnedConversationNotice(true,{...pinned,selected:''}),false);
+  assert.equal(pinnedConversationNotice(true,{...pinned,storage:'UNAVAILABLE'}),false);
+  assert.equal(pinnedConversationNotice(true,undefined),false);
 });
 test('storage creation is explicit, previewed and consented; loading cannot issue DDL',()=>{
   const js=readFileSync('src/main/resources/static/js/semantic-release.mjs','utf8');

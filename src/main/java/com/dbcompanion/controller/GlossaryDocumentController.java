@@ -138,8 +138,7 @@ public class GlossaryDocumentController {
         return run(request, Operation.PREPARE, action);
     }
     private ResponseEntity<?> run(HttpServletRequest request, Operation operation, Function<PoolSession, Object> action) {
-        var http = request.getSession(false);
-        var session = http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if (session == null) return error(401, "로그인 세션이 만료되었습니다.");
         synchronized (session) {
             try { return ResponseEntity.ok().header("Cache-Control", "no-store").body(action.apply(session)); }

@@ -1,4 +1,5 @@
 {
+ "semantic.conversationUnavailable":["고정 버전에서는 대화 저장을 사용할 수 없습니다. 대화를 저장하려면 현재 설정 모드를 선택하세요.","Conversation saving is unavailable with a pinned version. Switch to current settings to save conversations.","固定版本不支持保存对话。要保存对话，请切换到当前设置。","固定バージョンでは会話を保存できません。会話を保存するには、現在の設定に切り替えてください。"],
  "semantic.title":["시멘틱 배포 버전","Semantic deployment versions","语义部署版本","セマンティック配布バージョン"],
  "semantic.initialize":["배포 버전 시작 · 최초 버전 자동 생성","Set up initial deployment","创建初始部署","初期配布を作成"],
  "semantic.pending":["검색 시작 시 선택 버전 확인","Resolve selected version when searching","搜索时确定所选版本","検索開始時に選択版を確定"],

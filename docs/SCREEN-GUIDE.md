@@ -107,7 +107,7 @@ Related screens expose SQL history sources and SQL-cache archival configuration.
 
 Inspect Oracle Scheduler jobs, status, schedules, recent runs, and related source code. Use the screen to understand what is scheduled and investigate recorded execution results.
 
-This is a read-only inspection screen, not a general-purpose job creation or execution console. Other application features may separately configure their own collection jobs.
+The management section supports the listed job operations after SQL preview and confirmation. Verify the resulting job state and execution history after applying a change. Other application features can also configure their own collection jobs.
 
 ### ORDS management
 
@@ -125,7 +125,7 @@ Metadata visibility or an enabled status does not prove remote connectivity. Cat
 
 Inspect accessible credential names, owners, status, and non-secret metadata. Use the screen to check the database-side credential configuration associated with integrations.
 
-This is an inspection screen, not a password-retrieval interface or a general-purpose secrets vault.
+Supported forms also create credentials and replace or restore their values after review and confirmation. Verify the saved target and status by reading them back. Stored secret values are not displayed.
 
 ### VPD policies
 

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 public class CatalogLifecycleController {
     private final CatalogLifecycleService service;
     public CatalogLifecycleController(CatalogLifecycleService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @PostMapping("/change-preview") public ResponseEntity<?> preview(@RequestBody CatalogLifecycleService.Input input,HttpServletRequest r){return run(r,()->service.preview(session(r),input));}
     @PostMapping("/change") public ResponseEntity<?> apply(@RequestBody CatalogLifecycleService.Apply input,HttpServletRequest r){return run(r,()->service.apply(session(r),input));}
     private ResponseEntity<?> run(HttpServletRequest r,Supplier<?> work){

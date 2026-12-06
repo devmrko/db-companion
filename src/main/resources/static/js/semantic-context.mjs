@@ -1,5 +1,6 @@
 import {t} from './i18n.mjs';
 import {sourceDetails,callbackLink} from './semantic-picker.mjs';
+import {callbackSignatureReady,managedCallbackReady,setupLink} from './semantic-setup.mjs';
 export function sourceTemplate(type,schema='APP') {
   return JSON.stringify(type==='mcp'?{scope:'global',source_endpoint:'https://example.com/mcp',credential_name:'MCP_CREDENTIAL',global_tool:{name:'search_business_glossary',arguments:{},response_mapping:{items:'$.results[*]',term:'$.term',definition:'$.definition'}}}
     :{scope:'global',global_callback_func:`${schema}.DBC_GLOSSARY_CONTEXT`},null,2);
@@ -10,9 +11,31 @@ export function validSources(value) {
 }
 export function mountSemantic(root) {
   const get=n=>root.querySelector(`[data-sem-${n}]`),label=k=>t('semanticContext.'+k,k);
-  let busy=false,locked=false,ready=false,historyReady=false;
+  let busy=false,locked=false,ready=false,historyReady=false,callbackReady=false,callbackRevision=0,callbackTimer;
   const message=text=>{get('message').textContent=text;};
-  const controls=()=>{for(const n of get('enabled').querySelectorAll('input,select,textarea,button'))n.disabled=busy||!ready;get('refresh').disabled=busy;get('save').disabled=busy||locked||!ready||!historyReady;};
+  const controls=()=>{for(const n of get('enabled').querySelectorAll('input,select,textarea,button'))n.disabled=busy||!ready;get('refresh').disabled=busy;get('save').disabled=busy||locked||!ready||!historyReady||(get('type').value==='custom'&&!callbackReady);};
+  get('setup-link').href=setupLink(window.location.href,window.location.origin);
+  async function readFunctions(path) {
+    const response=await fetch(path,{credentials:'same-origin',cache:'no-store'});
+    if(response.redirected||response.status===401)throw new Error(label('session'));
+    if(!response.headers.get('content-type')?.includes('application/json'))throw new Error(label('unavailable'));
+    const data=await response.json();if(!response.ok)throw new Error(data.error||label('unavailable'));return data;
+  }
+  async function checkCallback() {
+    clearTimeout(callbackTimer);const revision=++callbackRevision;callbackReady=false;
+    if(!ready||get('type').value!=='custom'){controls();return;}
+    const name=get('callback').value.trim();
+    get('callback-status').textContent=t('semanticSetup.checking','콜백 함수 확인 중…');controls();
+    try {
+      if(!get('callback').checkValidity())throw new Error(t('semanticSetup.callbackRequired','콜백 함수 이름을 확인해 주세요.'));
+      const managed=name.toUpperCase()===`${root.dataset.schema}.DBC_GLOSSARY_CONTEXT`.toUpperCase()||name.toUpperCase()==='DBC_GLOSSARY_CONTEXT';
+      const result=managed?await readFunctions('/db/functions/glossary-search/status'):await readFunctions('/db/functions/detail?'+new URLSearchParams({schema:root.dataset.schema,name}));
+      if(revision!==callbackRevision)return;
+      callbackReady=managed?managedCallbackReady(result):callbackSignatureReady(result);
+      get('callback-status').textContent=callbackReady?t('semanticSetup.ready','콜백 코드·인자 확인됨. 실제 반환 내용은 연결 후 검증하세요.'):t('semanticSetup.required','콜백 준비가 필요합니다. 함수 만들기에서 준비 상태를 확인하거나 유효한 CLOB 콜백을 선택하세요.');
+    }catch(error){if(revision===callbackRevision)get('callback-status').textContent=error.message;}
+    finally{if(revision===callbackRevision)controls();}
+  }
   async function api(options={}) {
     const response=await fetch('/ai-profiles/semantic?'+new URLSearchParams({schema:root.dataset.schema}),{credentials:'same-origin',cache:'no-store',...options});
     if(response.redirected||response.status===401)throw new Error(label('session'));
@@ -32,6 +55,14 @@ export function mountSemantic(root) {
           const button=document.createElement('button');button.type='button';button.className='btn app-btn app-btn-quiet';button.textContent=t('semanticHistory.'+key,key);button.addEventListener('click',action);td.append(button);
         }tr.append(td);get('sources').append(tr);}
       if(!s.sources.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=3;td.textContent=label('empty');tr.append(td);get('sources').append(tr);}
+      if(ready){
+        try{
+          const data=await readFunctions('/db/functions/list?'+new URLSearchParams({schema:root.dataset.schema,refresh:'true'}));
+          get('functions').replaceChildren();
+          for(const item of Array.isArray(data)?data:[]){const name=item.reference.replace(/"([A-Z][A-Z0-9_$#]*)"/g,'$1');if(!/^[A-Z][A-Z0-9_$#]*(?:\.[A-Z][A-Z0-9_$#]*){1,2}$/.test(name))continue;const option=document.createElement('option');option.value=name;get('functions').append(option);}
+        }catch(error){message(error.message);}
+        await checkCallback();
+      }
     } catch(e){ready=false;get('enabled').hidden=true;message(e.message);}finally{busy=false;controls();}
   }
   get('name').placeholder='DBC_GLOSSARY_SOURCE';
@@ -41,18 +72,17 @@ export function mountSemantic(root) {
     get('attributes').readOnly=custom;get('json').open=!custom;
     get('attributes').value=custom?JSON.stringify({scope:'global',global_callback_func:get('callback').value.trim()},null,2):sourceTemplate('mcp',root.dataset.schema);
     get('function-link').href=callbackLink(get('callback').value.trim(),root.dataset.schema);get('confirm').checked=false;
+    callbackReady=false;++callbackRevision;clearTimeout(callbackTimer);controls();
+    callbackTimer=setTimeout(checkCallback,250);
   };
   configure();get('callback').addEventListener('input',configure);get('type').addEventListener('change',configure);
-  fetch('/db/functions/list?'+new URLSearchParams({schema:root.dataset.schema}),{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
-    for(const item of Array.isArray(data)?data:[]){const name=item.reference.replace(/"([A-Z][A-Z0-9_$#]*)"/g,'$1');if(!/^[A-Z][A-Z0-9_$#]*(?:\.[A-Z][A-Z0-9_$#]*){1,2}$/.test(name))continue;const option=document.createElement('option');option.value=name;get('functions').append(option);}
-  }).catch(()=>{});
   get('refresh').addEventListener('click',refresh);
   get('form').addEventListener('submit',async event=>{
-    event.preventDefault();if(busy||locked||!ready||!historyReady||!get('confirm').checked)return;
+    event.preventDefault();if(busy||locked||!ready||!historyReady||(get('type').value==='custom'&&!callbackReady)||!get('confirm').checked)return;
     const body={schema:root.dataset.schema,name:get('name').value,type:get('type').value,attributes:get('attributes').value,description:get('description').value,confirmed:true};
     try{const parsed=JSON.parse(body.attributes);if(!parsed||Array.isArray(parsed)||typeof parsed!=='object')throw new Error();}catch{message(label('invalid'));return;}
     busy=true;controls();message(label('running'));
-    try{const s=await api({method:'POST',headers:{'Content-Type':'application/json',[get('csrf').dataset.csrfHeader]:get('csrf').value},body:JSON.stringify(body)});locked=true;message(s.message);document.dispatchEvent(new CustomEvent('semantic-history-changed'));}
+    try{const s=await api({method:'POST',headers:{'Content-Type':'application/json',[get('csrf').dataset.csrfHeader]:get('csrf').value},body:JSON.stringify(body)});locked=true;message(s.message);if(get('created-link')){get('created-link').hidden=!s.verified;get('created-link').dataset.profileSuggestedValue=body.name;}document.dispatchEvent(new CustomEvent('semantic-history-changed'));}
     catch(e){locked=true;message(e.message+' '+label('uncertain'));}
     finally{busy=false;controls();await refresh();}
   });

@@ -73,7 +73,7 @@ function mount(dialog) {
         }
         if(data.value&&!names.includes(data.value)){const old=element('option',data.value+' (연결 불가)');old.value=data.value;old.disabled=true;select.append(old);}
         for(const name of names){const option=element('option',name);option.value=name;select.append(option);}
-        select.value=data.value??'';select.disabled=false;count();
+        select.value=names.includes(data.suggestedValue)?data.suggestedValue:data.value??'';select.disabled=false;count();
       }).catch(error=>{if(active)show(error.message,true);});
       select.addEventListener('change',count);
     }else if(attr==='semantic_source') {
@@ -133,7 +133,7 @@ function mount(dialog) {
     for(const [key,item] of Object.entries({schema:dialog.dataset.schema,profile:dialog.dataset.profile,attribute:button.dataset.editProfileAttribute})) url.searchParams.set(key,item);
     try {
       const data=await read(url,{signal:pending.signal}); if(id!==generation||!dialog.open)return;
-      prepare(data);state=data;original=data;
+      prepare({...data,suggestedValue:button.dataset.profileSuggestedValue});state=data;original=data;
       fields.disabled=false; count(); show(''); if(control===value&&profileField(data.target.attribute).type==='objects')find('control').querySelector('select')?.focus();else control.focus();
     } catch(error){if(error.name!=='AbortError'&&id===generation)show(error.message,true);}
   }));
@@ -151,13 +151,13 @@ function mount(dialog) {
       if(result.verified){
         const url=new URL(dialog.dataset.url,location.origin);for(const [key,item] of Object.entries(state.target))url.searchParams.set(key,item);
         const latest=await read(url);savedVersion=latest.value===submitted?latest.version:null;
+        if(savedVersion)document.dispatchEvent(new CustomEvent('profile-attribute-saved',{detail:{...latest.target,value:latest.value}}));
         find('restore').hidden=!profileRestoreAllowed(original,latest,savedVersion)||latest.value===original.value;
         if(returnToMemory&&savedVersion){
           reload=false;
           for(const button of document.querySelectorAll('[data-edit-profile-attribute="embedding_model"]')){
             const cell=button.closest('tr')?.cells[1];if(cell)cell.textContent=latest.value;
           }
-          document.dispatchEvent(new CustomEvent('profile-attribute-saved',{detail:{...latest.target,value:latest.value}}));
           dialog.close();
         }
       }

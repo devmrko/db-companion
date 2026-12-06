@@ -41,7 +41,7 @@ public class AgentObjectEditController {
         return invoke(request,UiMessages.text("ui.313d02b91246", "이력 설치 확인"),s->service.install(s,body));
     }
     private ResponseEntity<?> invoke(HttpServletRequest request,String operation,Function<PoolSession,Object> action) {
-        var http=request.getSession(false);var session=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if(session==null)return ResponseEntity.status(401).header("Cache-Control","no-store").body(Map.of("error",UiMessages.text("ui.e0cca5f2b4e4", "로그인 세션이 만료되었습니다.")));
         try {
             Object result=action.apply(session);

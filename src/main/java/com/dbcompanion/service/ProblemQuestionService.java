@@ -14,6 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** Owner-schema persistence for user-selected issue reports and immutable attempts. */
 @Service
 public class ProblemQuestionService {
+    static final String STORAGE_MISSING = "problemQuestion.storageMissing";
     private final SessionDataSource source; private final AppRecordRepository records; private final JsonMapper json; private final TransactionTemplate read,write;
     public ProblemQuestionService(SessionDataSource source,AppRecordRepository records,JsonMapper json){this.source=source;this.records=records;this.json=json;var manager=new DataSourceTransactionManager(source);read=new TransactionTemplate(manager);read.setReadOnly(true);read.setTimeout(15);write=new TransactionTemplate(manager);write.setTimeout(15);}
     private String schema(PoolSession s){String schema=s.metadata().selectedSchema(),login=s.metadata().info().username();QueryArchive.owner(schema,login);return schema;}
@@ -22,7 +23,7 @@ public class ProblemQuestionService {
     private void requireStorage(PoolSession s){
         switch(records.status(schema(s),s.metadata().info().username())){
             case "READY" -> { }
-            case "MISSING" -> throw new AiAssistant.Failure(409,"problemQuestion.storageMissing","문제 질문 저장소(DBC_APP_RECORD)가 아직 없습니다. 저장소를 준비한 후 다시 확인해 주세요.");
+            case "MISSING" -> throw new AiAssistant.Failure(409,STORAGE_MISSING,"문제 질문 저장소(DBC_APP_RECORD)가 아직 없습니다. 저장소를 준비한 후 다시 확인해 주세요.");
             case "MISMATCH" -> throw new AiAssistant.Failure(409,"problemQuestion.storageMismatch","DBC_APP_RECORD의 구조가 앱 요구사항과 다릅니다. 기존 테이블을 변경하지 않았습니다. 관리자에게 확인해 주세요.");
             default -> throw new AiAssistant.Failure(503,"problemQuestion.storageUnavailable","문제 질문 저장소의 상태를 확인하지 못했습니다. 연결과 조회 권한을 확인한 뒤 다시 시도해 주세요.");
         }

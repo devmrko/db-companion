@@ -5,6 +5,7 @@
   <div class="app-selection-toolbar"><label class="app-field" for="semantic-selection"><span th:text="#{semantic.selection}"></span><select id="semantic-selection" class="form-select app-select" data-sr-selection disabled></select></label><button type="button" class="btn app-btn app-btn-secondary" data-sr-select disabled th:text="#{semantic.apply}"></button></div>
   <p class="app-filter-message" th:text="#{semantic.testHelp}"></p>
   <p class="app-filter-message" data-sr-current></p><p role="status" aria-live="polite" data-sr-message></p>
+  <p class="app-alert" role="status" data-sr-conversation-unavailable hidden th:text="#{semantic.conversationUnavailable}"></p>
   <script type="module" th:src="@{/js/semantic-selector.mjs}"></script>
 </section>
 <section th:fragment="manager" class="app-card app-module-card" data-semantic-release th:attr="data-base=@{/semantic-releases}">

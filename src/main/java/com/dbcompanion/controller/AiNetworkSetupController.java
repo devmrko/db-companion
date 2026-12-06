@@ -20,7 +20,7 @@ public class AiNetworkSetupController {
     public record Apply(String token,boolean confirmed) {}
     private final AiNetworkSetupService service;
     public AiNetworkSetupController(AiNetworkSetupService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @PostMapping("/status") public ResponseEntity<?> status(@RequestBody Input input,HttpServletRequest r){return run(r,()->service.status(session(r),input));}
     @PostMapping("/preview") public ResponseEntity<?> preview(@RequestBody Input input,HttpServletRequest r){return run(r,()->{r.getSession().removeAttribute(PENDING);var p=service.preview(session(r),input);r.getSession().setAttribute(PENDING,new Pending(session(r),p));return p;});}
     @PostMapping("/apply") public ResponseEntity<?> apply(@RequestBody Apply input,HttpServletRequest r){return run(r,()->{

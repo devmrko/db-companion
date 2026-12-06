@@ -23,7 +23,7 @@ public class OntologyScopeController {
     @PostMapping("/saved") public ResponseEntity<?> saved(@RequestBody Page v,HttpServletRequest r){return run(r,()->service.page(session(r),v.schema(),v.before()));}
     @PostMapping("/save") public ResponseEntity<?> save(@RequestBody Save v,HttpServletRequest r){return run(r,()->Map.of("id",service.save(session(r),v.schema(),v.name(),v.tables())));}
     @PostMapping("/install") public ResponseEntity<?> install(@RequestBody Install v,HttpServletRequest r){return run(r,()->service.install(session(r),v.schema(),v.confirmed()));}
-    private PoolSession session(HttpServletRequest r){var s=r.getSession(false);return s==null?null:(PoolSession)s.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     private ResponseEntity<?> run(HttpServletRequest r,Supplier<?> action){
         if(session(r)==null)return error(401,UiMessages.text("ui.b9c067f345b1","Login required"));
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(action.get());}

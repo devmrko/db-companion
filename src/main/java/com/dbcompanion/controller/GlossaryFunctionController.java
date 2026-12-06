@@ -19,7 +19,7 @@ public class GlossaryFunctionController {
     private static final String PREVIEW=GlossaryFunctionController.class.getName()+".preview";
     private final GlossaryFunctionService service;
     public GlossaryFunctionController(GlossaryFunctionService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @GetMapping public String page(HttpServletRequest r,HttpServletResponse response,Model model){
         var session=session(r);if(session==null)return "redirect:/login";
         response.setHeader("Cache-Control","no-store");

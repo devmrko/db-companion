@@ -46,5 +46,5 @@ public class VpdManagementController {
         catch(RuntimeException ex){return error(503,DeepDataSecurityRepository.accessError(ex)?"vpd.accessRequired":"vpd.readError");}
     }
     private ResponseEntity<?> error(int status,String key){return ResponseEntity.status(status).header("Cache-Control","no-store").body(Map.of("error",UiMessages.text(key,key)));}
-    private PoolSession session(HttpServletRequest request){var http=request.getSession(false);return http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
 }

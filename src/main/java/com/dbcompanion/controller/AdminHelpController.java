@@ -19,7 +19,7 @@ public class AdminHelpController {
     public static com.dbcompanion.service.AdminHelpService.Advice advice(String login,String target,String topic){return com.dbcompanion.service.AdminHelpService.advice(login,target,topic);}
     @GetMapping("/db/admin-help/advice") @ResponseBody
     public ResponseEntity<?> guidance(@RequestParam(defaultValue="profile") String topic,@RequestParam(defaultValue="") String target,HttpServletRequest request){
-        var http=request.getSession(false);var session=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if(session==null)return ResponseEntity.status(401).header("Cache-Control","no-store").body(Map.of("error","Login required"));
         String login=session.metadata().info().username();
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(advice(login,target.isBlank()?login:target,topic));}
@@ -28,7 +28,7 @@ public class AdminHelpController {
     }
     @GetMapping("/db/admin-help")
     public String page(HttpServletRequest request,Model model){
-        var http=request.getSession(false);var session=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if(session==null)return "redirect:/login";
         model.addAttribute("info",session.metadata().info());
         model.addAttribute("instructions",instructions(session.metadata().info().username()));

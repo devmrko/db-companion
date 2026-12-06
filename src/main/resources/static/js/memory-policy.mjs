@@ -107,6 +107,7 @@ export function mountMemoryPolicy(root) {
       const csrf=get('csrf');attempted.add(body.kind);
       const result=await api({method:'POST',headers:{'Content-Type':'application/json',[csrf.dataset.csrfHeader]:csrf.value},body:JSON.stringify(body)});
       localMessage(result.message);
+      if(body.kind==='memory'){get('created-link').hidden=!result.verified;get('created-link').dataset.profileSuggestedValue=body.name;}
     }catch(error){if(error.status===400||error.status===409)attempted.delete(body.kind);localMessage(error.message);}
     finally{busy=false;controls();await refresh();}
   });
@@ -150,8 +151,9 @@ export function mountMemoryPolicy(root) {
   });
   document.addEventListener('profile-attribute-saved',async event=>{
     const saved=event.detail;
-    if(saved.schema!==root.dataset.schema||saved.profile!==root.dataset.profile||saved.attribute!=='embedding_model')return;
+    if(saved.schema!==root.dataset.schema||saved.profile!==root.dataset.profile||!['embedding_model','memory_store_name','conversation','guardrail'].includes(saved.attribute))return;
     await refresh();
+    if(saved.attribute!=='embedding_model')return;
     const form=root.querySelector('[data-mp-form="memory"]');
     form.closest('details').open=true;
     form.querySelector('[data-mp-create-message]').textContent=`임베딩 모델 저장 확인: ${saved.value}. 입력한 저장소 설정을 이어서 작성하세요.`;

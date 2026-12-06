@@ -23,7 +23,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class MetadataHistorySetupController {
     private final DatabaseService database;private final MetadataHistoryService history;private final HistoryAccessService access;
     public MetadataHistorySetupController(DatabaseService database,MetadataHistoryService history,HistoryAccessService access){this.database=database;this.history=history;this.access=access;}
-    private PoolSession session(HttpServletRequest request){var h=request.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
     private void names(String schema,String table,String delegate){for(String value:List.of(schema,table,delegate)){MetadataSql.identifier(value);if(value.length()>128)throw new IllegalArgumentException("Invalid setup target");}}
     public static boolean sameDatabase(String expected,PoolSession session){return expected!=null&&!expected.isBlank()&&expected.equals(session.metadata().info().database());}
     public static String setupUrl(String schema,String table,String database,String delegate){return UriComponentsBuilder.fromPath("/tables/history/setup").queryParam("schema",schema).queryParam("table",table).queryParam("database",database).queryParam("delegate",delegate).build().encode().toUriString();}

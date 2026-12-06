@@ -61,7 +61,19 @@ class OntologyWizardTest {
     }
     @Test void outputIsStrictAndCannotInventColumnsOrExecutableFields(){
         assertThat(OntologyWizard.parse(output(),sample(),"APP.P",json)).hasSize(1);
-        for(String bad:List.of("{}",output().replace("\"CODE\"","\"NEW\""),output().replace("\"UNKNOWN\"","\"CERTAIN\""),output().replace("\"role\":\"dimension\"","\"sql\":\"SELECT 1\""),"```json\n"+output()+"```"))assertThatThrownBy(()->OntologyWizard.parse(bad,sample(),"APP.P",json)).isInstanceOf(Failure.class);
+        for(String bad:List.of("{}",output().replace("\"CODE\"","\"NEW\""),output().replace("\"UNKNOWN\"","\"CERTAIN\""),output().replace("\"role\":\"dimension\"","\"sql\":\"SELECT 1\"")))assertThatThrownBy(()->OntologyWizard.parse(bad,sample(),"APP.P",json)).isInstanceOf(Failure.class);
+    }
+    @Test void acceptsOnlyOneCompleteJsonBlockWithTheSameValidationAsPlainOutput(){
+        var expected = OntologyWizard.parse(output(), sample(), "APP.P", json);
+        for (String language : List.of("", "json", "JSON")) {
+            String wrapped = "```" + language + "\r\n" + output() + "```";
+            assertThat(OntologyWizard.parse(wrapped, sample(), "APP.P", json)).isEqualTo(expected);
+        }
+        for (String invalid : List.of("```sql\n" + output() + "```", "```json\n" + output(),
+                "```json\n" + output() + "``` trailing", "```json\n" + output() + "{}\n```",
+                "```json\n" + output().replace("\"CODE\"", "\"NEW\"") + "```")) {
+            assertThatThrownBy(() -> OntologyWizard.parse(invalid, sample(), "APP.P", json)).isInstanceOf(Failure.class);
+        }
     }
     @Test void recommendationsRequireConciseDefinitionsAndSeparateUncertainty(){
         OntologyWizard.concise("판매·품질·서비스·원가·경영 등 사용자의 업무 역할 구분.","역할 범주의 코드 패턴.","공식 코드 목록 확인 필요.");

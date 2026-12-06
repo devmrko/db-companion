@@ -20,7 +20,7 @@ public class FunctionRepairController {
     public record Apply(String token,boolean consent) {}
     private final FunctionRepairService service;
     public FunctionRepairController(FunctionRepairService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     private State state(HttpServletRequest r){var state=(State)r.getSession().getAttribute(STATE);if(state==null||state.session()!=session(r))throw FunctionRepairService.error(409,"stale");return state;}
     @GetMapping public String page(HttpServletRequest r,Model model){var s=session(r);if(s==null)return "redirect:/login";model.addAttribute("info",s.metadata().info());model.addAttribute("activePage","functions");model.addAttribute("languageReturn","/db/functions/repair");return "function-repair";}
     @GetMapping("/source") @ResponseBody public ResponseEntity<?> source(@RequestParam String name,HttpServletRequest r){return run(r,()->{

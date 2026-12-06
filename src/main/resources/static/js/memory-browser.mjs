@@ -40,11 +40,17 @@ export function mountMemoryBrowser(root){
   get('prev').addEventListener('click',()=>load(page-1));get('next').addEventListener('click',()=>load(page+1));
   async function refresh(){if(busy)return;busy=true;controls();try{const data=await api('',{profile:''});const requested=new URLSearchParams(location.search).get('store');
     get('store').replaceChildren();
+    if(data.capability?.memory!==true){
+      selection=null;page=0;next=false;get('rows').replaceChildren();get('detail').replaceChildren();get('page').textContent='';
+      get('status').textContent='현재 계정에서 메모리 기능을 사용할 수 있는지 확인하지 못했습니다. DB 지원 버전·패키지 실행 권한·조회 권한을 관리자와 확인하세요.'+(data.capability?.reason?' '+data.capability.reason:'');
+      get('setup').href='/db/admin-help';get('setup').textContent='메모리 지원·권한 준비 안내';return;
+    }
+    get('setup').href='/ai-profiles';get('setup').textContent='Memory Store 생성·프로필 연결';
     for(const store of data.stores){const option=node('option',store.name);option.value=store.name;get('store').append(option);}
     if(requested){if(!data.stores.some(s=>s.name===requested))throw Error('요청한 저장소가 현재 로그인 소유자에게 없습니다.');get('store').value=requested;}
     if(!data.stores.length){selection=null;next=false;get('rows').replaceChildren();get('page').textContent='';get('status').textContent='등록된 Memory Store가 없습니다. 프로필에서 저장소를 생성한 뒤 이 화면에서 목록을 새로고침하세요.';}
     busy=false;controls();await load();
-  }catch(e){get('status').textContent=e.message;busy=false;controls();}}
+  }catch(e){get('status').textContent=e.message;busy=false;controls();}finally{busy=false;controls();}}
   get('refresh').addEventListener('click',refresh);refresh();
 }
 if(typeof document!=='undefined')document.querySelectorAll('[data-memory-browser]').forEach(mountMemoryBrowser);

@@ -25,9 +25,9 @@ public class FunctionRepairService {
     public static String sql(String owner,String name,String source){
         AiCreation.name(name);
         if(source==null||source.isBlank()||source.length()>60000||source.indexOf(0)>=0||source.lines().anyMatch(s->s.trim().equals("/")))throw error(400,"invalid");
-        var header=Pattern.compile("(?is)^\\s*FUNCTION\\s+(?:"+Pattern.quote(MetadataSql.identifier(name))+"|"+Pattern.quote(name)+")\\s*(?=\\(|RETURN\\b)").matcher(source);
+        var header=Pattern.compile("(?is)^\\s*FUNCTION\\s+(?:"+Pattern.quote(MetadataSql.identifier(name))+"|"+Pattern.quote(name)+"(?![A-Z0-9_$#]))(\\s*)(?=\\(|RETURN\\b)").matcher(source);
         if(!header.find())throw error(400,"invalid");
-        return "CREATE OR REPLACE FUNCTION "+MetadataSql.identifier(owner)+"."+MetadataSql.identifier(name)+" "+source.substring(header.end());
+        return "CREATE OR REPLACE FUNCTION "+MetadataSql.identifier(owner)+"."+MetadataSql.identifier(name)+header.group(1)+source.substring(header.end());
     }
     @FunctionalInterface private interface Work<T>{T run(Connection c)throws SQLException;}
     private <T>T run(PoolSession session,Work<T> work){synchronized(session){String owner=owner(session);try(var c=session.pool().getConnection()){c.setSchema(owner);return work.run(c);}catch(SQLException ex){throw new Failure(503,error(503,"failed").getMessage()+" (ORA-"+String.format(Locale.ROOT,"%05d",Math.abs(ex.getErrorCode()))+")");}}}

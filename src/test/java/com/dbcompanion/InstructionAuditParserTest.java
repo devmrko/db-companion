@@ -4,6 +4,8 @@ import com.dbcompanion.common.db.InstructionAuditParser;
 import com.dbcompanion.common.db.InstructionAuditProbe;
 import com.dbcompanion.common.db.InstructionAuditProbe.Transport;
 import com.dbcompanion.common.db.ProfileAuditProbeSql.Run;
+import com.dbcompanion.service.ProfileAuditProbeService.AuditComparison;
+import com.dbcompanion.service.ProfileAuditProbeService.AuditGap;
 import com.dbcompanion.service.ProfileAuditProbeService.InstructionAttempt;
 import com.dbcompanion.service.ProfileAuditProbeService.Report;
 import java.nio.charset.StandardCharsets;
@@ -73,9 +75,9 @@ class InstructionAuditParserTest {
         var row = Map.of("SQL_TEXT", sql(input));
         var report = new Report(run, null, List.of(), List.of(), List.of(row), List.of(), true, List.of(attempt));
         assertThat(attempt.applied()).isFalse();
-        assertThat(report.instructionEvidence().getFirst().auditMatches()).isTrue();
+        assertThat(report.instructionEvidence().getFirst().comparison()).isEqualTo(AuditComparison.MATCH);
         var duplicate = new Report(run, null, List.of(), List.of(), List.of(row, row), List.of(), true, List.of(attempt));
-        assertThat(duplicate.instructionEvidence().getFirst().auditMatches()).isFalse();
+        assertThat(duplicate.instructionEvidence().getFirst().gap()).isEqualTo(AuditGap.MULTIPLE_MATCHING_ROWS);
         assertThat(duplicate.instructionEvidence().getFirst().auditRows()).isEqualTo(2);
     }
     @Test void observedOracleAuditNulTerminatorAndLeadingBindSpaceAreHandled() {
@@ -102,6 +104,37 @@ class InstructionAuditParserTest {
         var item = report.instructionEvidence().getFirst();
         assertThat(item.attempt().applied()).isTrue();
         assertThat(item.parsed().value()).hasSize(1858);
-        assertThat(item.auditMatches()).isFalse();
+        assertThat(item.comparison()).isEqualTo(AuditComparison.INSUFFICIENT);
+        assertThat(item.gap()).isEqualTo(AuditGap.PREFIX_ONLY);
     }
+    @Test void missingRowsAndUnreadableBindAreDifferentEvidenceGaps() {
+        var input = InstructionAuditProbe.inputs().getLast();
+        var attempt = new InstructionAttempt(input, input.value(), null);
+        var missing = new Report(run, null, List.of(), List.of(), List.of(), List.of(), true, List.of(attempt));
+        assertThat(missing.instructionEvidence().getFirst().gap()).isEqualTo(AuditGap.NO_MATCHING_ROW);
+
+        var row = Map.of("SQL_TEXT", sql(input) + "\0", "SQL_BINDS", "#1(41618):" + input.value().substring(0, 1863));
+        var retained = new Report(run, null, List.of(), List.of(), List.of(row), List.of(), true, List.of(attempt));
+        var evidence = retained.instructionEvidence().getFirst();
+        assertThat(evidence.comparison()).isEqualTo(AuditComparison.INSUFFICIENT);
+        assertThat(evidence.gap()).isEqualTo(AuditGap.BODY_UNAVAILABLE);
+        assertThat(evidence.auditRows()).isEqualTo(1);
+        assertThat(evidence.recovered()).isNull();
+    }
+
+    @Test void aDifferentValueIsNotTreatedAsARecordedPrefix() {
+        var bind = new InstructionAuditProbe.Input("VARCHAR_LONG", Transport.VARCHAR2, "abcdef");
+        var literal = new InstructionAuditProbe.Input("LITERAL_KO", Transport.LITERAL, "abcdef");
+        var shorterLiteral = new InstructionAuditProbe.Input(literal.id(), literal.transport(), "abc");
+        var rows = List.of(Map.of("SQL_TEXT", sql(bind), "SQL_BINDS", "#1(3):abd"),
+                Map.of("SQL_TEXT", sql(shorterLiteral)));
+        var attempts = List.of(new InstructionAttempt(bind, bind.value(), null),
+                new InstructionAttempt(literal, literal.value(), null));
+        var report = new Report(run, null, List.of(), List.of(), rows, List.of(), true, attempts);
+        assertThat(report.instructionEvidence()).allSatisfy(e -> {
+            assertThat(e.comparison()).isEqualTo(AuditComparison.MISMATCH);
+            assertThat(e.gap()).isNull();
+        });
+    }
+
 }

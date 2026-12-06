@@ -26,8 +26,10 @@ public final class AiAssistant {
     public record Result(String reference,String profile,String text) {}
     public static final class Failure extends RuntimeException {
         private final int status;
-        public Failure(int status,String key,String fallback){super(UiMessages.text(key,fallback));this.status=status;}
+        private final String key;
+        public Failure(int status,String key,String fallback){super(UiMessages.text(key,fallback));this.status=status;this.key=key;}
         public int status(){return status;}
+        public String key(){return key;}
     }
     public static Failure stale(){return new Failure(409,"assistant.stale","설정이 바뀌었거나 요청이 만료되었습니다. 설명 창을 다시 열어 주세요.");}
     public static void validateTokens(Integer value){

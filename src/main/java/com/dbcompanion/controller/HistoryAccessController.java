@@ -40,7 +40,7 @@ public class HistoryAccessController {
             }
         });
     }
-    private PoolSession session(HttpServletRequest r) { var s=r.getSession(false);return s==null?null:(PoolSession)s.getAttribute(PoolSession.ATTRIBUTE); }
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     private ResponseEntity<?> invoke(HttpServletRequest r,Supplier<Object> work) {
         if(session(r)==null) return ResponseEntity.status(401).body(Map.of("error",UiMessages.text("ui.e0cca5f2b4e4","로그인 세션이 만료되었습니다.")));
         try { return ResponseEntity.ok().header("Cache-Control","no-store").body(work.get()); }

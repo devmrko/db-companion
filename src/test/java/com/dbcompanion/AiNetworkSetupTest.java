@@ -6,7 +6,15 @@ import com.dbcompanion.model.*;
 import com.dbcompanion.service.AiNetworkSetupService;
 import com.dbcompanion.service.AiNetworkSetupService.*;
 import com.zaxxer.hikari.HikariDataSource;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
+import java.sql.CallableStatement;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -56,6 +64,85 @@ class AiNetworkSetupTest {
             c.preview(input,r);fail[0]=true;assertThat(c.apply(apply,r).getStatusCode().value()).isEqualTo(503);assertThat(c.apply(apply,r).getStatusCode().value()).isEqualTo(409);assertThat(writes[0]).isEqualTo(2);
             expires[0]=Instant.EPOCH;c.preview(input,r);assertThat(c.apply(apply,r).getStatusCode().value()).isEqualTo(409);assertThat(writes[0]).isEqualTo(2);
             expires[0]=Instant.now().plusSeconds(60);c.preview(input,r);r.getSession().setAttribute(PoolSession.ATTRIBUTE,other);assertThat(c.apply(apply,r).getStatusCode().value()).isEqualTo(409);assertThat(writes[0]).isEqualTo(2);
+        }
+    }
+    @Test void applyStartsATransactionBeforeWritingAndReadsTheCommittedAce() throws Exception {
+        var steps=new ArrayList<String>();
+        var input=new Input("QC_READER","CUSTOM","qc-network-test.invalid");
+        var jdbc=new AclJdbc(steps);
+        var pool=new HikariDataSource(){
+            @Override public Connection getConnection(){return jdbc.connection();}
+        };
+        var before=new State(input.name(),input.customHost(),123,List.of(),false);
+        var plan=new Plan("test-preview",input,before,AiNetworkSetupService.sql(input),Instant.now().plusSeconds(30));
+        try(var admin=new PoolSession(pool,"LOW",()->{})){
+            admin.initialize(new DatabaseSession(new DatabaseInfo("ADMIN","ADMIN","LOW","DB"),List.of("ADMIN")));
+            var service=new AiNetworkSetupService();
+            assertThat(service.apply(admin,plan).state().directGrant()).isTrue();
+            assertThat(steps).containsExactly("read ACL","begin","host "+input.customHost(),"user "+input.name(),"append","commit","read ACL");
+            steps.clear();
+            jdbc.committed=false;
+            jdbc.rejectWrite=true;
+            assertThatThrownBy(()->service.apply(admin,plan)).isInstanceOf(AiAssistant.Failure.class);
+            assertThat(steps).containsExactly("read ACL","begin","host "+input.customHost(),"user "+input.name(),"append","rollback");
+        }
+    }
+    private static final class AclJdbc {
+        final List<String> steps;
+        boolean committed, rejectWrite, transaction;
+        AclJdbc(List<String> steps){this.steps=steps;}
+        Connection connection() {
+            transaction=false;
+            return proxy(Connection.class,(p,m,args)->switch(m.getName()){
+                case "prepareStatement" -> ((String)args[0]).startsWith("SELECT USER_ID")
+                    ? rows(proxy(ResultSet.class,(result,field,values)->switch(field.getName()){
+                        case "next" -> true;
+                        case "getLong" -> 123L;
+                        default -> null;
+                    }))
+                    : aclRows();
+                case "setAutoCommit" -> {transaction=!(boolean)args[0];steps.add("begin");yield null;}
+                case "prepareCall" -> grant();
+                case "commit" -> {
+                    if(!transaction)throw new SQLException("Commit with auto-commit enabled","99999",17273);
+                    steps.add("commit");committed=true;yield null;
+                }
+                case "rollback" -> {steps.add("rollback");yield null;}
+                default -> null;
+            });
+        }
+        private PreparedStatement aclRows(){
+            steps.add("read ACL");
+            boolean[] first={committed};
+            return rows(proxy(ResultSet.class,(p,m,args)->switch(m.getName()){
+                case "next" -> {boolean value=first[0];first[0]=false;yield value;}
+                case "getInt" -> 1;
+                case "getString" -> switch((int)args[0]){
+                    case 4 -> "GRANT";
+                    case 5 -> "NO";
+                    case 6 -> "DATABASE USER";
+                    case 7 -> "http";
+                    default -> null;
+                };
+                default -> null;
+            }));
+        }
+        private CallableStatement grant(){
+            return proxy(CallableStatement.class,(p,m,args)->switch(m.getName()){
+                case "setString" -> {steps.add(((int)args[0]==1?"host ":"user ")+args[1]);yield null;}
+                case "execute" -> {
+                    steps.add("append");
+                    if(rejectWrite)throw new SQLException("Synthetic write failure");
+                    yield false;
+                }
+                default -> null;
+            });
+        }
+        private static PreparedStatement rows(ResultSet result){
+            return proxy(PreparedStatement.class,(p,m,args)->m.getName().equals("executeQuery")?result:null);
+        }
+        private static <T>T proxy(Class<T> type,InvocationHandler handler){
+            return type.cast(Proxy.newProxyInstance(type.getClassLoader(),new Class<?>[]{type},handler));
         }
     }
     @Test void aclErrorExplainsAdminRemedyWithoutClaimingAuthenticationFailed(){

@@ -8,6 +8,13 @@
   <p th:text="#{ui.edc3a3edd1dc}">이 검사는 앱의 JDBC 직접 호출입니다. SQLcl 실행이나 완전한 변경 전후 이력을 검증하는 것은 아닙니다.</p>
   <a th:href="@{/ai-profiles}" th:text="#{ui.1a405c737f14}">프로필 목록</a>
   <a th:href="@{/ai-profiles/audit-probe}" class="ms-3" th:text="#{ui.b2b96a51aae7}">진단 화면 새로고침</a>
+  <section th:fragment="archive-readiness" th:if="${archiveStructure != null}" data-probe-archive-readiness>
+    <h2 class="h5 mt-4" th:text="#{profileAuditProbe.archiveTitle}"></h2>
+    <p><code th:text="${loginUser + '.DBC_AI_HISTORY'}"></code> ·
+      <span data-probe-archive-structure th:attr="data-state=${archiveStructure.name()}" th:text="${#messages.msg('profileAuditProbe.archive.' + archiveStructure.name())}"></span>
+    </p>
+    <p data-probe-archive-comparison="unverified" th:text="#{profileAuditProbe.archiveComparisonUnavailable}"></p>
+  </section>
   <pre th:if="${error != null}" role="alert" class="app-alert p-3 text-wrap" th:text="${error}"></pre>
   <form th:if="${nonce != null and result == null and historyResult == null}" th:action="@{/ai-profiles/audit-probe}" method="post" class="my-3">
     <input type="hidden" name="nonce" th:value="${nonce}">
@@ -48,10 +55,16 @@
     <section th:if="${!result.instructions.isEmpty()}">
       <h3 class="h6" th:text="#{ui.5128f3d70829}">지침 본문 대조</h3>
       <p th:text="#{ui.107dfd3a73d5}">DB 반영과 감사 본문 복원을 따로 확인합니다. 아래 내용은 고정된 진단 입력이며 업무 프로필 내용이 아닙니다.</p>
-      <div class="app-card p-3 mb-3" th:each="item : ${result.instructionEvidence()}">
+      <div class="app-card p-3 mb-3" th:each="item : ${result.instructionEvidence()}"
+           th:attr="data-audit-comparison=${item.comparison},data-audit-gap=${item.gap}">
         <h4 class="h6" th:text="${item.attempt.input.id + ' · ' + item.attempt.input.transport}"></h4>
-        <p><th:block th:text="#{ui.cd6196124115}">DB 반영 확인:</th:block> <strong th:text="${item.attempt.applied()}"></strong> <th:block th:text="#{ui.0fab0734900b}">· 감사 본문 일치:</th:block> <strong th:text="${item.auditMatches}"></strong> <th:block th:text="#{ui.5272b43573fe}">· 해당 감사:</th:block> <span th:text="${item.auditRows}"></span><th:block th:text="#{ui.f5fd44f22ad3}">건</th:block></p>
-        <p th:text="${item.parsed.status}"></p>
+        <p><th:block th:text="#{ui.cd6196124115}">DB 반영 확인:</th:block> <strong th:text="${item.attempt.applied()}"></strong>
+          <th:block th:text="#{auditProbe.comparison.label}">감사 본문 대조:</th:block>
+          <strong th:text="${#messages.msg('auditProbe.comparison.' + item.comparison)}"></strong>
+          <th:block th:text="#{ui.5272b43573fe}">· 해당 감사:</th:block> <span th:text="${item.auditRows}"></span><th:block th:text="#{ui.f5fd44f22ad3}">건</th:block>
+        </p>
+        <p th:if="${item.gap != null}" th:text="${#messages.msg('auditProbe.gap.' + item.gap)}"></p>
+        <p th:if="${item.parsed.status != null}" th:text="${item.parsed.status}"></p>
         <pre th:if="${item.attempt.error != null}" class="text-wrap" th:text="${item.attempt.error}"></pre>
         <dl>
           <dt th:text="#{ui.ac997ad2974c}">보낸 값 (문자 수 / UTF-8 bytes / SHA-256)</dt><dd class="text-break" th:text="${item.attempt.sent()}"></dd>

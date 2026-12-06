@@ -43,7 +43,7 @@ public class DdsManagementController {
     @PostMapping("/runtime-probe") @ResponseBody public ResponseEntity<?> runtimeProbe(@RequestBody com.dbcompanion.service.DdsRuntimeProbeService.Request a,HttpServletRequest r){return call(r,s->runtimeProbe.probe(s,a));}
     @GetMapping("/runtime-readiness") @ResponseBody public ResponseEntity<?> runtimeReadiness(HttpServletRequest r){return call(r,service::runtimeReadiness);}
     private ResponseEntity<?> call(HttpServletRequest r,Function<PoolSession,Object> action){
-        var http=r.getSession(false);var session=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(r);
         if(session==null)return error(401,"expired");
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(action.apply(session));}
         catch(Failure ex){return error(409,ex.getMessage());}

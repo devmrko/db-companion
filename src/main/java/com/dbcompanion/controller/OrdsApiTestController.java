@@ -19,7 +19,7 @@ public class OrdsApiTestController {
     @PostMapping("/prepare") public ResponseEntity<?> prepare(@RequestBody Selection input,HttpServletRequest request){return invoke(request,s->service.prepare(s,input));}
     @PostMapping("/run") public ResponseEntity<?> run(@RequestBody Request input,HttpServletRequest request){return invoke(request,s->service.run(s,input));}
     private ResponseEntity<?> invoke(HttpServletRequest request,Function<PoolSession,?> action){
-        var http=request.getSession(false);var session=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if(session==null)return error(401,"expired");
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(action.apply(session));}
         catch(Failure ex){return error(ex.status(),ex.getMessage());}

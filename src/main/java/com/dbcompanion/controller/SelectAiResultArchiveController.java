@@ -54,5 +54,5 @@ public class SelectAiResultArchiveController {
         catch(IllegalArgumentException|java.time.DateTimeException ex){return ResponseEntity.badRequest().header("Cache-Control","no-store").body(Map.of("error","기간(1~31일)·검색 조건·기록 ID를 확인해 주세요."));}
         catch(RuntimeException ex){return ResponseEntity.status(503).header("Cache-Control","no-store").body(Map.of("error","보관한 조회 결과를 확인하지 못했습니다. 저장소와 연결 상태를 확인하세요. SQL을 다시 실행하지 않았습니다."));}
     }
-    private PoolSession session(HttpServletRequest request){var http=request.getSession(false);return http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
 }

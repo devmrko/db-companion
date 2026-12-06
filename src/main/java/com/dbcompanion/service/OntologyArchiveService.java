@@ -44,7 +44,7 @@ public class OntologyArchiveService {
         finally{s.metadata().queryArchive().forget(schema);}return status(s,schema,true);
     }}
     private void confirm(boolean value){if(!value)throw new Ontology.Failure(400,"archive.confirm");}
-    public Map<String,String> setupPreview(PoolSession s,String schema){synchronized(s){scope(s,schema);QueryArchive.owner(schema,login(s));var v=status(s,schema,true);if(!v.records().equals("READY")||!v.rdf().equals("MISSING")||!v.api())throw new Ontology.Failure(409,"archive.notReady");return Map.of("schema",schema,"tablespace",v.tablespace(),"sql",RdfQuerySql.setupPreview(schema,v.tablespace()));}}
+    public Map<String,String> setupPreview(PoolSession s,String schema){synchronized(s){scope(s,schema);QueryArchive.owner(schema,login(s));var v=status(s,schema,true);if(!v.records().equals("READY")||!v.rdf().equals("MISSING")||!v.api())throw new Ontology.Failure(409,"archive.notReady");return Map.of("schema",schema,"tablespace",v.tablespace(),"sql",tx(s,read,()->rdf.setupPreview(schema,v.tablespace())));}}
     public Status installRdf(PoolSession s,String schema,String tablespace,boolean confirmed){synchronized(s){
         scope(s,schema);confirm(confirmed);QueryArchive.owner(schema,login(s));var state=status(s,schema,true);
         if(!state.records().equals("READY")||!state.rdf().equals("MISSING")||!state.api()||!state.tablespace().equals(tablespace))throw new Ontology.Failure(409,"archive.notReady");

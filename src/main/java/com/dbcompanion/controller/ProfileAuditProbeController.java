@@ -24,8 +24,8 @@ public class ProfileAuditProbeController {
     public String page(HttpServletRequest request, HttpServletResponse response, Model model) {
         response.setHeader("Cache-Control", "no-store");
         var http = request.getSession(false);
-        var pool = http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
-        if (pool == null) return "redirect:/login";
+        var pool = PoolSession.current(request);
+        if (pool == null || http == null) return "redirect:/login";
         synchronized (pool) {
             if (http.getAttribute(NONCE) == null) http.setAttribute(NONCE, UUID.randomUUID().toString());
             model.addAttribute("nonce", http.getAttribute(NONCE));
@@ -34,6 +34,7 @@ public class ProfileAuditProbeController {
             model.addAttribute("historyResult", http.getAttribute(HISTORY));
             model.addAttribute("loginUser", pool.metadata().info().username());
             model.addAttribute("selectedSchema", pool.metadata().selectedSchema());
+            model.addAttribute("archiveStructure", service.archiveStructure(pool));
         }
         return "profile-audit-probe";
     }
@@ -42,13 +43,15 @@ public class ProfileAuditProbeController {
                           HttpServletRequest request, HttpServletResponse response, Model model) {
         response.setHeader("Cache-Control", "no-store");
         var http = request.getSession(false);
-        var pool = http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
-        if (pool == null) return "redirect:/login";
+        var pool = PoolSession.current(request);
+        if (pool == null || http == null) return "redirect:/login";
         if ("run-history".equals(action) || "refresh-history".equals(action))
             return historyAction(nonce, action, http, pool, response, model);
         synchronized (pool) {
             if (!nonce.equals(http.getAttribute(NONCE))) {
                 response.setStatus(409); model.addAttribute("error", UiMessages.text("ui.1b3b9d8e3400", "이미 사용했거나 만료된 진단 요청입니다."));
+                if ("refresh".equals(action) && http.getAttribute(RESULT) != null)
+                    return page(request, response, model);
                 return "profile-audit-probe";
             }
             http.removeAttribute(NONCE);
@@ -72,6 +75,8 @@ public class ProfileAuditProbeController {
                 response.setStatus(409);
                 String oracle = OracleErrorDetails.forDisplay(ex);
                 model.addAttribute("error", oracle.isEmpty() ? ex.getMessage() : oracle);
+                if ("refresh".equals(action) && http.getAttribute(RESULT) != null)
+                    return page(request, response, model);
                 model.addAttribute("result", http.getAttribute(RESULT));
                 model.addAttribute("historyResult", http.getAttribute(HISTORY));
                 return "profile-audit-probe";

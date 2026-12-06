@@ -19,7 +19,7 @@ public class CallableAiController {
     private static final String INSTALL=CallableAiController.class.getName()+".install",RUN=CallableAiController.class.getName()+".run",GRANT=CallableAiController.class.getName()+".grant";
     private final CallableAiService service;
     public CallableAiController(CallableAiService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @GetMapping public String page(HttpServletRequest r,HttpServletResponse response,Model m){
         var session=session(r);if(session==null)return "redirect:/login";response.setHeader("Cache-Control","no-store");
         m.addAttribute("info",session.metadata().info());m.addAttribute("callableAdmin",session.metadata().info().username().equals("ADMIN"));m.addAttribute("activePage","functions");m.addAttribute("languageReturn","/db/functions/ai-query");return "callable-ai";

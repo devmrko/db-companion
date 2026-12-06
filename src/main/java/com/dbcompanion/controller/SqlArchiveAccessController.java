@@ -16,7 +16,7 @@ public class SqlArchiveAccessController {
     private static final String PREVIEW=SqlArchiveAccessController.class.getName()+".preview";
     private final SqlArchiveAccessService service;
     public SqlArchiveAccessController(SqlArchiveAccessService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @GetMapping("/users") public ResponseEntity<?> users(HttpServletRequest r){return respond(r,()->service.users(session(r)));}
     @GetMapping public ResponseEntity<?> inspect(@RequestParam String username,HttpServletRequest r){return respond(r,()->service.inspect(session(r),username));}
     public record Prepare(String username){}

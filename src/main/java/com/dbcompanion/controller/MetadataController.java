@@ -76,8 +76,5 @@ public class MetadataController {
             return ResponseEntity.status(503).body(Map.of("error", UiMessages.text("ui.a43fb1ed434a", "DB 조회 또는 연결에 실패했습니다. 입력은 유지됩니다. (Oracle 오류 ") + code + ")"));
         }
     }
-    private PoolSession session(HttpServletRequest request) {
-        var http = request.getSession(false);
-        return http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
-    }
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
 }

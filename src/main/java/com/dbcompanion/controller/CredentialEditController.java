@@ -23,7 +23,7 @@ public class CredentialEditController {
     }
     private final CredentialEditService service;
     public CredentialEditController(CredentialEditService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @GetMapping public String page(HttpServletRequest r,Model model){var s=session(r);if(s==null)return "redirect:/login";model.addAttribute("info",s.metadata().info());model.addAttribute("activePage","credentials");model.addAttribute("languageReturn","/db/credentials/edit");return "credential-edit";}
     @PostMapping("/preview") @ResponseBody public ResponseEntity<?> preview(@RequestBody Preview input,HttpServletRequest r){return run(r,()->{
         r.getSession().removeAttribute(KEY);var plan=service.preview(session(r),input.name(),input.attribute(),input.restore());

@@ -24,7 +24,7 @@ public class AccountSetupController {
     private record Pending(Plan plan,PoolSession session,long userId,boolean attempted) {}
     private final AccountSetupService service;
     public AccountSetupController(AccountSetupService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @GetMapping public String page(HttpServletRequest r,Model model){var s=session(r);if(s==null)return "redirect:/login";model.addAttribute("info",s.metadata().info());model.addAttribute("activePage","accounts");model.addAttribute("languageReturn","/db/accounts");model.addAttribute("accountAdmin","ADMIN".equals(s.metadata().info().username())&&"ADMIN".equals(s.metadata().selectedSchema()));return "account-setup";}
     @GetMapping("/status") @ResponseBody public ResponseEntity<?> status(@RequestParam String name,HttpServletRequest r){return run(r,()->service.status(session(r),name));}
     @GetMapping("/targets") @ResponseBody public ResponseEntity<?> targets(@RequestParam(defaultValue="false") boolean includeAdmin,HttpServletRequest r){return run(r,()->service.targets(session(r),includeAdmin));}

@@ -25,8 +25,7 @@ public class AiFeedbackController {
                        @RequestParam(defaultValue = "") String search, @RequestParam(defaultValue = "") String type,
                        @RequestParam(defaultValue = "1") String page, @RequestParam(required = false) String id,
                        HttpServletRequest request, HttpServletResponse response, Model model) {
-        var http = request.getSession(false);
-        var session = http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if (session == null) return "redirect:/login";
         response.setHeader("Cache-Control", "no-store");
         synchronized (session) {

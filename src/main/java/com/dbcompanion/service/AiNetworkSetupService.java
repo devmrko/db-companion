@@ -55,9 +55,16 @@ public class AiNetworkSetupService {
     public Plan preview(PoolSession s,Input input){String sql=sql(input);return run(s,c->{var before=read(c,input);if(before.directGrant())throw error(409,"exists");return new Plan(UUID.randomUUID().toString(),input,before,sql,Instant.now().plusSeconds(300));});}
     public Result apply(PoolSession s,Plan plan){return run(s,c->{
         if(!Instant.now().isBefore(plan.expires())||!plan.sql().equals(sql(plan.input()))||!plan.before().equals(read(c,plan.input())))throw error(409,"changed");
-        try(var q=c.prepareCall("BEGIN DBMS_NETWORK_ACL_ADMIN.APPEND_HOST_ACE(host => ?, ace => XS$ACE_TYPE(privilege_list => XS$NAME_LIST('http'), principal_name => ?, principal_type => XS_ACL.PTYPE_DB)); END;")){
-            q.setQueryTimeout(30);q.setString(1,plan.before().host());q.setString(2,plan.input().name());q.execute();
+        c.setAutoCommit(false);
+        try {
+            try(var q=c.prepareCall("BEGIN DBMS_NETWORK_ACL_ADMIN.APPEND_HOST_ACE(host => ?, ace => XS$ACE_TYPE(privilege_list => XS$NAME_LIST('http'), principal_name => ?, principal_type => XS_ACL.PTYPE_DB)); END;")){
+                q.setQueryTimeout(30);q.setString(1,plan.before().host());q.setString(2,plan.input().name());q.execute();
+            }
+            c.commit();
+        }catch(SQLException | RuntimeException ex){
+            try{c.rollback();}catch(SQLException rollback){ex.addSuppressed(rollback);}
+            throw ex;
         }
-        c.commit();var after=read(c,plan.input());if(!after.directGrant())throw error(503,"failed");return new Result("VERIFIED",after);
+        var after=read(c,plan.input());if(!after.directGrant())throw error(503,"failed");return new Result("VERIFIED",after);
     });}
 }

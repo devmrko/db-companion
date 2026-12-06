@@ -25,10 +25,7 @@ public class DemoDataController {
     public DemoDataController(WalletCatalogService wallets, TnsCatalogService catalog) {
         this.wallets = wallets; this.catalog = catalog;
     }
-    private PoolSession session(HttpServletRequest request) {
-        var http = request.getSession(false);
-        return http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
-    }
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
     @GetMapping
     public String page(HttpServletRequest request, Model model) {
         var session = session(request);

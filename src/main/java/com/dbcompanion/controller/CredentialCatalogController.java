@@ -43,5 +43,5 @@ public class CredentialCatalogController {
         catch(RuntimeException ex){return error(503,UiMessages.text("credentials.error","Credential 조회 오류")+" · "+CredentialCatalogRepository.error(ex));}
     }
     private ResponseEntity<?> error(int status,String message){return ResponseEntity.status(status).header("Cache-Control","no-store").body(Map.of("error",message));}
-    private PoolSession session(HttpServletRequest request){var http=request.getSession(false);return http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
 }

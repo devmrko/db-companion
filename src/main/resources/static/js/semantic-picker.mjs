@@ -18,6 +18,9 @@ export function semanticPicker(host,value,data,read,count) {
   status.textContent=t('ui.8bf609c884ca','불러오는 중…');
   read('/ai-profiles/semantic?'+new URLSearchParams({schema:data.target.schema}),{signal:controller.signal}).then(result=>{
     const selected=()=>{try{return JSON.parse(value.value);}catch{return [];}};
+    if(data.suggestedValue&&result.sources.some(source=>source.name===data.suggestedValue&&source.status==='ENABLED')){
+      value.value=JSON.stringify([...new Set([...selected(),data.suggestedValue])]);count();
+    }
     const boxes=[];
     status.textContent=t('semanticContext.pickerHelp','소스를 선택하면 연결된 Function이 함께 표시됩니다. 모두 해제하면 프로필 연결을 제거합니다.');
     for(const source of result.sources){

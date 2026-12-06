@@ -50,6 +50,18 @@ class AiSetupAssistantTest {
             assertThatThrownBy(()->AiSetupAssistantService.parse("{\"explanation\":\"x\",\"action\":\""+action+"\"}",mapper)).isInstanceOf(IllegalArgumentException.class);
         assertThat(AiSetupAssistantService.parse("{\"explanation\":\"No change\",\"action\":\"\"}",mapper).action()).isEmpty();
     }
+    @Test void acceptsASingleFencedJsonObjectAndKeepsStrictActionValidation() {
+        var mapper = new JsonMapper();
+        String object = "{\"explanation\":\"Review first\",\"action\":\"enable-comments\"}";
+        String fenced = "```json\n" + object + "\n```";
+        assertThat(AiSetupAssistantService.parse(fenced, mapper).action()).isEqualTo("enable-comments");
+        for (String malformed : List.of(fenced + " extra", fenced + "\n" + fenced,
+                "```json\n" + object + object + "\n```",
+                fenced.replace("enable-comments", "arbitrary-action"))) {
+            assertThatThrownBy(() -> AiSetupAssistantService.parse(malformed, mapper))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
     @Test void assistantReplyMustBeOneUnambiguousJsonObject() {
         var mapper=new JsonMapper();
         for(String response:List.of(

@@ -33,7 +33,7 @@ public class SelectAiInspectionController {
     @PostMapping("/feedback") public ResponseEntity<?> feedback(@RequestBody Feedback v,HttpServletRequest r){return respond(r,s->service.feedback(s,v.id(),v.search(),v.page()));}
     @PostMapping("/feedback/detail") public ResponseEntity<?> detail(@RequestBody Detail v,HttpServletRequest r){return respond(r,s->service.feedbackDetail(s,v.id(),v.rowId()));}
     private ResponseEntity<?> respond(HttpServletRequest r,Function<PoolSession,?> work){
-        var http=r.getSession(false);var session=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(r);
         if(session==null)return error(401,UiMessages.text("ui.b9c067f345b1","로그인 세션이 만료되었습니다. 다시 로그인해 주세요."));
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(work.apply(session));}
         catch(AiAssistant.Failure ex){return error(ex.status(),ex.getMessage());}

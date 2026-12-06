@@ -20,7 +20,7 @@ public class QuestionAnalysisController {
     public QuestionAnalysisController(QuestionAnalysisService service){this.service=service;}
     public static QuestionLanguage language(String requested,Locale locale){return QuestionLanguage.of(requested==null||requested.isBlank()?UiMessages.supported(locale).toLanguageTag():requested);}
     @GetMapping("/configuration") public ResponseEntity<?> configuration(@RequestParam(defaultValue="") String language,Locale locale,HttpServletRequest request){
-        var http=request.getSession(false);var session=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if(session==null)return error(401,UiMessages.text("ui.b9c067f345b1","Login required"));
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(service.configuration(session,language(language,locale)));}
         catch(AiAssistant.Failure ex){return error(ex.status(),ex.getMessage());}

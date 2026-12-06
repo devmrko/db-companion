@@ -10,8 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class SemanticVersionPageController {
     @GetMapping("/semantic-versions")
     public String page(HttpServletRequest request,Model model){
-        var http=request.getSession(false);
-        var session=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if(session==null)return "redirect:/login";
         model.addAttribute("info",session.metadata().info());
         model.addAttribute("activePage","semantic-versions");

@@ -15,7 +15,7 @@ public class ProfilePreflightController {
     public record Request(String schema,String profile) {}
     @PostMapping("/ai-profiles/preflight") @ResponseBody
     public ResponseEntity<?> check(@RequestBody Request body,HttpServletRequest request) {
-        var http=request.getSession(false); var session=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if(session==null)return ResponseEntity.status(401).body(Map.of("error","Login session expired"));
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(service.check(session,body.schema(),body.profile()));}
         catch(IllegalArgumentException ex){return ResponseEntity.status(409).body(Map.of("error",ex.getMessage()));}

@@ -19,9 +19,7 @@ import org.springframework.web.bind.annotation.*;
 public class VectorSearchController {
     private final VectorSearchService service;
     public VectorSearchController(VectorSearchService service) { this.service=service; }
-    private PoolSession session(HttpServletRequest request) {
-        var http=request.getSession(false); return http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
-    }
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
     @GetMapping("/vector-search")
     public String page(@RequestParam(defaultValue="") String schema,@RequestParam(defaultValue="") String table,
             @RequestParam(defaultValue="false") boolean refresh,HttpServletRequest request,HttpServletResponse response,Model model) {

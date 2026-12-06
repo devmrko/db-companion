@@ -18,7 +18,7 @@ public class GlossaryTransferController {
     private record Held(PoolSession owner, GlossaryTransfer.Preview preview) {}
     private final GlossaryTransferService service;
     public GlossaryTransferController(GlossaryTransferService service){this.service=service;}
-    private PoolSession session(HttpServletRequest request){var http=request.getSession(false);return http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
     @GetMapping("/export")
     public ResponseEntity<?> export(HttpServletRequest request){return respond(request,()->service.export(session(request)));}
     @PostMapping("/preview")

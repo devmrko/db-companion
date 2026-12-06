@@ -14,7 +14,21 @@ import org.springframework.stereotype.Repository;
 public class NativeRdfRepository {
     private final JdbcTemplate jdbc;
     public NativeRdfRepository(JdbcTemplate jdbc){this.jdbc=new JdbcTemplate(Objects.requireNonNull(jdbc.getDataSource()));this.jdbc.setQueryTimeout(30);}
-    public boolean api(){return jdbc.queryForObject("SELECT COUNT(DISTINCT PROCEDURE_NAME) FROM SYS.ALL_PROCEDURES WHERE OWNER='MDSYS' AND OBJECT_NAME='SEM_APIS' AND PROCEDURE_NAME IN ('CREATE_RDF_NETWORK','CREATE_RDF_GRAPH')",Integer.class)==2;}
+    private Optional<RdfQuerySql.Api> supportedApi(){
+        var names=jdbc.queryForList("""
+            SELECT OBJECT_NAME FROM SYS.ALL_PROCEDURES
+            WHERE OWNER='MDSYS' AND OBJECT_NAME IN ('RDF_APIS','SEM_APIS')
+              AND PROCEDURE_NAME IN ('CREATE_RDF_NETWORK','CREATE_RDF_GRAPH')
+            GROUP BY OBJECT_NAME HAVING COUNT(DISTINCT PROCEDURE_NAME)=2
+            ORDER BY CASE OBJECT_NAME WHEN 'RDF_APIS' THEN 0 ELSE 1 END
+            """,String.class);
+        return names.stream().findFirst().map(RdfQuerySql.Api::valueOf);
+    }
+    public boolean api(){return supportedApi().isPresent();}
+    private RdfQuerySql.Api requireApi(){
+        return supportedApi().orElseThrow(()->new Ontology.Failure(409,"archive.notReady"));
+    }
+    public String setupPreview(String schema,String tablespace){return RdfQuerySql.setupPreview(requireApi(),schema,tablespace);}
     public String tablespace(){return jdbc.queryForObject("SELECT DEFAULT_TABLESPACE FROM SYS.USER_USERS",String.class);}
     public boolean exists(String schema){return jdbc.queryForObject("SELECT COUNT(*) FROM SYS.ALL_OBJECTS WHERE OWNER=? AND OBJECT_NAME LIKE 'DBC!_RDF#%' ESCAPE '!'",Integer.class,schema)>0;}
     public String modelId(String schema){
@@ -27,12 +41,13 @@ public class NativeRdfRepository {
     }
     public void create(String schema,String tablespace){
         if(exists(schema))throw new Ontology.Failure(409,"archive.rdfMismatch");
-        try{jdbc.update(RdfQuerySql.CREATE_NETWORK,tablespace,schema);}catch(RuntimeException ex){throw new StageFailure("MDSYS.SEM_APIS.CREATE_RDF_NETWORK",ex);}
-        try{jdbc.update(RdfQuerySql.CREATE_MODEL,schema);}catch(RuntimeException ex){throw new StageFailure("MDSYS.SEM_APIS.CREATE_RDF_GRAPH",ex);}modelId(schema);
+        var api=requireApi();
+        try{jdbc.update(RdfQuerySql.createNetwork(api),tablespace,schema);}catch(RuntimeException ex){throw new StageFailure("MDSYS."+api.name()+".CREATE_RDF_NETWORK",ex);}
+        try{jdbc.update(RdfQuerySql.createGraph(api),schema);}catch(RuntimeException ex){throw new StageFailure("MDSYS."+api.name()+".CREATE_RDF_GRAPH",ex);}modelId(schema);
     }
     public void probe(String schema){
         // A fixed, nonexistent named graph is queried. Never read arbitrary application rows.
-        var rows=jdbc.query(RdfQuerySql.select(schema,"00000000-0000-0000-0000-000000000000",false),(r,n)->1);
+        var rows=jdbc.query(RdfQuerySql.select(requireApi(),schema,"00000000-0000-0000-0000-000000000000",false),(r,n)->1);
         if(!rows.isEmpty())throw new Ontology.Failure(409,"archive.rdfMismatch");
     }
     public void insert(String schema,String id,boolean result,Model model){
@@ -46,7 +61,7 @@ public class NativeRdfRepository {
     }
     public Model construct(String schema,String id,boolean result){
         long[] size={0};
-        var rows=jdbc.query(RdfQuerySql.select(schema,id,result),(r,n)->{
+        var rows=jdbc.query(RdfQuerySql.select(requireApi(),schema,id,result),(r,n)->{
             if(n>=QueryArchive.MAX_TRIPLES)throw new Ontology.Failure(413,"archive.limit");var row=new QueryArchiveRdf.Row(term(r.getClob(1)),term(r.getClob(2)),term(r.getClob(3)));
             size[0]+=row.subject().length()+row.predicate().length()+row.object().length()+4;if(size[0]>QueryArchive.MAX_JSON)throw new Ontology.Failure(413,"archive.limit");return row;
         });return QueryArchiveRdf.fromRows(rows);

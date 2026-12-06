@@ -28,7 +28,7 @@ public class HistoryAccessRepository {
         return jdbc.queryForObject("SELECT COUNT(*) FROM SYS.ALL_OBJECTS WHERE OWNER=? AND OBJECT_NAME=? AND OBJECT_TYPE='PACKAGE'",Integer.class,owner,HistoryAccessSql.PACKAGE)==1;
     }
     public Inspection inspect(String owner,Target target) {
-        String raw=jdbc.queryForObject("SELECT "+HistorySql.qualified(owner,HistoryAccessSql.PACKAGE)+".inspect(?,?) FROM SYS.DUAL",String.class,target.schema(),target.table());
+        String raw=scopedRead("SELECT "+HistorySql.qualified(owner,HistoryAccessSql.PACKAGE)+".inspect(?,?) FROM SYS.DUAL",target.schema(),target.table());
         // Oracle SQL can turn a PL/SQL NO_DATA_FOUND from an unenrolled target into NULL.
         if(raw==null) return null;
         var result=JSON.readValue(raw,Inspection.class);
@@ -43,13 +43,15 @@ public class HistoryAccessRepository {
                 i.healthy()!=1?"이력 설정이 변경되었습니다. 관리 계정으로 다시 확인해 주세요.":"Y".equals(i.enabled())?"이력 수집 중":"준비 완료 · 수집 꺼짐"),
             i.beforeTrigger(),i.afterTrigger(),i.owner(),i.canManage()==1,UiMessages.text("history.access.scoped","객체별 위임 권한 · 설치·코드 교체 권한은 포함하지 않습니다."));
     }
-    public MetadataHistory.Page history(String owner,Target target,int page) {
-        String raw;
-        try { raw=jdbc.queryForObject("SELECT "+HistorySql.qualified(owner,HistoryAccessSql.PACKAGE)+".entries(?,?,?) FROM SYS.DUAL",String.class,target.schema(),target.table(),page); }
+    private String scopedRead(String query,Object... args) {
+        try { return jdbc.queryForObject(query,String.class,args); }
         catch(org.springframework.dao.DataAccessException ex) {
             for(Throwable cause=ex;cause!=null;cause=cause.getCause()) if(cause instanceof java.sql.SQLException sql&&sql.getErrorCode()==20086) throw denied();
             throw ex;
         }
+    }
+    public MetadataHistory.Page history(String owner,Target target,int page) {
+        String raw=scopedRead("SELECT "+HistorySql.qualified(owner,HistoryAccessSql.PACKAGE)+".entries(?,?,?) FROM SYS.DUAL",target.schema(),target.table(),page);
         var root=JSON.readTree(raw);
         if(!root.isArray()||root.size()>11) throw incompatible();
         var rows=new ArrayList<MetadataHistory.Change>();

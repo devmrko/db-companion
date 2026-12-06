@@ -17,10 +17,7 @@ import org.springframework.web.bind.annotation.*;
 public class AgentEngineController {
     private final AgentEngineService service;
     public AgentEngineController(AgentEngineService service) { this.service = service; }
-    private PoolSession session(HttpServletRequest request) {
-        var http = request.getSession(false);
-        return http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
-    }
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
     @GetMapping public String page(HttpServletRequest request, Model model) {
         var session = session(request);
         if (session == null) return "redirect:/login";

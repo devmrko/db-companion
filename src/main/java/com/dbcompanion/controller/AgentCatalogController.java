@@ -84,8 +84,7 @@ public class AgentCatalogController {
     }
 
     private PoolSession session(HttpServletRequest request, Model model) {
-        var http = request.getSession(false);
-        var session = http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if (session != null) {
             synchronized (session) {
                 var metadata = session.metadata();

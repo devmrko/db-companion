@@ -77,10 +77,7 @@ public class AiExecutionHistoryController {
             return ResponseEntity.status(503).body(Map.of("error", failure(ex, "detail")));
         }
     }
-    private PoolSession session(HttpServletRequest request) {
-        var http = request.getSession(false);
-        return http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
-    }
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
     private String failure(RuntimeException error, String stage) {
         Throwable cause = error;
         while (cause.getCause() != null && !(cause instanceof SQLException)) cause = cause.getCause();

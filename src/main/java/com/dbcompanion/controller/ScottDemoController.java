@@ -18,7 +18,7 @@ public class ScottDemoController {
     public record Apply(String token,boolean confirmed) {}
     private final ScottDemoService service;
     public ScottDemoController(ScottDemoService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @GetMapping public String page(HttpServletRequest r,Model model){var s=session(r);if(s==null)return "redirect:/login";model.addAttribute("info",s.metadata().info());model.addAttribute("activePage","scott-demo");model.addAttribute("languageReturn","/db/scott-demo");return "scott-demo";}
     @GetMapping("/status") @ResponseBody public ResponseEntity<?> status(HttpServletRequest r){return run(r,()->service.status(session(r)));}
     @GetMapping("/verify") @ResponseBody public ResponseEntity<?> verify(HttpServletRequest r){return run(r,()->service.verify(session(r)));}

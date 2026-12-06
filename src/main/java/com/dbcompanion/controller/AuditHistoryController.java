@@ -21,7 +21,7 @@ public class AuditHistoryController {
     private static final String PREVIEW=AuditHistoryController.class.getName()+".preview",SELECTION=AuditHistoryController.class.getName()+".selection";
     private final AuditHistoryService service;
     public AuditHistoryController(AuditHistoryService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @GetMapping public String page(HttpServletRequest r,HttpServletResponse response,Model m){
         var s=session(r);if(s==null)return "redirect:/login";response.setHeader("Cache-Control","no-store");
         m.addAttribute("info",s.metadata().info());m.addAttribute("activePage","audit");m.addAttribute("languageReturn","/db/audit");

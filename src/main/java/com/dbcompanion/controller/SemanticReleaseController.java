@@ -32,7 +32,7 @@ public class SemanticReleaseController {
     @PostMapping("/revise") public ResponseEntity<?> revise(@RequestBody Revise v,HttpServletRequest r){return run(r,()->service.revise(session(r),v.parentId(),v.name(),v.terms(),v.sources(),v.confirmed()));}
     @PostMapping("/select") public ResponseEntity<?> select(@RequestBody Select v,HttpServletRequest r){return run(r,()->service.select(session(r),v.selection(),v.expected(),v.confirmed()));}
     @PostMapping("/deploy") public ResponseEntity<?> deploy(@RequestBody Deploy v,HttpServletRequest r){return run(r,()->service.deploy(session(r),v.id(),v.expected(),v.reason(),v.confirmed()));}
-    private PoolSession session(HttpServletRequest r){var s=r.getSession(false);return s==null?null:(PoolSession)s.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     private ResponseEntity<?> run(HttpServletRequest r,Supplier<?> work){
         if(session(r)==null)return error(401,"Login required");
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(work.get());}

@@ -105,4 +105,28 @@ class SqlCacheArchiveTest {
         assertThat(c.apply(new SqlCacheArchiveController.Apply(p.token(),true),r).getStatusCode().value()).isEqualTo(200);assertThat(applies).isEqualTo(1);
         assertThat(c.apply(new SqlCacheArchiveController.Apply(p.token(),true),r).getStatusCode().value()).isEqualTo(400);assertThat(applies).isEqualTo(1);
     }}
+    @Test void retentionDeletionRequiresFreshConfirmationAndKeepsDatabaseConnectionOpen() {
+        var plan=new com.dbcompanion.service.SqlArchiveRetentionService.Preview("ticket","APP",30,
+                java.time.OffsetDateTime.now(),Instant.now().plusSeconds(60),List.of());
+        var retention=new com.dbcompanion.service.SqlArchiveRetentionService(null,null,source) {
+            @Override public Preview preview(PoolSession pool) { return plan; }
+            @Override public int purge(PoolSession pool,Preview p) { applies++; return 0; }
+        };
+        var controller=new com.dbcompanion.controller.SqlArchiveRetentionController(retention);
+        var request=new MockHttpServletRequest();
+        var http=new MockHttpSession();
+        request.setSession(http);
+        try (var pool=session()) {
+            http.setAttribute(PoolSession.ATTRIBUTE,pool);
+            controller.preview(request);
+            var refusal=new com.dbcompanion.controller.SqlArchiveRetentionController.Confirm("ticket",false);
+            var consent=new com.dbcompanion.controller.SqlArchiveRetentionController.Confirm("ticket",true);
+            assertThat(controller.apply(request,refusal).getStatusCode().value()).isEqualTo(409);
+            assertThat(applies).isZero();
+            assertThat(controller.apply(request,consent).getStatusCode().value()).isEqualTo(200);
+            assertThat(pool.isClosed()).isFalse();
+            assertThat(controller.apply(request,consent).getStatusCode().value()).isEqualTo(409);
+            assertThat(applies).isEqualTo(1);
+        }
+    }
 }

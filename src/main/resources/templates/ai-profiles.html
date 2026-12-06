@@ -18,6 +18,7 @@
     <th:block th:if="${page != null}"><th:block th:replace="~{fragments/profile-history :: history}"></th:block></th:block>
     <section class="app-card" th:if="${page != null and profileName == null}" data-paged-list>
       <div class="app-card-heading"><h2 th:text="${selectedSchema}"></h2></div>
+      <div class="app-table-toolbar"><label for="profile-filter" th:text="#{ui.8c831f621e14}">필터</label><input id="profile-filter" type="search" class="form-control app-table-filter" data-list-filter></div>
       <div class="table-responsive"><table class="table app-table app-summary-table">
         <colgroup><col class="app-name-column"><col></colgroup>
         <caption class="visually-hidden" th:text="#{ui.15bf830f67eb}">Select AI 프로필 목록</caption>
@@ -43,6 +44,7 @@
       <div class="app-card-heading"><h2 th:text="#{profilePreflight.title}">프로필 사전 점검</h2><button type="button" class="btn app-btn app-btn-secondary" data-profile-preflight th:text="#{profilePreflight.check}">점검</button></div>
       <input type="hidden" th:value="${_csrf.token}" th:attr="data-profile-preflight-csrf=${_csrf.headerName},data-profile-preflight-schema=${selectedSchema},data-profile-preflight-name=${profileName}">
       <p class="app-muted" data-profile-preflight-note th:text="#{profilePreflight.note}">점검은 읽기 전용입니다.</p><div data-profile-preflight-result aria-live="polite"></div>
+      <a hidden data-preflight-setup th:href="@{/ai-setup(purpose='nl2sql',profile=${profileName})}" th:text="#{setup.openAction}">설정·확인 화면</a>
       <dl class="app-detail-list" th:each="profile : ${page.profiles}">
         <div><dt th:text="#{ui.c55831fbc2ba}">프로필명</dt><dd th:text="${profile.name}"></dd></div>
         <div><dt th:text="#{ui.3f863f643fcc}">스키마</dt><dd th:text="${selectedSchema}"></dd></div>

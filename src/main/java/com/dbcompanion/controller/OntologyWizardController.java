@@ -25,7 +25,7 @@ public class OntologyWizardController {
     @PostMapping("/generate") @ResponseBody public ResponseEntity<?> generate(@RequestBody Generate v,HttpServletRequest r){return run(r,()->service.generate(session(r),v.token(),v.consent()));}
     @PostMapping("/apply") @ResponseBody public ResponseEntity<?> apply(@RequestBody Apply v,HttpServletRequest r){return run(r,()->service.apply(session(r),v.schema(),v.table(),v.revision(),v.token(),v.edits()));}
     @PostMapping("/cancel") @ResponseBody public ResponseEntity<?> cancel(@RequestBody Cancel v,HttpServletRequest r){return run(r,()->{service.cancel(session(r),v.token());return Map.of("cancelled",true);});}
-    private PoolSession session(HttpServletRequest r){var s=r.getSession(false);return s==null?null:(PoolSession)s.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     private ResponseEntity<?> error(int status,String message){return ResponseEntity.status(status).header("Cache-Control","no-store").body(Map.of("error",message));}
     private ResponseEntity<?> run(HttpServletRequest r,Supplier<?> work){
         if(session(r)==null)return error(401,UiMessages.text("ontology.wizard.login","Login required"));

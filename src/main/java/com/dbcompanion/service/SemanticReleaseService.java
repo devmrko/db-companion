@@ -50,7 +50,18 @@ public class SemanticReleaseService {
         // Read snapshots before their number map: concurrent commits must not expose an unnumbered item.
         var rows=repository.list(owner(s),SemanticRelease.TYPE);var numbers=repository.numbers(owner(s));
         var versions=rows.stream().map(row->{var v=decode(s,row);var number=numbers.get(v.id());if(number==null)throw SemanticRelease.invalid();return new Item(v.id(),number,v.content().name(),v.hash(),v.actor(),v.recordedAt(),v.content().terms().size(),v.content().entries().size());}).toList();
-        var chosen=s.metadata().semanticRelease().selected();return new Status(storage,repository.head(owner(s)),repository.preference(owner(s)),chosen==null?"":chosen.id(),versions,repository.list(owner(s),SemanticRelease.DEPLOY));
+        var head=repository.head(owner(s));
+        var preference=repository.preference(owner(s));
+        var history=repository.list(owner(s),SemanticRelease.DEPLOY);
+        var state=s.metadata().semanticRelease();
+        if(!state.resolved()){
+            String id="DEFAULT".equals(preference.selection())?head.releaseId():preference.selection();
+            if("LIVE".equals(id))state.select(null);
+            else rows.stream().filter(row->row.id().equals(id)).findFirst()
+                    .ifPresent(row->state.select(decode(s,row)));
+        }
+        var chosen=state.selected();
+        return new Status(storage,head,preference,chosen==null?"":chosen.id(),versions,history);
     });}}
     /** Only called outside another bound transaction. Pin the resolved release until explicit selection. */
     public Version active(PoolSession s){

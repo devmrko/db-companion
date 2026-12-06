@@ -45,8 +45,7 @@ public class SemanticContextController {
         }
     });}
     private ResponseEntity<?> invoke(HttpServletRequest request, Function<PoolSession, Object> action) {
-        var http = request.getSession(false);
-        var session = http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if (session == null) return ResponseEntity.status(401).header("Cache-Control", "no-store").body(Map.of("error", "Session expired"));
         try {
             var result = action.apply(session);

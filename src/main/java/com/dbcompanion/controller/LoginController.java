@@ -88,7 +88,7 @@ public class LoginController {
     @GetMapping("/")
     public String dashboard(HttpServletRequest request, Model model) {
         var session = request.getSession(false);
-        var database = session == null ? null : (PoolSession) session.getAttribute(PoolSession.ATTRIBUTE);
+        var database = PoolSession.current(request);
         if (database == null) return "redirect:/login";
         try {
             var dashboard = service.dashboard(database);
@@ -100,8 +100,9 @@ public class LoginController {
             return "dashboard";
         } catch (RuntimeException ex) {
             logCode(ex);
-            session.invalidate();
-            SecurityContextHolder.clearContext();
+            try { if (session != null) session.invalidate(); }
+            catch (IllegalStateException alreadyInvalidated) { return "redirect:/login?expired"; }
+            finally { SecurityContextHolder.clearContext(); }
             return "redirect:/login?expired";
         }
     }

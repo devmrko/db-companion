@@ -28,7 +28,7 @@ public class OntologyArchiveController {
     @GetMapping("/list") public ResponseEntity<?> list(@RequestParam String schema,@RequestParam(defaultValue="") String before,HttpServletRequest r){return run(r,()->service.page(session(r),schema,before));}
     @GetMapping("/detail") public ResponseEntity<?> detail(@RequestParam String schema,@RequestParam String id,HttpServletRequest r){return run(r,()->service.detail(session(r),schema,id));}
     @GetMapping("/graph") public ResponseEntity<?> graph(@RequestParam String schema,@RequestParam String id,HttpServletRequest r){return run(r,()->service.graph(session(r),schema,id));}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     private ResponseEntity<?> run(HttpServletRequest r,Supplier<?> action){
         if(session(r)==null)return error(401,UiMessages.text("ui.b9c067f345b1","Login required"));
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(action.get());}

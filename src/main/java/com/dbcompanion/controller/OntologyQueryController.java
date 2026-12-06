@@ -43,7 +43,7 @@ public class OntologyQueryController {
     @PostMapping("/execute") @ResponseBody public ResponseEntity<?> execute(@RequestBody Execute v,HttpServletRequest r){return run(r,"executeError",()->service.execute(session(r),v.token(),v.confirmed()));}
     @PostMapping("/cancel") @ResponseBody public ResponseEntity<?> cancel(@RequestBody Cancel v,HttpServletRequest r){return run(r,"loadError",()->{service.cancel(session(r),v.token());return Map.of("cancelled",true);});}
     @PostMapping("/invalidate") @ResponseBody public ResponseEntity<?> invalidate(HttpServletRequest r){return run(r,"loadError",()->{service.invalidate(session(r));return Map.of("invalidated",true);});}
-    private PoolSession session(HttpServletRequest r){var s=r.getSession(false);return s==null?null:(PoolSession)s.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     private ResponseEntity<?> run(HttpServletRequest r,String key,Supplier<?> fn){if(session(r)==null)return error(401,UiMessages.text("ui.b9c067f345b1","Login required"));
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(fn.get());}catch(Ontology.Failure ex){return error(ex.status(),ex.getMessage());}catch(com.dbcompanion.model.AiAssistant.Failure ex){return error(ex.status(),ex.getMessage());}catch(RuntimeException ex){return error(503,UiMessages.text("ontology.query."+key,key)+" · "+CredentialCatalogRepository.error(ex));}}
     private ResponseEntity<?> error(int status,String text){if(status==422)LOG.warn("Ontology response validation failed: {}",text);return ResponseEntity.status(status).header("Cache-Control","no-store").body(Map.of("error",text));}

@@ -16,7 +16,7 @@ public class SyntheticDataController {
     private final SyntheticDataService service;
     public SyntheticDataController(SyntheticDataService service){this.service=service;}
     private ResponseEntity<?> respond(HttpServletRequest r,Function<PoolSession,Object> work){
-        var h=r.getSession(false);var s=h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);
+        var s = PoolSession.current(r);
         if(s==null)return ResponseEntity.status(401).body(Map.of("error","로그인 세션이 만료되었습니다."));
         synchronized(s){try{return ResponseEntity.ok().header("Cache-Control","no-store").body(work.apply(s));}
             catch(IllegalArgumentException ex){return ResponseEntity.badRequest().header("Cache-Control","no-store").body(Map.of("error",ex.getMessage()));}

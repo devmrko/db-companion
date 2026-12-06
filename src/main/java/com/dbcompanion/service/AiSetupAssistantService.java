@@ -67,11 +67,16 @@ public class AiSetupAssistantService {
         String owner=s.metadata().info().username();
         if(!owner.equals(s.metadata().selectedSchema()))throw AiAssistant.stale();return owner;
     }
+    private static final java.util.regex.Pattern JSON_BLOCK = java.util.regex.Pattern.compile(
+            "(?is)^```(?:json)?[ \\t]*\\R(.*)\\R```$");
+
     public static Advice parse(String text,JsonMapper json) {
         if(text==null||text.length()>16000)throw new IllegalArgumentException("Invalid assistant response");
+        var block = JSON_BLOCK.matcher(text.strip());
+        String payload = block.matches() ? block.group(1) : text;
         final tools.jackson.databind.JsonNode node;
         try{node=json.reader().with(tools.jackson.databind.DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
-                .with(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(text);}
+                .with(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(payload);}
         catch(RuntimeException ex){throw new IllegalArgumentException("Invalid assistant response",ex);}
         if(node==null||!node.isObject()||node.size()!=2||!node.path("explanation").isString()
                 ||node.path("explanation").asString().isBlank())throw new IllegalArgumentException("Invalid assistant response");

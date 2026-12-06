@@ -43,5 +43,5 @@ public class CatalogOperationsController {
         catch(RuntimeException ex){return error(503,UiMessages.text("catalogOps.error","카탈로그 처리 오류. 등록 목록·API 지원·실행 권한을 확인해 주세요.")+" · "+ExternalSourcesRepository.error(ex));}
     }
     private ResponseEntity<?> error(int status,String text){return ResponseEntity.status(status).header("Cache-Control","no-store").body(Map.of("error",text));}
-    private PoolSession session(HttpServletRequest request){var http=request.getSession(false);return http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
 }

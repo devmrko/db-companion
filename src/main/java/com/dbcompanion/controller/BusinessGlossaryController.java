@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 public class BusinessGlossaryController {
     private final BusinessGlossaryService service;
     public BusinessGlossaryController(BusinessGlossaryService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var s=r.getSession(false);return s==null?null:(PoolSession)s.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @GetMapping public String page(HttpServletRequest r,Model model){var s=session(r);if(s==null)return "redirect:/login";model.addAttribute("info",s.metadata().info());model.addAttribute("activePage","business-glossary");model.addAttribute("languageReturn","/business-glossary");return "business-glossary";}
     @GetMapping("/status") @ResponseBody public ResponseEntity<?> status(HttpServletRequest r){return respond(r,()->service.status(session(r)));}
     @GetMapping("/history/status") @ResponseBody public ResponseEntity<?> historyStatus(HttpServletRequest r){return respond(r,()->Map.of("storage",service.historyStatus(session(r))));}

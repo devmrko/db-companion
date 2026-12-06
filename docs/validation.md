@@ -1,5 +1,21 @@
 # Release validation
 
+## 0.1.0-alpha.24
+
+The isolated QC ledger recorded **134 of 142 scenarios passing**. Results combine valid baseline evidence and targeted checks on repaired builds. The remaining cases are listed by registered test order.
+
+| Order | Outcome | Observation and remaining condition |
+| --- | --- | --- |
+| 20 | Impact unknown | The original permission error did not recur. The failed-read display and history comparison were verified. |
+| 21, 44 | Blocked | Remote column diagnostics and catalog lookup require an approved remote database link and target schema and table. |
+| 70 | Partial | The synthetic ORDS GET handler was defined but unpublished. HTTP comparison requires a published endpoint and its request conditions. |
+| 71 | Impact unknown | Session audit recovery succeeded. Two long values were truncated. Comparing them requires the preserved originals from that session. |
+| 116 | Partial | The approved MCP tool returned five CSV rows. Glossary mapping requires term and definition fields and a database credential reference. |
+| 120 | Partial | Native RDF graph setup succeeded. The subsequent query returned ORA-29538 on a database without Java. |
+| 130 | Blocked | Task and tool output inspection requires an existing synthetic run, or approval to retain the service-managed history of a new run. |
+
+Scenario 109 verified a native guardrail block and rejection of a disabled policy on save (HTTP 409). Scenarios 124, 125 and 127 passed after repairs to mapped SQL lookup and model-generated JSON handling.
+
 ## 0.1.0-alpha.23
 
 Prepared on 2026-12-02. This release repairs connected history, document and query

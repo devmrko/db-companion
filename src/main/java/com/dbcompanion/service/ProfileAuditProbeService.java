@@ -2,22 +2,53 @@ package com.dbcompanion.service;
 
 import com.dbcompanion.common.db.*;
 import com.dbcompanion.common.db.ProfileAuditProbeSql.Run;
+import com.dbcompanion.common.exception.MetadataEditException;
+import com.dbcompanion.repository.AiHistoryRepository;
 import com.dbcompanion.repository.ProfileAuditProbeRepository;
 import com.dbcompanion.repository.ProfileAuditProbeRepository.Identity;
 import java.sql.Connection;
 import java.util.*;
 import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionException;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 @Profile("profile-audit-diagnostics")
 public class ProfileAuditProbeService {
     private final SessionDataSource source;
     private final ProfileAuditProbeRepository repository;
+    private final AiHistoryRepository archive;
+    private final TransactionTemplate read;
     private int attempts;
-    public ProfileAuditProbeService(SessionDataSource source, ProfileAuditProbeRepository repository) {
-        this.source = source; this.repository = repository;
+    public ProfileAuditProbeService(SessionDataSource source, ProfileAuditProbeRepository repository, AiHistoryRepository archive) {
+        this.source = source; this.repository = repository; this.archive = archive;
+        read = new TransactionTemplate(new DataSourceTransactionManager(source));
+        read.setReadOnly(true);
+        read.setTimeout(10);
+    }
+    public enum ArchiveStructure { MISSING, READY, PENDING, INCOMPATIBLE, UNAVAILABLE }
+    public ArchiveStructure archiveStructure(PoolSession session) {
+        synchronized (session) {
+            String owner = session.metadata().info().username();
+            source.bind(session.pool(), owner);
+            try {
+                return read.execute(status -> archiveStructure(archive.status(owner)));
+            } catch (MetadataEditException ex) {
+                return ArchiveStructure.INCOMPATIBLE;
+            } catch (DataAccessException | TransactionException ex) {
+                return ArchiveStructure.UNAVAILABLE;
+            } finally {
+                source.clear();
+            }
+        }
+    }
+    private static ArchiveStructure archiveStructure(String marker) {
+        if (marker == null) return ArchiveStructure.MISSING;
+        return AiHistorySql.MARKER.equals(marker) ? ArchiveStructure.READY : ArchiveStructure.PENDING;
     }
     public record Snapshot(String step, List<Map<String, String>> attributes) {}
     public record InstructionAttempt(InstructionAuditProbe.Input input, String actual, String error) {
@@ -25,9 +56,35 @@ public class ProfileAuditProbeService {
         public InstructionAuditProbe.Fingerprint sent() { return InstructionAuditProbe.fingerprint(input.value()); }
         public InstructionAuditProbe.Fingerprint readback() { return InstructionAuditProbe.fingerprint(actual); }
     }
+    public enum AuditComparison { MATCH, MISMATCH, INSUFFICIENT }
+    public enum AuditGap { NO_MATCHING_ROW, MULTIPLE_MATCHING_ROWS, BODY_UNAVAILABLE, PREFIX_ONLY }
+
     public record InstructionEvidence(InstructionAttempt attempt, InstructionAuditParser.Parsed parsed,
-                                      boolean auditMatches, int auditRows) {
+                                      AuditComparison comparison, AuditGap gap, int auditRows) {
         public InstructionAuditProbe.Fingerprint recovered() { return InstructionAuditProbe.fingerprint(parsed.value()); }
+    }
+
+    private static InstructionEvidence compareAudit(InstructionAttempt attempt, String profile,
+                                                     List<InstructionAuditParser.Parsed> matching) {
+        if (matching.size() != 1) {
+            var missing = new InstructionAuditParser.Parsed(attempt.input().id(), profile,
+                    "additional_instructions", null, null, false);
+            var gap = matching.isEmpty() ? AuditGap.NO_MATCHING_ROW : AuditGap.MULTIPLE_MATCHING_ROWS;
+            return new InstructionEvidence(attempt, missing, AuditComparison.INSUFFICIENT, gap, matching.size());
+        }
+
+        var audit = matching.getFirst();
+        var expected = attempt.input().value();
+        String captured = audit.value();
+        if (captured == null)
+            return new InstructionEvidence(attempt, audit, AuditComparison.INSUFFICIENT, AuditGap.BODY_UNAVAILABLE, 1);
+        if (expected.equals(captured))
+            return new InstructionEvidence(attempt, audit, AuditComparison.MATCH, null, 1);
+        // An exact prefix in a bind does not establish whether the remainder was recorded.
+        // A fully parsed SQL literal has its closing delimiter, so a shorter literal is a different value.
+        if (audit.bound() && expected.startsWith(captured))
+            return new InstructionEvidence(attempt, audit, AuditComparison.INSUFFICIENT, AuditGap.PREFIX_ONLY, 1);
+        return new InstructionEvidence(attempt, audit, AuditComparison.MISMATCH, null, 1);
     }
     public record Report(Run run, Identity identity, List<String> steps, List<Snapshot> snapshots,
                          List<Map<String, String>> evidence, List<String> remaining, boolean experimentCompleted,
@@ -40,10 +97,7 @@ public class ProfileAuditProbeService {
             var parsed = evidence.stream().map(row -> InstructionAuditParser.parse(row.get("SQL_TEXT"), row.get("SQL_BINDS"))).toList();
             return instructions.stream().map(attempt -> {
                 var matching = parsed.stream().filter(p -> attempt.input().id().equals(p.caseId()) && run.profile().equals(p.profile())).toList();
-                var item = matching.size() == 1 ? matching.getFirst() : new InstructionAuditParser.Parsed(
-                        attempt.input().id(), run.profile(), "additional_instructions", null,
-                        matching.isEmpty() ? "해당 감사 기록 없음 / SQL 형식 미인식" : "여러 감사 기록: 자동 판정 안 함");
-                return new InstructionEvidence(attempt, item, attempt.input().value().equals(item.value()), matching.size());
+                return compareAudit(attempt, run.profile(), matching);
             }).toList();
         }
     }

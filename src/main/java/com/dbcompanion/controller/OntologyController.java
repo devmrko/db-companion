@@ -79,5 +79,5 @@ public class OntologyController {
     private ResponseEntity<?> error(int code,String value){return ResponseEntity.status(code).header("Cache-Control","no-store").body(Map.of("error",value));}
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
     @ResponseBody public ResponseEntity<?> invalidRequest(){return error(400,UiMessages.text("ontology.invalid","invalid"));}
-    private PoolSession session(HttpServletRequest r){var s=r.getSession(false);return s==null?null:(PoolSession)s.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
 }

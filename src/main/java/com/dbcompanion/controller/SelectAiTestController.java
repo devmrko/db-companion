@@ -129,5 +129,5 @@ public class SelectAiTestController {
     static void resolveSaveFailure(RuntimeException ex,Runnable abort,Runnable unconfirmed){if(ex instanceof AiAssistant.Failure||ex instanceof com.dbcompanion.model.Ontology.Failure){abort.run();throw ex;}unconfirmed.run();throw new AiAssistant.Failure(503,"problemQuestion.saveUnconfirmed","저장 결과를 확인하지 못했습니다. 자동 재전송하지 않습니다.");}
     private ProblemQuestion.Parent checkedParent(PoolSession session,String id,String seenUpdatedAt){var parent=problems.detail(session,id).parent();if(seenUpdatedAt==null||!seenUpdatedAt.equals(parent.updatedAt().toString()))throw AiAssistant.stale();return parent;}
     private String purpose(ProblemQuestion.Parent parent,ProblemQuestion.Create create,boolean snapshots){return parent!=null?"parent\u0000"+parent.id()+"\u0000"+parent.updatedAt()+"\u0000"+snapshots:"new\u0000"+create.description()+"\u0000"+create.expected()+"\u0000"+create.expectedSql()+"\u0000"+create.status()+"\u0000"+snapshots;}
-    private PoolSession session(HttpServletRequest r){var http=r.getSession(false);return http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
 }

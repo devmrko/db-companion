@@ -22,8 +22,9 @@ public class FeatureAccessController {
         catch(IllegalStateException expired){return ResponseEntity.status(401).body(Map.of("error","Login required"));}
     }
     private ResponseEntity<?> existingSession(HttpServletRequest request){
-        var http=request.getSession(false);var session=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
-        if(session==null)return ResponseEntity.status(401).body(Map.of("error","Login required"));
+        var http = request.getSession(false);
+        var session = PoolSession.current(request);
+        if(session==null||http==null)return ResponseEntity.status(401).body(Map.of("error","Login required"));
         synchronized(session){
             String key=FeatureAccessController.class.getName();var cached=http.getAttribute(key);
             if(cached instanceof Snapshot snapshot&&snapshot.owner()==session&&Instant.now().isBefore(snapshot.expires()))return response(snapshot.value());

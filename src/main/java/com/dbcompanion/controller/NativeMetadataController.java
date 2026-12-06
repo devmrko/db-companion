@@ -28,7 +28,7 @@ public class NativeMetadataController {
     @PostMapping("/capture") public ResponseEntity<?> capture(@RequestBody Change v,HttpServletRequest r){return run(r,()->service.capture(session(r),v.schema(),v.table(),Boolean.TRUE.equals(v.confirmed())));}
     @PostMapping("/preview") public ResponseEntity<?> preview(@RequestBody Scope v,HttpServletRequest r){return run(r,()->service.preview(session(r),v.schema(),v.tables()));}
     @PostMapping("/save") public ResponseEntity<?> save(@RequestBody Save v,HttpServletRequest r){return run(r,()->service.save(session(r),v.schema(),v.token(),v.ids(),Boolean.TRUE.equals(v.confirmed())));}
-    private PoolSession session(HttpServletRequest r){var s=r.getSession(false);return s==null?null:(PoolSession)s.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     private ResponseEntity<?> error(int status,String message){return ResponseEntity.status(status).header("Cache-Control","no-store").body(Map.of("error",message));}
     private ResponseEntity<?> run(HttpServletRequest r,Supplier<?> action){
         if(session(r)==null)return error(401,UiMessages.text("ui.b9c067f345b1","Login required"));

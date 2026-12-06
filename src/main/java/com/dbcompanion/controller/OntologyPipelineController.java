@@ -33,7 +33,7 @@ public class OntologyPipelineController {
     @PostMapping("/stop") public ResponseEntity<?> stop(@RequestBody Stop v,HttpServletRequest r){return run(r,false,()->{service.stop(session(r),v.token());return Map.of("stopped",true);});}
     @PostMapping("/graph/preview") public ResponseEntity<?> graph(@RequestBody Graph v,HttpServletRequest r){return run(r,false,()->service.graphPreview(session(r),v.schema(),v.name(),v.relations()));}
     @PostMapping("/graph/create") public ResponseEntity<?> create(@RequestBody Create v,HttpServletRequest r){return run(r,true,()->service.create(session(r),v.token(),v.confirmed()));}
-    private PoolSession session(HttpServletRequest r){var s=r.getSession(false);return s==null?null:(PoolSession)s.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     private ResponseEntity<?> run(HttpServletRequest r,boolean ddl,Supplier<?> action){
         if(session(r)==null)return error(401,UiMessages.text("ui.b9c067f345b1","Login required"));
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(action.get());}

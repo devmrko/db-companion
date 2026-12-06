@@ -59,5 +59,15 @@
   "archive.detail": ["저장된 SQL 상세", "Archived SQL detail", "已保存 SQL 详情", "保存SQL詳細"],
   "archive.helpNote": ["실제 Job에 등록되는 수집 PL/SQL입니다. 테이블·Job 생성 SQL은 등록 버튼에서 함께 확인합니다. 수집 계정은 SYS.V_$SQL 직접 READ 또는 SELECT, CREATE TABLE, CREATE JOB 권한과 저장공간이 필요합니다. 기존 저장 내역 조회에는 V$SQL 권한이 필요하지 않습니다.", "Actual collector PL/SQL used by the job. Review table/job creation SQL with the registration button. The collector needs direct READ or SELECT on SYS.V_$SQL, CREATE TABLE, CREATE JOB and storage quota. Reading an existing archive does not require V$SQL access.", "这是作业实际使用的采集 PL/SQL。表及作业创建 SQL 在注册按钮中查看。采集用户需 SYS.V_$SQL 直接 READ 或 SELECT、CREATE TABLE、CREATE JOB 权限及空间配额。查询已保存记录无需 V$SQL 权限。", "実際のジョブ収集PL/SQLです。表・ジョブ作成SQLは登録ボタンから確認できます。収集アカウントにSYS.V_$SQLへの直接READまたはSELECT、CREATE TABLE、CREATE JOBと容量割当が必要です。保存済み履歴参照にV$SQL権限は不要です。"],
   "archive.invalid": ["조건·권한·설정 상태를 확인하고 SQL 미리보기를 다시 열어 주세요.", "Check filters, privileges and setup state, then reopen the SQL preview.", "请检查条件、权限和设置状态，然后重新打开 SQL 预览。", "条件・権限・設定状態を確認しSQLプレビューを開き直してください。"],
-  "archive.failed": ["요청을 확인하지 못했습니다. DDL은 일부 반영될 수 있습니다. 자동 재시도하지 말고 상태를 새로고침하세요.", "Request could not be confirmed. DDL may be partially applied. Refresh status; do not retry automatically.", "无法确认请求。DDL 可能已部分应用。请刷新状态，不要自动重试。", "要求を確認できません。DDLは一部適用済みの可能性があります。自動再試行せず状態を更新してください。"]
+  "archive.failed": ["요청을 확인하지 못했습니다. DDL은 일부 반영될 수 있습니다. 자동 재시도하지 말고 상태를 새로고침하세요.", "Request could not be confirmed. DDL may be partially applied. Refresh status; do not retry automatically.", "无法确认请求。DDL 可能已部分应用。请刷新状态，不要自动重试。", "要求を確認できません。DDLは一部適用済みの可能性があります。自動再試行せず状態を更新してください。"],
+  "archive.retention.title": ["보관기간", "Archive retention", "保留期限", "保存期間"],
+  "archive.retention.days": ["보관 일수", "Retention days", "保留天数", "保存日数"],
+  "archive.retention.save": ["기간 저장", "Save period", "保存期限", "期間を保存"],
+  "archive.retention.preview": ["만료 행 검토", "Review expired rows", "检查已过期行", "期限切れの行を確認"],
+  "archive.retention.storage": ["처음 저장하면 현재 소유자의 설정 저장소 DBC_APP_RECORD를 만듭니다.", "The first save creates DBC_APP_RECORD in your schema if needed.", "首次保存时会按需在当前用户的架构中创建 DBC_APP_RECORD。", "初回保存時に必要に応じて自分のスキーマに DBC_APP_RECORD を作成します。"],
+  "archive.retention.review": ["소유자 · 만료 기준 시각 · 삭제 대상 수(한 번에 최대 100건). 아래 행만 삭제합니다.", "Owner · expiration cutoff · rows to delete (up to 100). Only the listed rows will be deleted.", "所有者 · 到期时间 · 待删除行数（最多100行）。仅删除列出的行。", "所有者・期限・削除対象件数（最大100件）。表示した行だけを削除します。"],
+  "archive.retention.consent": ["검토한 행 삭제에 동의합니다.", "I confirm deletion of the reviewed rows.", "确认删除已检查的行。", "確認した行の削除に同意します。"],
+  "archive.retention.delete": ["선택 행 삭제", "Delete reviewed rows", "删除已检查的行", "確認した行を削除"],
+  "archive.retention.saved": ["보관기간을 저장했습니다.", "Retention period saved.", "保留期限已保存。", "保存期間を保存しました。"],
+  "archive.retention.deleted": ["삭제한 행 수", "Rows deleted", "已删除行数", "削除件数"]
 }

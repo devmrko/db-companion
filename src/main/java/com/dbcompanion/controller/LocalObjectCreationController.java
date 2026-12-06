@@ -18,7 +18,7 @@ public class LocalObjectCreationController {
     private record Pending(Plan plan,PoolSession session) {}
     private final LocalObjectCreationService service;
     public LocalObjectCreationController(LocalObjectCreationService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @PostMapping("/preview") public ResponseEntity<?> preview(@RequestBody Input input,HttpServletRequest r){return respond(r,()->{
         r.getSession().removeAttribute(PLAN);var plan=service.preview(session(r),input);r.getSession().setAttribute(PLAN,new Pending(plan,session(r)));return plan;
     });}

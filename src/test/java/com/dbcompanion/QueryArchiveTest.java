@@ -23,7 +23,7 @@ class QueryArchiveTest {
     @Test void constructAcceptsOnlyUuidAndKeepsNamedGraphsSeparate(){
         assertThat(RdfQuerySql.construct(id,false)).isEqualTo("CONSTRUCT { ?s ?p ?o } WHERE { GRAPH <urn:uuid:"+id+"/source> { ?s ?p ?o } }");
         assertThat(RdfQuerySql.construct(id,true)).contains("/result>").doesNotContain("/source>");
-        String sql=RdfQuerySql.select("O'WNER",id,false);assertThat(sql).contains("'O''WNER'","MDSYS.SEM_MODELS('DBC_QUERY')","CONSTRUCT_UNIQUE=T CONSTRUCT_STRICT=T","FETCH FIRST 10001 ROWS ONLY","RDFCLBT").doesNotContain("SERVICE ","SEM_RULEBASES","UPDATE ");
+        String sql=RdfQuerySql.select(RdfQuerySql.Api.SEM_APIS,"O'WNER",id,false);assertThat(sql).contains("'O''WNER'","MDSYS.SEM_MODELS('DBC_QUERY')","CONSTRUCT_UNIQUE=T CONSTRUCT_STRICT=T","FETCH FIRST 10001 ROWS ONLY","RDFCLBT").doesNotContain("SERVICE ","SEM_RULEBASES","UPDATE ");
         for(String bad:List.of("","1-1-1-1-1",id.toUpperCase(Locale.ROOT),id+"'> } SERVICE <http://bad> {", "null"))assertThatThrownBy(()->RdfQuerySql.construct(bad,false)).isInstanceOf(Ontology.Failure.class);
         assertThat(RdfQuerySql.insert("A\"B")).contains("\"A\"\"B\".\"DBC_RDF#RDFT_DBC_QUERY\"").contains("(?,?,?,?,?,?)");
     }
@@ -72,8 +72,13 @@ class QueryArchiveTest {
         var state=new OntologyInquiry.State();var value=new OntologyInquiry.Outcome("ANSWER",new OntologyInquiry.Answer("s","INSUFFICIENT",List.of(),"no rows","APP.P","now"),null);
         state.outcome("P1",value);assertThat(state.outcome("P1")).isEqualTo(value);assertThat(state.outcome("P2")).isNull();state.invalidate();assertThat(state.outcome("P1")).isNull();
     }
+    @Test void modernOracleRdfUsesOwnerQualifiedPackageFunctionAndCollection(){
+        var api=RdfQuerySql.Api.RDF_APIS;
+        assertThat(RdfQuerySql.setupPreview(api,"APP","DATA")).contains("MDSYS.RDF_APIS.CREATE_RDF_NETWORK","MDSYS.RDF_APIS.CREATE_RDF_GRAPH");
+        assertThat(RdfQuerySql.select(api,"APP",id,true)).contains("MDSYS.RDF_MATCH(","MDSYS.RDF_MODELS(");
+    }
     @Test void setupHasNoPrivilegeGrantJvmEnablementOrDestructiveCleanup(){
-        var sql=RdfQuerySql.setupPreview("APP","DATA");assertThat(sql).contains("tablespace_name=>'DATA'","network_owner=>'APP'","network_name=>'DBC_RDF'","rdf_graph_name=>'DBC_QUERY'","table_name=>NULL").doesNotContain("GRANT ","DBMS_CLOUD_ADMIN","DROP ","TRUNCATE","COMMIT");
+        var sql=RdfQuerySql.setupPreview(RdfQuerySql.Api.SEM_APIS,"APP","DATA");assertThat(sql).contains("tablespace_name=>'DATA'","network_owner=>'APP'","network_name=>'DBC_RDF'","rdf_graph_name=>'DBC_QUERY'","table_name=>NULL").doesNotContain("GRANT ","DBMS_CLOUD_ADMIN","DROP ","TRUNCATE","COMMIT");
     }
     @Test void preservesNativeErrorCodeAndLocationForDiagnosis(){
         var error=new IllegalStateException("statement",new java.sql.SQLException("ORA-01031: insufficient privileges\nORA-06512: at MDSYS.SEM_APIS, line 12","42000",1031));

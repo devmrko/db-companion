@@ -22,11 +22,12 @@ public class AiMappedSqlRepository {
     }
     public record Statement(String sql, List<Object> args) {}
 
+    // On V_$MAPPED_SQL a direct SQL_ID bind may miss a visible cache row.
     public static Statement listStatement(Query query) {
         String sql = "SELECT SQL_ID, MAPPED_SQL_ID, SQL_TRANSLATION_PROFILE_ID, CON_ID, " + TIME + " TRANSLATED, "
                 + "TRANSLATION_METHOD, SUBSTR(SQL_TEXT, 1, 500) PREVIEW FROM " + VIEW + " WHERE " + AI_ONLY;
         var args = new ArrayList<Object>();
-        if (!query.sqlId().isEmpty()) { sql += " AND SQL_ID = ?"; args.add(query.sqlId()); }
+        if (!query.sqlId().isEmpty()) { sql += " AND RTRIM(SQL_ID) = ?"; args.add(query.sqlId()); }
         if (!query.question().isEmpty()) { sql += " AND INSTR(UPPER(SQL_FULLTEXT), UPPER(?)) > 0"; args.add(query.question()); }
         sql += " ORDER BY TRANSLATION_TIMESTAMP DESC NULLS LAST, SQL_ID, MAPPED_SQL_ID, CON_ID, SQL_TRANSLATION_PROFILE_ID"
                 + " OFFSET ? ROWS FETCH NEXT 11 ROWS ONLY";
@@ -47,7 +48,7 @@ public class AiMappedSqlRepository {
     public static Statement detailStatement(Key key) {
         String sql = "SELECT SQL_ID, MAPPED_SQL_ID, SQL_TRANSLATION_PROFILE_ID, CON_ID, " + TIME + " TRANSLATED, "
                 + "TRANSLATION_METHOD, USE_COUNT, TRANSLATION_CPU_TIME, TRANSLATION_ELAPSED_TIME, SQL_FULLTEXT, MAPPED_SQL_FULLTEXT"
-                + " FROM " + VIEW + " WHERE " + AI_ONLY + " AND SQL_ID = ? AND NVL(MAPPED_SQL_ID, '-') = ?"
+                + " FROM " + VIEW + " WHERE " + AI_ONLY + " AND RTRIM(SQL_ID) = ? AND NVL(RTRIM(MAPPED_SQL_ID), '-') = ?"
                 + " AND NVL(SQL_TRANSLATION_PROFILE_ID, -1) = ? AND NVL(CON_ID, -1) = ? AND NVL(" + TIME + ", '-') = ?"
                 + " FETCH FIRST 2 ROWS ONLY";
         return new Statement(sql, List.of(key.sqlId(), key.mappedId(), Key.number(key.profileId()), Key.number(key.conId()), key.translated()));

@@ -16,7 +16,7 @@ public class OwnSqlCacheSetupController {
     public record Input(String name) {}
     private final OwnSqlCacheSetupService service;
     public OwnSqlCacheSetupController(OwnSqlCacheSetupService service){this.service=service;}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     @PostMapping("/preview") public ResponseEntity<?> preview(@RequestBody Input v,HttpServletRequest r){return run(r,()->service.preview(session(r),v.name()));}
     @PostMapping("/apply") public ResponseEntity<?> apply(@RequestBody OwnSqlCacheSetupService.Apply v,HttpServletRequest r){return run(r,()->service.apply(session(r),v));}
     private ResponseEntity<?> run(HttpServletRequest r,Supplier<?> work){

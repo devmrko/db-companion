@@ -42,6 +42,23 @@
     <p class="app-muted" th:text="#{archive.scheduleNote}"></p>
     <details><summary th:text="#{archive.limitsTitle}"></summary><p th:text="#{archive.limits}"></p><p th:text="#{archive.privacy}"></p></details>
   </section>
+  <section class="app-card archive-card" data-archive-retention hidden>
+    <h2 th:text="#{archive.retention.title}"></h2>
+    <div class="archive-actions">
+      <label><span th:text="#{archive.retention.days}"></span><input class="form-control app-input" data-retention-days type="number" min="1" max="3650" step="1" required></label>
+      <button type="button" class="btn app-btn app-btn-secondary" data-retention-save disabled th:text="#{archive.retention.save}"></button>
+      <button type="button" class="btn app-btn app-btn-secondary" data-retention-preview disabled th:text="#{archive.retention.preview}"></button>
+    </div>
+    <p data-retention-storage hidden th:text="#{archive.retention.storage}"></p>
+    <p role="status" aria-live="polite"></p>
+    <dialog class="app-preview-dialog archive-dialog" aria-labelledby="retention-review-title">
+      <h3 id="retention-review-title" th:text="#{archive.retention.preview}"></h3>
+      <p th:text="#{archive.retention.review}"></p><p data-retention-summary></p><pre></pre>
+      <label><input type="checkbox" data-retention-consent><span th:text="#{archive.retention.consent}"></span></label>
+      <button type="button" class="btn app-btn app-btn-secondary" data-retention-cancel th:text="#{ui.1e8c10206f5b}"></button>
+      <button type="button" class="btn app-btn app-btn-primary" data-retention-confirm disabled th:text="#{archive.retention.delete}"></button>
+    </dialog>
+  </section>
   <section class="app-card archive-card">
     <h2 th:text="#{sqlh.archive}"></h2>
     <p class="app-muted" th:text="#{archive.savedNote}"></p>

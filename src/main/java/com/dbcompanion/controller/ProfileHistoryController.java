@@ -39,8 +39,7 @@ public class ProfileHistoryController {
         return invoke(request,session->service.install(session,body));
     }
     private ResponseEntity<?> invoke(HttpServletRequest request, Function<PoolSession, Object> action) {
-        var http = request.getSession(false);
-        var session = http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
+        var session = PoolSession.current(request);
         if (session == null) return ResponseEntity.status(401).header("Cache-Control", "no-store").body(Map.of("error", UiMessages.text("ui.e0cca5f2b4e4", "로그인 세션이 만료되었습니다.")));
         try { return ResponseEntity.ok().header("Cache-Control", "no-store").body(action.apply(session)); }
         catch (MetadataEditException ex) { return ResponseEntity.status(ex.status()).header("Cache-Control", "no-store").body(Map.of("error", ex.userMessage())); }

@@ -22,7 +22,7 @@ public class ProblemEvaluationController {
     @PostMapping("/review") public ResponseEntity<?> review(@RequestBody Run v,HttpServletRequest r){return respond(r,()->service.review(session(r),v.token(),v.consent()));}
     @PostMapping("/save") public ResponseEntity<?> save(@RequestBody Save v,HttpServletRequest r){return respond(r,()->service.save(session(r),v.reportId(),v.verdict(),v.reason(),v.confirmed()));}
     @GetMapping("/history") public ResponseEntity<?> history(@RequestParam String parentId,HttpServletRequest r){return respond(r,()->service.history(session(r),parentId));}
-    private PoolSession session(HttpServletRequest r){var h=r.getSession(false);return h==null?null:(PoolSession)h.getAttribute(PoolSession.ATTRIBUTE);}
+    private PoolSession session(HttpServletRequest r) { return PoolSession.current(r); }
     private ResponseEntity<?> respond(HttpServletRequest r,Supplier<?> action){
         if(session(r)==null)return error(401,UiMessages.text("ui.b9c067f345b1","로그인 세션이 만료되었습니다. 다시 로그인해 주세요."));
         try{return ResponseEntity.ok().header("Cache-Control","no-store").body(action.get());}

@@ -107,10 +107,7 @@ public class AiAgentExecutionController {
     private ResponseEntity<?> error(int status, String message) {
         return ResponseEntity.status(status).header("Cache-Control", "no-store").body(Map.of("error", message));
     }
-    private PoolSession session(HttpServletRequest request) {
-        var http = request.getSession(false);
-        return http == null ? null : (PoolSession) http.getAttribute(PoolSession.ATTRIBUTE);
-    }
+    private PoolSession session(HttpServletRequest request) { return PoolSession.current(request); }
     private String failure(RuntimeException error) {
         String view = error instanceof AiAgentExecutionRepository.QueryFailure failure ? failure.view() : "Agent history";
         Throwable cause = error;
