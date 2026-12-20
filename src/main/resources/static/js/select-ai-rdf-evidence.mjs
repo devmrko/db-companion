@@ -71,6 +71,10 @@ export function mountRdfEvidence(root,{isBusy,setBusy,changed,message,question})
   get('anchor').addEventListener('change',invalidate);
   get('refresh').addEventListener('click',()=>{invalidate();work(()=>options(true));});
   return {controls,invalidate,enabled,current:()=>selected,ready:()=>evidenceReady(enabled(),selected,question()),matches:value=>evidenceMatches(value,enabled(),selected,question()),request:()=>({useOntology:enabled(),evidenceHash:enabled()?evidenceKey(selected):null}),
+    adopt(value){
+      invalidate();get('enabled').checked=true;selected=value;
+      renderEvidence(get('selected'),selected);changed();
+    },
     async restore(data,refresh){
       get('schema').replaceChildren(new Option(data.evidenceSchema,data.evidenceSchema));
       if(refresh){invalidate();loadedSchema='';}

@@ -111,8 +111,9 @@ class AiSetupTest {
             context.setVariable("assistantOnly",true);context.setVariable("setupPath","/ai-setup/assistant");
             context.setVariable("activePage","setup-assistant");context.setVariable("languageReturn","/ai-setup/assistant");
             String focused=engine.process("setup-workbench",context);
-            assertThat(focused).contains("data-setup-workbench","data-wb-log","data-wb-workspace","data-wb-input",
-                    "data-wb-profiles","setup-workbench.mjs","P&amp;&lt;test&gt;")
+            assertThat(focused).contains("data-setup-workbench","data-database=\"SYNTHETIC\"","data-wb-log","data-wb-workspace","data-wb-input",
+                    "data-wb-scott","data-scott-setup","data-sc-preview","data-sc-consent","data-sc-install","data-sc-verify",
+                    "data-wb-profiles","data-wb-release","data-semantic-release","data-sr-target","data-sr-deploy","data-wb-ontology","data-ontology-query","data-oq-question","data-oq-consent","data-oq-reviewed","setup-workbench.mjs","P&amp;&lt;test&gt;")
                     .doesNotContain("data-saved-evidence","data-history-review","??","th:","<iframe");
             assertThat(focused.split("aria-current=\"page\"",-1)).hasSize(2);
         }

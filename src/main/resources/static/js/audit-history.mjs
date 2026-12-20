@@ -1,5 +1,6 @@
 import {assistantApi,assistantPost} from './ai-assistant.mjs';
 import {t} from './i18n.mjs';
+import {collectionFields} from './audit-collection.mjs';
 const text=(key,...args)=>t('audit.'+key,key,...args);
 const el=(tag,value,css)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(css)n.className=css;return n;};
 export function auditControls(s,busy=false){
@@ -34,8 +35,8 @@ export function mountAudit(root){
   get('filters').querySelector('button[type="submit"]').disabled=v||(archived?state?.store!=='READY':state?.sourceState!=='READY');
  }
  function renderStatus(s){state=s;const rows=[
-  ['owner',s.database+' · '+s.owner],['sourceState',s.source+' · '+s.sourceState],['store',s.store+' / '+s.packageState],['job',s.jobState+' · '+(s.enabled?text('enabled'):text('disabled'))],
-  ['lastSuccess',s.config.LAST_SUCCESS||'—'],['checkpoint',s.config.LAST_SCAN_TO||'—'],['added',s.config.LAST_ADDED??'—'],['seen',s.config.LAST_SEEN??'—'],['deleted',s.config.LAST_DELETED??'—'],
+  ['owner',s.database+' · '+s.owner],...collectionFields(s),
+  ['checkpoint',s.config.LAST_SCAN_TO||'—'],['added',s.config.LAST_ADDED??'—'],['seen',s.config.LAST_SEEN??'—'],['deleted',s.config.LAST_DELETED??'—'],
   ['next',s.job.NEXT_RUN||'—'],['result',[s.job.STATUS,s.job['ERROR#']].filter(v=>v!=null).join(' · ')||'—'],['permissions',s.missingPrivileges.join(', ')||text('ready')]];
   get('status').replaceChildren();for(const [key,value]of rows){const box=el('div');box.append(el('dt',text(key)),el('dd',String(value)));get('status').append(box);}
   if(s.config.INTERVAL_MINUTES!=null)get('minutes').value=s.config.INTERVAL_MINUTES;if(s.config.RETENTION_DAYS!=null)get('retention').value=s.config.RETENTION_DAYS;

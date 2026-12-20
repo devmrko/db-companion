@@ -38,8 +38,19 @@ export function mountBatch(root){
   const readPlan=async()=>{const value=await assistantApi('/ai-test/batch/status');return value?.plan===undefined?value:value.plan;};
   let plan=null,busy=false,running=false,stopped=false,cancelRequest=null;
   const selected=new Map(),picked=new Set(),saved=new Map(),uncertain=new Set();
+  const retest=root.ownerDocument.createElement('button');
+  retest.type='button';retest.className='btn app-btn app-btn-primary';
+  retest.dataset.batchRetest='';retest.textContent=t('baseline.batchTitle','일괄 재시험');
+  get('selection-summary')?.after(retest);
+  retest.addEventListener('click',()=>{
+    if(busy||!selected.size||selected.size>20)return;
+    const params=new URLSearchParams();
+    for(const id of selected.keys())params.append('retest',id);
+    location.assign('/ai-test?'+params);
+  });
   const message=(value,error=false)=>{get('message').textContent=value;get('message').className=error?'app-alert is-error':'app-filter-message';};
   function controls(){
+    retest.disabled=busy||!selected.size||get('panel').hidden;
     get('selection').textContent=t('aitest.batch.selection','선택 질문 {0} / 최대 20',selected.size);
     const summary=get('selection-summary');if(summary)summary.textContent=get('selection').textContent;
     for(const name of ['profiles','profile','restore'])get(name).disabled=busy;

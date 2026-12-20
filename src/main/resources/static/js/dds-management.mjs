@@ -13,6 +13,7 @@ export function grantDraft(row,schema){
   return {schema,kind:'GRANT',action:'UPDATE',name:row.GRANT_NAME,table:row.OBJECT_NAME,role:row.GRANTEE,column:match[1],valueType:text?'TEXT':'NUMBER',value:text?match[2].slice(1,-1).replaceAll("''","'"):match[2],enabled:false};
 }
 if(typeof document!=='undefined')document.querySelectorAll('[data-ddsm]').forEach(root=>{
+  if(globalThis.location?.hash==='#manage-policy')root.open=true;
   const get=k=>root.querySelector(`[data-dm-${k}]`),post=(path,data)=>assistantApi('/db/security/manage/'+path,assistantPost(get('csrf'),data));
   let state=null,revision='',plan=null,busy=false,restore=null,restoreRevision='',presetGeneration=0;
   const message=text=>get('message').textContent=text;

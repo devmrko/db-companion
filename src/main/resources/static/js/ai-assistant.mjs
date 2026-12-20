@@ -19,8 +19,8 @@ export function assistantError(data,status,url=''){
 }
 export async function assistantApi(url,options={}){
   const response=await fetch(url,{cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'},...options});
-  if(response.redirected||response.status===401)throw new Error(t('ui.b9c067f345b1','로그인 세션이 만료되었습니다. 다시 로그인해 주세요.'));
-  if(!response.headers.get('content-type')?.includes('application/json'))throw new Error(t('ui.1930407cf479','응답을 확인하지 못했습니다. HTTP {0}',response.status));
+  if(response.redirected||response.status===401)throw Object.assign(new Error(t('ui.b9c067f345b1','로그인 세션이 만료되었습니다. 다시 로그인해 주세요.')),{status:401});
+  if(!response.headers.get('content-type')?.includes('application/json'))throw Object.assign(new Error(t('ui.1930407cf479','응답을 확인하지 못했습니다. HTTP {0}',response.status)),{status:response.status});
   const data=await response.json();if(!response.ok)throw assistantError(data,response.status,url);return data;
 }
 export function assistantPost(csrf,data){return {method:'POST',headers:{'Content-Type':'application/json',[csrf.dataset.csrfHeader]:csrf.value},body:JSON.stringify(data)};}

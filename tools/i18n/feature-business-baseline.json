@@ -1,0 +1,327 @@
+{
+  "baseline.batchTitle": ["일괄 재시험","Batch retest","批量重测","一括再テスト"],
+  "baseline.batchProfile": ["재시험 프로필","Retest profile","重测配置文件","再テスト用プロファイル"],
+  "baseline.batchHelp": ["선택한 프로필에서 질문별로 가장 최근에 생성해 결과까지 보관한 SQL과 비교합니다. 질문을 펼쳐 기준값을 확인하세요. 이전 SQL·정답·용어·경로는 자동 첨부하지 않습니다. 전송과 실행은 매번 승인하며 시험 결과는 이 화면에서만 유지됩니다.","Each question uses the latest generated SQL with an archived result for this profile. Expand the question to review the baseline. Prior SQL, answers, terms and paths are not attached. Approve each send and execution. Results last only on this page.","每个问题采用所选配置文件下最近生成并保存结果的 SQL。展开问题核对基准值。不自动附加以前的 SQL、答案、术语或路径。每次发送和执行都需确认。结果仅保留在此页面。","選択したプロファイルで質問ごとに結果を保存した最新の SQL を比較に使います。質問を開いて基準値を確認してください。以前の SQL、正解、用語、経路は自動添付しません。送信と実行は毎回承認が必要です。結果はこのページでのみ保持します。"],
+  "baseline.batchQuestion": ["질문과 비교 내역","Question and details","问题和比较明细","質問と比較内容"],
+  "baseline.batchStart": ["순차 재시험 시작","Start retesting","开始逐项重测","再テスト開始"],
+  "baseline.batchStop": ["남은 시험 중단","Stop remaining tests","停止剩余测试","残りを中止"],
+  "baseline.batchSkip": ["이 질문 건너뛰기","Skip question","跳过此问题","この質問をスキップ"],
+  "baseline.batchTotals": ["비교 {0}/{1}건 · 개선율 {2} (이전 불일치 {4}건 중 {3}건 개선) · 회귀 {5}건 · 제외 {6}건 · 남은 질문 {7}건","Compared {0}/{1} · Improved {2} ({3} of {4} previous mismatches) · Regressions {5} · Excluded {6} · Remaining {7}","已比较 {0}/{1} · 改善率 {2}（原有 {4} 项不一致，改善 {3} 项）· 回退 {5} · 排除 {6} · 剩余 {7}","比較 {0}/{1} 件 · 改善率 {2}（前回不一致 {4} 件中 {3} 件改善）· 回帰 {5} 件 · 除外 {6} 件 · 残り {7} 件"],
+  "baseline.batchMissing": ["이 프로필과 연결된 보관 결과가 없습니다.","No linked result for this profile.","此配置文件没有关联的保存结果。","このプロファイルの保存結果がありません。"],
+  "baseline.batchHalted": ["남은 시험을 중단했습니다. 자동으로 재시도하지 않습니다.","Remaining tests stopped. No automatic retry.","已停止剩余测试。不会自动重试。","残りのテストを中止しました。自動再試行は行いません。"],
+  "baseline.batchDone": ["처리를 마쳤습니다. 질문을 펼쳐 결과를 확인하세요.","Finished. Expand a question to review its result.","处理完成。展开问题查看结果。","処理が終わりました。質問を開いて結果を確認してください。"],
+  "baseline.waiting": ["대기","Pending","等待中","待機中"],
+  "baseline.running": ["진행 중","In progress","进行中","実行中"],
+  "baseline.stopped": ["중단","Stopped","已停止","中止"],
+  "baseline.skipped": ["건너뜀","Skipped","已跳过","スキップ"],
+  "baseline.retest": ["이 질문 다시 시험","Retest this question","重新测试此问题","この質問を再テスト"],
+  "baseline.retestHelp": ["저장한 질문만 불러왔습니다. 같은 프로필을 선택하고 용어와 근거를 확인한 뒤 SQL을 새로 만드세요.","Only the saved question was loaded. Select the same profile and review terms and evidence before generating new SQL.","仅加载了已保存的问题。请选择相同的配置文件，核对术语和依据后重新生成 SQL。","保存した質問のみを読み込みました。同じプロファイルを選び、用語と根拠を確認してから SQL を再生成してください。"],
+  "baseline.retestChanged": ["저장된 질문과 프로필이 일치해야 재시험할 수 있습니다.","The question and profile must match the saved record.","问题和配置文件必须与保存的记录一致。","質問とプロファイルを保存した記録に合わせてください。"],
+  "baseline.retestCompare": ["보관한 결과와 이번 조회 비교","Compare the saved and current results","比较已保存的结果和本次查询结果","保存した結果と今回の結果を比較"],
+  "baseline.title": [
+    "변경 전후 기준값 비교",
+    "Compare results before and after",
+    "比较变更前后的基准值",
+    "変更前後の基準値比較"
+  ],
+  "baseline.intro": [
+    "같은 프로필에서 용어 변경 전후의 기록을 고르세요. 문제 질문 저장 시 조회 결과도 함께 보관하면 자동으로 연결됩니다. SQL 실행이나 AI 평가 없이 보관된 값만 비교합니다.",
+    "Select attempts before and after a glossary change on the same profile. Include results when saving the question to link them. Only saved values are compared, without SQL execution or AI evaluation.",
+    "选择同一配置中术语变更前后的记录。保存问题时可同时保存并关联结果。仅比较已保存的值，不执行 SQL 或 AI 评估。",
+    "同じプロファイルで用語変更前後の記録を選びます。問題の保存時に結果も保存すると紐付きます。保存値のみ比較し、SQL 実行や AI 評価は行いません。"
+  ],
+  "baseline.expectation": [
+    "저장된 기대 결과",
+    "Saved expectation",
+    "已保存的预期结果",
+    "保存済みの期待結果"
+  ],
+  "baseline.format": [
+    "열 제목 없이 결과 열 순서대로 붙여 넣으세요. 열은 탭, 행은 줄바꿈으로 구분합니다. NULL은 \\N으로 입력하세요. 행 순서는 무시하고 중복과 숫자 표기는 그대로 비교합니다.",
+    "Paste values in column order without headers. Use tabs between columns, new lines between rows and \\N for NULL. Row order is ignored. Duplicates and number formatting matter.",
+    "按列顺序粘贴，不含列名。列用制表符，行用换行符，NULL 用 \\N。忽略行顺序，保留重复行和数字格式。",
+    "見出しを除き列順に貼り付けます。列はタブ、行は改行、NULL は \\N です。行順は無視し、重複行と数値表記は区別します。"
+  ],
+  "baseline.expected": [
+    "기준값",
+    "Expected values",
+    "基准值",
+    "基準値"
+  ],
+  "baseline.dataset": [
+    "테스트 데이터 버전",
+    "Test dataset version",
+    "测试数据版本",
+    "テストデータの版"
+  ],
+  "baseline.confirm": [
+    "같은 데이터와 사용자 권한 범위에서 실행했고 열 순서가 같습니다.",
+    "I confirmed the same dataset, user access scope and column order.",
+    "已确认数据、用户权限范围及列顺序相同。",
+    "データ、ユーザー権限の範囲、列順が同じことを確認しました。"
+  ],
+  "baseline.before": [
+    "변경 전",
+    "Before",
+    "变更前",
+    "変更前"
+  ],
+  "baseline.after": [
+    "변경 후",
+    "After",
+    "变更后",
+    "変更後"
+  ],
+  "baseline.choose": [
+    "선택하세요",
+    "Select",
+    "请选择",
+    "選択してください"
+  ],
+  "baseline.attempt": [
+    "문제 질문 기록",
+    "Question attempt",
+    "问题记录",
+    "質問の記録"
+  ],
+  "baseline.archive": [
+    "보관 결과 확인 ↗",
+    "Check archived result ↗",
+    "查看保存结果 ↗",
+    "保存結果を確認 ↗"
+  ],
+  "baseline.loading": [
+    "불러오는 중…",
+    "Loading…",
+    "正在加载…",
+    "読み込み中…"
+  ],
+  "baseline.unavailable": [
+    "보관한 결과를 불러오지 못했습니다.",
+    "Could not load saved results.",
+    "无法加载已保存的结果。",
+    "保存結果を読み込めませんでした。"
+  ],
+  "baseline.compare": [
+    "기준값과 비교",
+    "Compare with expected values",
+    "与基准值比较",
+    "基準値と比較"
+  ],
+  "baseline.change": [
+    "변경 전후 비교",
+    "Before and after",
+    "变更前后对比",
+    "変更前後の比較"
+  ],
+  "baseline.generation": [
+    "SQL 생성",
+    "SQL generation",
+    "SQL 生成",
+    "SQL 生成"
+  ],
+  "baseline.execution": [
+    "SQL 실행",
+    "SQL execution",
+    "SQL 执行",
+    "SQL 実行"
+  ],
+  "baseline.business": [
+    "업무 기준 일치 여부",
+    "Business check",
+    "业务基准检查",
+    "業務基準との一致"
+  ],
+  "baseline.external": [
+    "AgentCore 사용자별 접근 비교",
+    "Compare access by AgentCore user",
+    "比较 AgentCore 用户访问权限",
+    "AgentCore ユーザー別のアクセス比較"
+  ],
+  "baseline.externalNote": [
+    "외부 클라이언트의 요약 JSON만 이 화면에서 비교합니다. 예제와 누락된 결과는 미확인입니다. 용어 버전과의 연결은 확인할 수 없습니다.",
+    "Compare client summary JSON locally. Examples and missing results remain unverified. Glossary version links cannot be verified.",
+    "仅在本地比较外部客户端摘要 JSON。示例和缺失结果标为未验证。无法核实术语版本关联。",
+    "外部クライアントの要約 JSON を画面内で比較します。サンプルと欠損は未確認です。用語の版との関連は確認できません。"
+  ],
+  "baseline.compareFiles": [
+    "요약 비교",
+    "Compare summaries",
+    "比较摘要",
+    "要約を比較"
+  ],
+  "baseline.generated": [
+    "생성 성공",
+    "Generated",
+    "生成成功",
+    "生成成功"
+  ],
+  "baseline.unknown": [
+    "미확인",
+    "Unverified",
+    "未验证",
+    "未確認"
+  ],
+  "baseline.failed": [
+    "실패",
+    "Failed",
+    "失败",
+    "失敗"
+  ],
+  "baseline.executed": [
+    "실행 성공",
+    "Executed",
+    "执行成功",
+    "実行成功"
+  ],
+  "baseline.UNVERIFIED": [
+    "미확인",
+    "Unverified",
+    "未验证",
+    "未確認"
+  ],
+  "baseline.MATCH": [
+    "일치",
+    "Match",
+    "一致",
+    "一致"
+  ],
+  "baseline.MISMATCH": [
+    "불일치",
+    "Mismatch",
+    "不一致",
+    "不一致"
+  ],
+  "baseline.same": [
+    "판정 동일",
+    "Same verdict",
+    "判定相同",
+    "判定に変更なし"
+  ],
+  "baseline.improved": [
+    "불일치 → 일치",
+    "Mismatch → Match",
+    "不一致 → 一致",
+    "不一致 → 一致"
+  ],
+  "baseline.regressed": [
+    "일치 → 불일치",
+    "Match → Mismatch",
+    "一致 → 不一致",
+    "一致 → 不一致"
+  ],
+  "baseline.baseline": [
+    "기준값의 열 구분과 빈칸을 확인하세요.",
+    "Check expected columns and empty cells.",
+    "请检查基准值的列和空单元格。",
+    "基準値の列と空欄を確認してください。"
+  ],
+  "baseline.missing": [
+    "조회 결과가 없습니다.",
+    "Missing result.",
+    "缺少结果。",
+    "結果がありません。"
+  ],
+  "baseline.clipped": [
+    "결과가 잘렸거나 일부 값이 없습니다.",
+    "Incomplete or truncated result.",
+    "结果被截断或不完整。",
+    "結果の省略または欠損があります。"
+  ],
+  "baseline.columns": [
+    "열 개수가 다릅니다.",
+    "Column counts differ.",
+    "列数不同。",
+    "列数が異なります。"
+  ],
+  "baseline.question": [
+    "같은 질문의 기록을 선택하세요.",
+    "Select records for the same question.",
+    "请选择相同问题的记录。",
+    "同じ質問の記録を選択してください。"
+  ],
+  "baseline.batch": [
+    "일괄 생성 기록에는 실행 결과가 없습니다.",
+    "Batch generation does not include execution.",
+    "批量生成记录不含执行结果。",
+    "一括生成の記録に実行結果はありません。"
+  ],
+  "baseline.noSql": [
+    "생성된 조회 SQL을 확인할 수 없습니다.",
+    "Generated query unavailable.",
+    "无法确认生成的查询。",
+    "生成された照会を確認できません。"
+  ],
+  "baseline.version": [
+    "프로필 버전이 다르거나 적용 정보를 확인할 수 없습니다.",
+    "Different profile versions or incomplete settings.",
+    "配置版本不同或缺少设置信息。",
+    "プロファイルの版が異なるか設定情報が不足しています。"
+  ],
+  "baseline.actor": [
+    "실행 계정이나 프로필이 다릅니다.",
+    "Different account or profile.",
+    "执行账号或配置不同。",
+    "実行アカウントまたはプロファイルが異なります。"
+  ],
+  "baseline.link": [
+    "기록의 결과 번호 또는 SQL이 보관 결과와 일치하는지 확인할 수 없습니다.",
+    "Cannot link the result ID and SQL to this attempt.",
+    "无法核实结果编号及 SQL 与记录的关联。",
+    "結果 ID と SQL が記録に一致するか確認できません。"
+  ],
+  "baseline.time": [
+    "서로 다른 두 기록을 실행 순서대로 선택하세요.",
+    "Select two distinct attempts in execution order.",
+    "请按执行顺序选择两条不同的记录。",
+    "異なる2件の記録を実行順に選択してください。"
+  ],
+  "baseline.scope": [
+    "데이터 버전을 입력하고 두 실행의 조건이 같은지 확인하세요.",
+    "Enter the dataset version and confirm both runs used the same scope.",
+    "请输入数据版本并确认执行范围相同。",
+    "データの版を入力し両方の実行範囲を確認してください。"
+  ],
+  "baseline.filters": [
+    "확정한 조회 조건이 다릅니다.",
+    "Confirmed filters differ.",
+    "确认的查询条件不同。",
+    "確定した照会条件が異なります。"
+  ],
+  "baseline.example": [
+    "예제는 실측 결과에 포함하지 않습니다.",
+    "Example excluded from measured results.",
+    "示例不计入实测结果。",
+    "サンプルは実測結果に含めません。"
+  ],
+  "baseline.account": [
+    "실행 계정",
+    "Execution account",
+    "执行账号",
+    "実行アカウント"
+  ],
+  "baseline.pair": [
+    "조회 결과도 함께 보관합니다. 표시된 SQL과 조회 행(최대 200행)을 내 DB에 저장합니다.",
+    "Also save this query result. Store the displayed SQL and up to 200 rows in my database.",
+    "同时保存查询结果。将显示的 SQL 和最多 200 行保存到我的数据库。",
+    "照会結果も保存します。表示された SQL と最大200行を自分の DB に保存します。"
+  ],
+  "baseline.paired": [
+    "문제 질문과 조회 결과를 함께 저장했습니다.",
+    "Question and query result saved together.",
+    "已同时保存问题和查询结果。",
+    "問題と照会結果を一緒に保存しました。"
+  ],
+  "baseline.stale": [
+    "화면의 결과와 현재 실행이 다릅니다. 다시 확인하세요.",
+    "The displayed result is out of date. Check the latest execution.",
+    "显示的结果已过期，请重新确认。",
+    "表示結果が古くなっています。最新の実行を確認してください。"
+  ],
+  "baseline.partial": [
+    "조회 결과는 보관됐습니다. 문제 질문과의 연결을 확인하세요.",
+    "Query result saved. Check its link to the question.",
+    "结果已保存。请检查与问题的关联。",
+    "照会結果は保存済みです。問題との関連を確認してください。"
+  ]
+}

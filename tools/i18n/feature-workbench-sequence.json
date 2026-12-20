@@ -1,0 +1,344 @@
+{
+  "sequence.title": [
+    "단계별 작업",
+    "Task steps",
+    "分步任务",
+    "作業手順"
+  ],
+  "sequence.account": [
+    "실습 계정 준비 · 계정 화면 승인",
+    "Lab account · approve in Accounts",
+    "准备实习账号 · 账号页面批准",
+    "実習アカウント準備 · 画面で承認"
+  ],
+  "sequence.grant": [
+    "Select AI 권한 · SQL 검토 후 승인",
+    "Select AI grants · review and approve SQL",
+    "Select AI 权限 · 审核并批准 SQL",
+    "Select AI 権限 · SQL 確認後に承認"
+  ],
+  "sequence.environment": [
+    "실습 계정과 이력 저장소 확인",
+    "Check lab account and history storage",
+    "检查实习账号与历史存储",
+    "実習アカウントと履歴保存先の確認"
+  ],
+  "sequence.data": [
+    "가상 데이터 · 생성 화면 승인 및 이력 대조",
+    "Synthetic data · approve in generator and check history",
+    "虚拟数据 · 生成页面批准并核对历史",
+    "合成データ · 生成画面で承認後に履歴照合"
+  ],
+  "sequence.policy": [
+    "DDS 접근 정책 · 설정 화면 승인 및 재조회",
+    "DDS policy · approve in settings and recheck",
+    "DDS 访问策略 · 设置页面批准并复查",
+    "DDS ポリシー · 設定画面で承認後に再確認"
+  ],
+  "sequence.external": [
+    "사용자별 외부 검증",
+    "External user checks",
+    "外部用户验证",
+    "ユーザー別の外部検証"
+  ],
+  "sequence.check": [
+    "앞 단계 결과 재조회",
+    "Recheck previous step",
+    "复查上一步结果",
+    "前の結果を再確認"
+  ],
+  "sequence.privileges": [
+    "내 세션 권한 조회",
+    "Check session privileges",
+    "查看会话权限",
+    "セッション権限を確認"
+  ],
+  "sequence.done": [
+    "확인 완료",
+    "Confirmed",
+    "已确认",
+    "確認済み"
+  ],
+  "sequence.later": [
+    "대기",
+    "Waiting",
+    "等待",
+    "待機"
+  ],
+  "sequence.ready": [
+    "시작 전",
+    "Ready",
+    "准备开始",
+    "開始前"
+  ],
+  "sequence.checking": [
+    "조회 중",
+    "Checking",
+    "正在查询",
+    "確認中"
+  ],
+  "sequence.paused": [
+    "중단됨",
+    "Paused",
+    "已暂停",
+    "一時停止中"
+  ],
+  "sequence.blocked": [
+    "확인 필요",
+    "Needs attention",
+    "需要检查",
+    "要確認"
+  ],
+  "sequence.input": [
+    "입력 필요",
+    "Input needed",
+    "需要输入",
+    "入力が必要"
+  ],
+  "sequence.menuWait": [
+    "메뉴 결과 대기",
+    "Awaiting menu result",
+    "等待菜单结果",
+    "画面の結果待ち"
+  ],
+  "sequence.approval": [
+    "승인 대기",
+    "Awaiting approval",
+    "待批准",
+    "承認待ち"
+  ],
+  "sequence.externalWait": [
+    "외부 검증 대기",
+    "Awaiting external checks",
+    "等待外部验证",
+    "外部検証待ち"
+  ],
+  "sequence.result": [
+    "조회 결과 {0}건",
+    "Results ({0})",
+    "结果（{0} 条）",
+    "結果 {0} 件"
+  ],
+  "sequence.pauseNote": [
+    "남은 작업과 승인을 취소했습니다. 이 화면에서 재개하면 처음부터 반복하지 않습니다.",
+    "Pending actions and approvals canceled. Resume here at the unfinished step.",
+    "已取消后续操作及批准。可在本页从未完成的步骤继续。",
+    "残りの処理と承認を取り消しました。この画面で未完了の手順から再開できます。"
+  ],
+  "sequence.resume": [
+    "재개",
+    "Resume",
+    "继续",
+    "再開"
+  ],
+  "sequence.pause": [
+    "중단",
+    "Pause",
+    "暂停",
+    "中断"
+  ],
+  "sequence.start": [
+    "순서대로 시작",
+    "Start in order",
+    "按顺序开始",
+    "順番に開始"
+  ],
+  "sequence.menu": [
+    "작업 화면 열기 ↗",
+    "Open task screen ↗",
+    "打开工作页面 ↗",
+    "作業画面を開く ↗"
+  ],
+  "sequence.recheck": [
+    "결과 다시 확인",
+    "Recheck result",
+    "重新检查结果",
+    "結果を再確認"
+  ],
+  "sequence.finished": [
+    "표시된 단계의 확인을 마쳤습니다.",
+    "All listed steps checked.",
+    "已检查所列步骤。",
+    "表示した手順の確認が完了しました。"
+  ],
+  "sequence.name": [
+    "실습 계정 이름",
+    "Lab account name",
+    "实习账号名",
+    "実習アカウント名"
+  ],
+  "sequence.next": [
+    "다음",
+    "Next",
+    "下一步",
+    "次へ"
+  ],
+  "sequence.invalid": [
+    "영문자로 시작하는 3~30자의 일반 계정 이름을 입력하세요.",
+    "Enter an ordinary account name of 3–30 characters starting with a letter.",
+    "请输入以字母开头的 3–30 位普通账号名。",
+    "英字で始まる3～30文字の一般アカウント名を入力してください。"
+  ],
+  "sequence.admin": [
+    "ADMIN으로 로그인하고 ADMIN 스키마에서 진행하세요.",
+    "Sign in as ADMIN and select ADMIN.",
+    "请使用 ADMIN 登录并选择 ADMIN。",
+    "ADMIN でログインして ADMIN を選択してください。"
+  ],
+  "sequence.create": [
+    "계정 화면에서 {0} 계정의 생성 여부, 잠금 상태와 CREATE SESSION 권한을 확인하세요. 비밀번호는 계정 화면에서만 입력하세요.",
+    "In Accounts, check that {0} exists, is open and has CREATE SESSION. Enter passwords only there.",
+    "请在账号页面检查 {0} 是否存在、已解锁且有 CREATE SESSION 权限。密码仅在该页输入。",
+    "アカウント画面で {0} の存在、ロック状態と CREATE SESSION を確認し、パスワードはその画面でのみ入力してください。"
+  ],
+  "sequence.open": [
+    "{0} · OPEN · CREATE SESSION",
+    "{0} · OPEN · CREATE SESSION",
+    "{0} · OPEN · CREATE SESSION",
+    "{0} · OPEN · CREATE SESSION"
+  ],
+  "sequence.rights": [
+    "{0} · 세션·시퀀스 생성 및 DBMS_CLOUD, DBMS_CLOUD_AI 직접 실행 권한 확인",
+    "{0} · Session, sequence and direct DBMS_CLOUD / DBMS_CLOUD_AI execute grants confirmed",
+    "{0} · 已确认会话、序列及 DBMS_CLOUD、DBMS_CLOUD_AI 直接执行权限",
+    "{0} · セッション、シーケンス作成と DBMS_CLOUD、DBMS_CLOUD_AI の直接実行権限を確認"
+  ],
+  "sequence.uncertain": [
+    "직접 권한을 모두 확인하지 못했습니다. 계정 화면에서 부분 적용 여부를 확인하세요. 재개해도 SQL을 다시 실행하지 않습니다.",
+    "Some grants remain unconfirmed. Check for partial changes in Accounts. Resume only rechecks.",
+    "未能确认全部直接授权。请在账号页面检查是否部分应用。继续时仅复查。",
+    "直接付与の一部が未確認です。画面で部分適用を確認してください。再開時は確認のみ行います。"
+  ],
+  "sequence.preset": [
+    "{0}에 Select AI 기본 권한을 부여합니다. 계정 화면의 SELECT_AI 설정을 사용합니다.",
+    "Grant Select AI privileges to {0} using the SELECT_AI preset.",
+    "用 SELECT_AI 预设向 {0} 授权。",
+    "SELECT_AI プリセットで {0} に権限を付与します。"
+  ],
+  "sequence.preview": [
+    "권한 변경안 확인",
+    "Preview grants",
+    "预览授权",
+    "権限変更を確認"
+  ],
+  "sequence.approve": [
+    "{0}에 표시된 권한 부여를 승인합니다. 일부 명령만 적용될 수 있습니다.",
+    "I approve these grants for {0}. Partial changes are possible.",
+    "我同意向 {0} 授予上述权限。可能仅部分生效。",
+    "{0} への表示権限の付与を承認します。一部のみ適用される場合があります。"
+  ],
+  "sequence.apply": [
+    "승인한 권한 부여",
+    "Apply approved grants",
+    "应用已批准授权",
+    "承認した権限を付与"
+  ],
+  "sequence.storage": [
+    "가상 데이터 화면에서 이력 저장소 생성 SQL을 검토하고 준비하세요.",
+    "Review storage setup SQL in the synthetic data screen.",
+    "请在虚拟数据页面审核存储准备 SQL。",
+    "合成データ画面で履歴保存先の作成 SQL を確認してください。"
+  ],
+  "sequence.prepared": [
+    "{0} · 본인 스키마와 이력 저장소 확인",
+    "{0} · Own schema and history storage confirmed",
+    "{0} · 已确认本人方案和历史存储",
+    "{0} · 自分のスキーマと履歴保存先を確認"
+  ],
+  "sequence.unverified": [
+    "생성 결과 미확인 · 이력을 점검하세요.",
+    "Unverified run. Check history.",
+    "生成结果未确认，请检查历史。",
+    "生成結果未確認。履歴を確認してください。"
+  ],
+  "sequence.chooseRun": [
+    "가상 데이터 화면에서 조건과 SQL을 검토하고 승인한 뒤 결과를 다시 확인하세요. 이미 생성했다면 최근 20건에서 사용할 이력을 선택하세요.",
+    "Review and approve generation in the data screen, then recheck. For existing data select a run from the last 20.",
+    "在数据页面审核并批准后复查。已有数据可从最近 20 次中选择。",
+    "データ画面で条件と SQL を確認し承認後に再確認してください。生成済みなら直近20件から選択します。"
+  ],
+  "sequence.useRun": [
+    "이력 사용",
+    "Use run",
+    "使用记录",
+    "履歴を使用"
+  ],
+  "sequence.dataOk": [
+    "생성 당시 값 대조 완료 · {0}",
+    "Verified at generation · {0}",
+    "已验证生成时数据 · {0}",
+    "生成時の値を照合済み · {0}"
+  ],
+  "sequence.chooseGrant": [
+    "DDS 화면에서 정책을 승인한 뒤 다시 조회하세요. 테이블·권한·역할·조건이 맞는 항목을 선택하세요.",
+    "Approve the policy in DDS and recheck. Select the matching table, grant, role and condition.",
+    "请在 DDS 批准后复查，选择匹配的表、授权、角色和条件。",
+    "DDS 画面で承認後に再確認し、テーブル、権限、ロール、条件が合う項目を選択してください。"
+  ],
+  "sequence.noGrant": [
+    "대상 테이블의 역할별 SELECT 권한을 찾지 못했습니다.",
+    "No matching role SELECT grants found.",
+    "未找到匹配的角色 SELECT 授权。",
+    "対象のロール別 SELECT 権限がありません。"
+  ],
+  "sequence.useGrant": [
+    "이 정책으로 검증",
+    "Check this policy",
+    "验证此策略",
+    "このポリシーを確認"
+  ],
+  "sequence.changed": [
+    "대상이나 설정이 바뀌었습니다. 다시 확인하세요.",
+    "Target or settings changed. Check again.",
+    "对象或配置已更改，请复查。",
+    "対象または設定が変更されました。再確認してください。"
+  ],
+  "sequence.summary": [
+    "외부 클라이언트에서 지금 검증하고 요약 파일을 선택하세요. 파일에는 DB와 정책 버전이 없으므로 같은 대상인지 직접 확인해야 합니다.",
+    "Run the external check now and select its summary. Confirm the target yourself because the file lacks database and policy versions.",
+    "请立即在外部验证并选择摘要文件。文件无数据库和策略版本，需手动确认对象。",
+    "外部で検証し要約ファイルを選択してください。DB とポリシーの版を含まないため対象の確認が必要です。"
+  ],
+  "sequence.pending": [
+    "예제, 이전 결과 또는 일부 누락된 검증은 완료로 처리하지 않습니다.",
+    "Example, older or incomplete checks remain pending.",
+    "示例、旧结果或不完整的验证仍待处理。",
+    "例、過去の結果、未確認項目を含む検証は保留します。"
+  ],
+  "sequence.mismatch": [
+    "결과가 기준과 다릅니다. 외부에서 다시 검증하세요.",
+    "Results differ. Recheck externally.",
+    "结果不符，请重新在外部验证。",
+    "結果が異なります。外部で再検証してください。"
+  ],
+  "sequence.sameScope": [
+    "동일한 환경과 정책으로 검증한 결과입니다",
+    "I verified the same environment and policy",
+    "确认是相同环境和策略的结果",
+    "同じ環境とポリシーの検証結果です"
+  ],
+  "sequence.externalOk": [
+    "외부 요약 일치 · 대상은 사용자 확인 · {0}",
+    "Summary matched · target confirmed by user · {0}",
+    "摘要一致 · 用户已确认对象 · {0}",
+    "外部要約一致 · 対象はユーザー確認 · {0}"
+  ],
+  "sequence.owner": [
+    "실습 계정의 본인 스키마가 필요합니다. 계정을 전환한 뒤 남은 작업을 다시 요청하세요.",
+    "Use the lab account’s own schema. After switching accounts, request the remaining steps again.",
+    "请使用实习账号自己的方案。切换账号后重新请求剩余步骤。",
+    "実習アカウントのスキーマが必要です。切り替え後に残りを再度依頼してください。"
+  ],
+  "sequence.failed": [
+    "현재 단계를 확인하지 못해 중단했습니다. 대상과 권한을 확인한 뒤 재개하세요.",
+    "Could not verify this step. Check the target and permissions, then resume.",
+    "无法确认当前步骤。检查对象和权限后继续。",
+    "この手順を確認できません。対象と権限を確認後に再開してください。"
+  ],
+  "sequence.review": [
+    "순서를 확인하세요. 변경은 단계별로 승인하고, 중단한 작업은 이 화면에서 ‘재개’할 수 있습니다.",
+    "Check the order. Approve each change separately and resume paused work here.",
+    "请检查顺序。逐步批准更改，可在此页继续暂停的任务。",
+    "順序を確認し、変更ごとに承認してください。中断した作業はこの画面で再開できます。"
+  ]
+}

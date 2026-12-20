@@ -51,8 +51,9 @@ public final class SelectAiTest {
             boolean running,Outcome latest,ExecutionResult execution,Outcome prompt,SelectAiReview.Result review,
             List<String> schemas,String evidenceSchema,SelectAiEvidence.Snapshot evidence,SelectAiInspection.Snapshot inspection,
             SelectAiResultReview.Result resultReview) {}
-    public record ExecutionPreview(String token,String resultId,String sql,String hash,List<String> tables,Instant expires) {
-        public ExecutionPreview { tables=List.copyOf(tables); }
+    public record AggregationCheck(String code,String expression,String relation) {}
+    public record ExecutionPreview(String token,String resultId,String sql,String hash,List<String> tables,Instant expires,List<AggregationCheck> aggregationChecks) {
+        public ExecutionPreview { tables=List.copyOf(tables);aggregationChecks=List.copyOf(aggregationChecks); }
     }
     public record Execution(ExecutionPreview preview,AiAssistant.Profile profile,SelectAiEvidence.Snapshot evidence) {}
     public record ProblemSave(String token,String resultId,Outcome outcome,Outcome prompt,SelectAiInspection.Snapshot inspection,Instant expires) {}
@@ -177,16 +178,20 @@ public final class SelectAiTest {
         }
         public synchronized ExecutionPreview prepareExecution(String id,com.dbcompanion.service.SelectAiReadSql.Checked checked,Instant now){
             var result=executable(id);cancelPrepared();review.cancelPrepared();resultReview.cancelPrepared();
+            execution=null;
+            if(!com.dbcompanion.service.SelectAiReadSql.check(result.text()).sql().equals(checked.sql()))throw staleExecution();
             // Reuse display-only references; execution never depends on parser support.
             List<String> tables=result.sqlReferences()==null?List.of():result.sqlReferences().tables().stream()
                     .map(com.dbcompanion.service.SelectAiSqlReferences.Table::sqlName).toList();
-            var preview=new ExecutionPreview(UUID.randomUUID().toString(),id,checked.sql(),com.dbcompanion.service.OntologyQueryService.hash(checked.sql()),tables,now.plusSeconds(600));
+            var checks=com.dbcompanion.service.SelectAiAggregation.review(result,checked);
+            var preview=new ExecutionPreview(UUID.randomUUID().toString(),id,checked.sql(),com.dbcompanion.service.OntologyQueryService.hash(checked.sql()),tables,now.plusSeconds(600),checks);
             execution=new Execution(preview,result.profile(),result.evidence());return preview;
         }
         public synchronized Execution consumeExecution(String token,boolean confirmed,Instant now){
             idle();if(!confirmed)throw new AiAssistant.Failure(400,"aitest.executeConsent","SQL 검토·조회 실행 확인이 필요합니다.");
             if(execution==null||!Objects.equals(execution.preview().token(),token))throw staleExecution();
-            var value=execution;execution=null;executable(value.preview().resultId());
+            var value=execution;execution=null;var current=executable(value.preview().resultId());
+            if(!value.profile().equals(current.profile())||!value.preview().sql().equals(com.dbcompanion.service.SelectAiReadSql.check(current.text()).sql()))throw staleExecution();
             if(!now.isBefore(value.preview().expires()))throw staleExecution();resultReview.clear();running=true;return value;
         }
         public synchronized ExecutionResult executionResult(){return executionResult;}

@@ -12,6 +12,10 @@ public final class OntologyPlanContext {
             OntologyQuestionGrounding.Result grounding,List<OntologyRelations.Relation> candidates,JsonMapper json){
         var terms=grounding==null?List.<BusinessGlossary.Term>of():grounding.terms();
         var names=new LinkedHashSet<String>();
+        var available=new HashSet<String>();
+        data.entries().forEach(e->available.add(e.document().source().table()));
+        terms.stream().filter(t->t.rdf()!=null).flatMap(t->t.rdf().mappings().stream())
+                .filter(m->data.schema().equals(m.schema())&&available.contains(m.table())).forEach(m->names.add(m.table()));
         String explicit=search.question()+"\n"+terms.stream().map(t->t.definition()+"\n"+t.criteria()).reduce("",(a,b)->a+"\n"+b);
         // Match complete known identifiers only. This extracts references, never executes dictionary SQL.
         data.entries().forEach(e->{String name=e.document().source().table();
@@ -24,7 +28,8 @@ public final class OntologyPlanContext {
         var sources=data.entries().stream().filter(e->names.contains(e.document().source().table())).map(e->Map.of("name",e.document().source().table(),"state",e.state(),"concept",e.document().meaning().concept())).toList();
         var payload=new LinkedHashMap<String,Object>();
         payload.put("originalQuestion",search.question());
-        payload.put("dictionaryEvidence",terms.stream().map(t->Map.of("id",t.id(),"revision",t.revision(),"term",t.term(),"definition",t.definition(),"criteria",t.criteria())).toList());
+        var scope=ReviewedSql.scope(search,data.entries().stream().filter(e->names.contains(e.document().source().table())).toList());
+        payload.put("dictionaryEvidence",OntologyQuestionGrounding.selectedEvidence(grounding,scope));
         payload.put("availableSources",sources);
         // Route evidence is retained once; reference histories and capture metadata are not needed here.
         payload.put("routes",routes);

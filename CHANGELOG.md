@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.25
+
+- Guide natural-language setup and follow-up queries through the workbench. Review Select AI and Agent settings before applying them.
+- Check aggregations and business definitions, select issues for another SQL preview and review the regenerated query.
+- Compare saved questions with fresh executions, one at a time or in groups of up to 20. Report improvements and regressions separately.
+- Compare redacted access results from an external MCP client. Authentication and tool calls stay with that client.
+- Invalidate cancelled practice data and SCOTT installation previews. See [validation scope](docs/validation.md#010-alpha25).
+
 ## 0.1.0-alpha.24
 
 - Fix mapped SQL lookup for blank-padded Oracle SQL IDs.

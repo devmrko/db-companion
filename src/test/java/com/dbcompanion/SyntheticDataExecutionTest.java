@@ -1,6 +1,7 @@
 package com.dbcompanion;
 
 import com.dbcompanion.common.db.*;
+import com.dbcompanion.controller.SyntheticDataController;
 import com.dbcompanion.model.*;
 import com.dbcompanion.model.SyntheticData.*;
 import com.dbcompanion.repository.AppRecordRepository;
@@ -21,12 +22,55 @@ class SyntheticDataExecutionTest {
     static final JsonMapper JSON=new JsonMapper();
     Input input(){return new Input("sample","count","synthetic only","2026-01-01","2026-01-02","TRY_",42L,List.of(new Table("DATA",3,List.of(new Column("STATUS",Kind.CHOICE,List.of("OK","CANCEL"),null,null,null)))));}
     PoolSession session(String owner){var s=new PoolSession(new HikariDataSource(),"LOW",()->{});s.initialize(new DatabaseSession(new DatabaseInfo(owner,owner,"LOW","TEST"),List.of(owner)));return s;}
+    @Test void previewMatchesThePracticeExampleBeforeAnyDdl(){
+        var db=new Db();
+        var service=new SyntheticDataService(db.source,new Records(db.source),JSON);
+        try(var session=session("APP")){
+            var plan=service.preview(session,input());
+            assertThat(plan.input()).isEqualTo(input());
+            assertThat(plan.samples().get("TRY_DATA")).containsExactly(
+                List.of(BigDecimal.ONE,"OK"),List.of(BigDecimal.valueOf(2),"CANCEL"),List.of(BigDecimal.valueOf(3),"OK"));
+            assertThat(plan.sql()).containsExactly(
+                "CREATE TABLE \"TRY_DATA\" (\n  \"ID\" NUMBER PRIMARY KEY,\n  \"STATUS\" VARCHAR2(256 CHAR) NOT NULL\n)",
+                "INSERT INTO \"TRY_DATA\" (\"ID\",\"STATUS\") VALUES (?,?)",
+                "SELECT \"ID\",\"STATUS\" FROM \"TRY_DATA\" ORDER BY \"ID\"");
+            assertThat(db.ddl).isZero();
+        }
+    }
     @Test void consentAndOneUseTokenProtectActualCreation(){var db=new Db();var records=new Records(db.source);var service=new SyntheticDataService(db.source,records,JSON);try(var s=session("APP")){
         var rejected=service.preview(s,input());assertThat(db.ddl).isZero();
         assertThatThrownBy(()->service.apply(s,new SyntheticDataService.Apply(rejected.token(),false))).isInstanceOf(IllegalArgumentException.class);assertThat(db.ddl).isZero();
         var plan=service.preview(s,input());var result=service.apply(s,new SyntheticDataService.Apply(plan.token(),true));assertThat(result.get("state")).isEqualTo("SUCCEEDED");assertThat(records.state).isEqualTo("SUCCEEDED");assertThat(db.ddl).isEqualTo(1);assertThat(db.commits).isEqualTo(1);
         var token=plan.token();assertThatThrownBy(()->service.apply(s,new SyntheticDataService.Apply(token,true))).isInstanceOf(IllegalArgumentException.class);assertThat(db.ddl).isEqualTo(1);
     }}
+    @Test void onlyThisSessionsMatchingPreviewIsCancelledAndItsConditionsSurvive(){
+        var db=new Db();
+        var service=new SyntheticDataService(db.source,new Records(db.source),JSON);
+        var controller=new SyntheticDataController(service);
+        var request=new org.springframework.mock.web.MockHttpServletRequest();
+        try(var session=session("APP");var other=session("APP")){
+            var first=service.preview(session,input());
+            var cancel=new SyntheticDataController.Cancel(first.token());
+            assertThat(controller.cancel(cancel,request).getStatusCode().value()).isEqualTo(401);
+            request.getSession().setAttribute(PoolSession.ATTRIBUTE,other);
+            assertThat(controller.cancel(cancel,request).getBody()).isEqualTo(Map.of("cancelled",false));
+            request.getSession().setAttribute(PoolSession.ATTRIBUTE,session);
+            int connections=db.connections;
+            assertThat(controller.cancel(cancel,request).getBody()).isEqualTo(Map.of("cancelled",true));
+            assertThat(controller.cancel(cancel,request).getBody()).isEqualTo(Map.of("cancelled",false));
+            assertThat(db.connections).isEqualTo(connections);
+            assertThat(service.draft(session)).isEqualTo(input());
+            var previous=new SyntheticDataService.Apply(first.token(),true);
+            assertThatThrownBy(()->service.apply(session,previous)).isInstanceOf(IllegalArgumentException.class);
+            var fresh=service.preview(session,service.draft(session));
+            assertThat(fresh.token()).isNotEqualTo(first.token());
+            assertThat(controller.cancel(cancel,request).getBody()).isEqualTo(Map.of("cancelled",false));
+            assertThatThrownBy(()->service.apply(session,previous)).isInstanceOf(IllegalArgumentException.class);
+            assertThat(db.ddl).isZero();
+            assertThat(service.apply(session,new SyntheticDataService.Apply(fresh.token(),true)).get("state")).isEqualTo("SUCCEEDED");
+            assertThat(db.ddl).isEqualTo(1);
+        }
+    }
     @Test void changedDraftAndOtherSessionCannotReusePreview(){var db=new Db();var service=new SyntheticDataService(db.source,new Records(db.source),JSON);try(var s=session("APP");var other=session("APP")){
         var plan=service.preview(s,input());assertThatThrownBy(()->service.apply(other,new SyntheticDataService.Apply(plan.token(),true))).isInstanceOf(IllegalArgumentException.class);
         service.prepare(s,input());assertThatThrownBy(()->service.apply(s,new SyntheticDataService.Apply(plan.token(),true))).isInstanceOf(IllegalArgumentException.class);assertThat(db.ddl).isZero();

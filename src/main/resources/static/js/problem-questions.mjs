@@ -1,25 +1,18 @@
+import {redactDiagnostic} from './diagnostic-secrets.mjs';
+export {redactDiagnostic};
 import {assistantApi,assistantPost} from './ai-assistant.mjs';
 import {t} from './i18n.mjs';
 import './select-ai-batch.mjs';
 import {mountProblemEvaluation} from './problem-evaluation.mjs';
 import {mountRecovery} from './problem-recovery.mjs';
+import {attemptFacts} from './business-baseline.mjs';
+import {mountBusinessBaseline,retestSource} from './business-baseline-panel.mjs';
 
-const problemStatuses={RECEIVED:['received','접수','is-received'],UNDER_REVIEW:['underReview','검토 중','is-under-review'],REVIEWED:['reviewed','검토 완료','is-reviewed'],ON_HOLD:['onHold','보류','is-on-hold']};
-export const problemStatusLabel=status=>{const value=problemStatuses[status];return value?t('problemQuestion.status.'+value[0],value[1]):String(status??'—');};
-export const problemStatusClass=status=>problemStatuses[status]?.[2]??'';
-export const problemStorageView=state=>({
-  ready:state==='READY',canSetup:state==='MISSING',
-  message:state==='READY'?t('problemQuestion.storageReady','문제 질문 저장소 준비 완료 (DBC_APP_RECORD)')
-    :state==='MISSING'?t('problemQuestion.storageMissing','문제 질문 저장소(DBC_APP_RECORD)가 아직 없습니다. 저장소를 준비한 후 다시 확인해 주세요.')
-    :state==='MISMATCH'?t('problemQuestion.storageMismatch','DBC_APP_RECORD의 구조가 앱 요구사항과 다릅니다. 기존 테이블을 변경하지 않았습니다. 관리자에게 확인해 주세요.')
-    :t('problemQuestion.storageUnavailable','문제 질문 저장소의 상태를 확인하지 못했습니다. 연결과 조회 권한을 확인한 뒤 다시 시도해 주세요.')
-});
+import {problemStatusLabel,problemStatusClass,problemStorageView} from './problem-status.mjs';
+export {problemStatusLabel,problemStatusClass,problemStorageView};
 const uiElement=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
 
-export const redactDiagnostic=value=>String(value??'')
-  .replace(/-----BEGIN [^-]*(?:PRIVATE KEY|CERTIFICATE)[^-]*-----[\s\S]*?-----END [^-]*(?:PRIVATE KEY|CERTIFICATE)[^-]*-----/gi,'[REDACTED PEM]')
-  .replace(/(^\s*(?:authorization|cookie)\s*:\s*).*$|("(?:authorization|cookie|password|passwd|secret|token|credential|private[_ -]?key|wallet|api[_ -]?key|oracle[_ -]?(?:password|wallet(?:[_ -]?path)?))"\s*:\s*)"(?:\\.|[^"\\])*"/gim,(all,header,jsonKey)=>header?`${header}[REDACTED]`:`${jsonKey}"[REDACTED]"`)
-  .replace(/(^\s*(?:password|passwd|secret|token|credential|private[ _-]?key|wallet|api[_ -]?key|oracle[_ -]?(?:password|wallet(?:[_ -]?path)?))\s*[:=]\s*)(?:"[^"]*"|'[^']*'|.*)$/gim,'$1[REDACTED]');
+
 export const diagnosticMarkdown=(detail,include={question:true,sql:true,error:true,options:true,prompt:true,metadata:true,feedback:true})=>{
   const p=detail.parent, lines=[`# Select AI problem question`, '', `- Status: ${p.status}`, `- Created: ${p.createdAt}`, '', '## Question', redactDiagnostic(p.question), '', '## Problem description', redactDiagnostic(p.description), '', '## Expected behavior', redactDiagnostic(p.expected)];
   if(!include.question)lines.splice(4);if(include.sql&&p.expectedSql)lines.push('','## Expected SQL (user supplied)','```sql',redactDiagnostic(p.expectedSql),'```');
@@ -45,11 +38,36 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-problem-questi
   const get=name=>root.querySelector(`[data-problem-${name}]`),csrf=get('csrf');let selected=null,storageReady=false,checkingStorage=false;
   mountProblemEvaluation(root,csrf);
   mountRecovery(root,csrf);
+  mountBusinessBaseline(root);
   root.addEventListener('problem-reload',async event=>{try{const id=event.detail.id;if(selected?.parent.id!==id)return;renderDetail(await assistantApi('/ai-test/problems/detail?'+new URLSearchParams({id})));await list();}catch(ex){message(ex.message,true);}});
   const post=(path,data)=>assistantApi('/ai-test/problems'+path,assistantPost(csrf,data));
   const message=(value,error=false)=>{get('message').textContent=value;get('message').className=error?'app-alert is-error':'app-filter-message';};
   const field=name=>root.querySelector(`[data-attempt-${name}]`);
-  function renderDetail(value){clearSavedComparison(get('comparison'));selected=value;const host=get('detail');host.hidden=false;host.replaceChildren();const heading=document.createElement('h3');heading.textContent=value.parent.question;host.append(heading);const editor=document.createElement('div'),status=document.createElement('select'),retained=document.createElement('input'),save=document.createElement('button');for(const name of ['RECEIVED','UNDER_REVIEW','REVIEWED','ON_HOLD'])status.append(new Option(problemStatusLabel(name),name));status.value=value.parent.status;retained.type='checkbox';retained.checked=value.parent.retained;save.type='button';save.className='btn app-btn app-btn-quiet';save.textContent=t('problemQuestion.saveState','상태·보존 저장');save.addEventListener('click',async()=>{try{const parent=await post('/update?id='+encodeURIComponent(value.parent.id),{status:status.value,retained:retained.checked,expectedUpdatedAt:value.parent.updatedAt});renderDetail({...value,parent});await list();}catch(ex){message(ex.message,true);}});editor.className='workbench-actions';status.className='form-select';status.setAttribute('aria-label',t('problemQuestion.status','상태'));const retainedLabel=uiElement('label',undefined,'workbench-check');retainedLabel.append(retained,document.createTextNode(t('problemQuestion.retained','보존')));const statusLabel=uiElement('label');statusLabel.append(status);editor.append(statusLabel,retainedLabel,save);host.append(heading,editor);const meta=document.createElement('p');meta.className='app-filter-message';meta.textContent=t('workbench.attemptSummary','{0} · 실행 기록 {1}건',problemStatusLabel(value.parent.status),value.attempts.filter(a=>a.snapshotKind!=="MANUAL_RECOVERY").length);host.append(meta);for(const attempt of value.attempts.filter(a=>a.snapshotKind!=="MANUAL_RECOVERY")){const block=document.createElement('details'),summary=document.createElement('summary'),pick=document.createElement('input');pick.type='checkbox';pick.dataset.attemptId=attempt.id;pick.setAttribute('aria-label',t('problemQuestion.pickCompare','비교할 실행 기록 선택'));summary.append(pick,document.createTextNode(` ${new Date(attempt.capturedAt).toLocaleString()} · ${attempt.profile||t('problemQuestion.profileMissing','profile not recorded')}`));block.append(summary);const pre=document.createElement('pre');pre.className='app-preview-value';const snapshot=name=>attemptObservation(attempt,name).value;const status=name=>{const v=attemptObservation(attempt,name);return `${v.availability} · ${v.checkedAt||t('problemQuestion.timeUnknown','조회 시각 미확인')}`;};pre.textContent=[attempt.input,attempt.conditions&&`confirmed conditions:\n${attempt.conditions}`,attempt.sql,attempt.error,...['options','prompt','metadata','feedback'].flatMap(name=>[`${name}: ${status(name)}`,snapshot(name)])].filter(Boolean).join('\n\n');block.append(pre);host.append(block);}field('parent').value=value.parent.id;get('attempt-card').hidden=false;get('actions').hidden=false;root.dispatchEvent(new CustomEvent('problem-detail',{detail:value}));}
+  function renderDetail(value){clearSavedComparison(get('comparison'));selected=value;const host=get('detail');host.hidden=false;host.replaceChildren();const heading=document.createElement('h3');heading.textContent=value.parent.question;host.append(heading);const editor=document.createElement('div'),status=document.createElement('select'),retained=document.createElement('input'),save=document.createElement('button');for(const name of ['RECEIVED','UNDER_REVIEW','REVIEWED','ON_HOLD'])status.append(new Option(problemStatusLabel(name),name));status.value=value.parent.status;retained.type='checkbox';retained.checked=value.parent.retained;save.type='button';save.className='btn app-btn app-btn-quiet';save.textContent=t('problemQuestion.saveState','상태·보존 저장');save.addEventListener('click',async()=>{try{const parent=await post('/update?id='+encodeURIComponent(value.parent.id),{status:status.value,retained:retained.checked,expectedUpdatedAt:value.parent.updatedAt});renderDetail({...value,parent});await list();}catch(ex){message(ex.message,true);}});editor.className='workbench-actions';status.className='form-select';status.setAttribute('aria-label',t('problemQuestion.status','상태'));const retainedLabel=uiElement('label',undefined,'workbench-check');retainedLabel.append(retained,document.createTextNode(t('problemQuestion.retained','보존')));const statusLabel=uiElement('label');statusLabel.append(status);editor.append(statusLabel,retainedLabel,save);host.append(heading,editor);
+    if(value.attempts.some(item=>attemptFacts(item).revisionSide==='AFTER')){
+      host.append(uiElement('strong',t('problemQuestion.description','문제 설명')),
+        uiElement('p',value.parent.description,'text-break'),
+        uiElement('strong',t('baseline.expected','기준값')),
+        uiElement('pre',value.parent.expected,'app-preview-value'));
+    }
+    const meta=document.createElement('p');meta.className='app-filter-message';meta.textContent=t('workbench.attemptSummary','{0} · 실행 기록 {1}건',problemStatusLabel(value.parent.status),value.attempts.filter(a=>a.snapshotKind!=="MANUAL_RECOVERY").length);host.append(meta);for(const attempt of value.attempts.filter(a=>a.snapshotKind!=="MANUAL_RECOVERY")){const block=document.createElement('details'),summary=document.createElement('summary'),pick=document.createElement('input');pick.type='checkbox';pick.dataset.attemptId=attempt.id;pick.setAttribute('aria-label',t('problemQuestion.pickCompare','비교할 실행 기록 선택'));summary.append(pick,document.createTextNode(` ${new Date(attempt.capturedAt).toLocaleString()} · ${attempt.profile||t('problemQuestion.profileMissing','profile not recorded')}`));block.append(summary);
+      const facts=attemptFacts(attempt);
+      if(retestSource(value,attempt.id)){
+        const run=uiElement('a',t('baseline.retest','이 질문 다시 시험'),'btn app-btn app-btn-secondary');
+        run.href='/ai-test?'+new URLSearchParams({problem:value.parent.id,attempt:attempt.id});
+        run.dataset.retestAttempt=attempt.id;
+        block.append(run);
+      }
+      if(facts.revisionSide){
+        const key=facts.revisionSide==='BEFORE'?'before':'after';
+        summary.append(document.createTextNode(' · '+t('ontology.query.checks.'+key,key)));
+        if(facts.revisionSide==='AFTER'&&facts.archiveId){
+          const link=uiElement('a',t('baseline.archive','보관 결과 확인 ↗'),'app-link');
+          link.href='/ai-executions/results?id='+encodeURIComponent(facts.archiveId);
+          block.append(link);
+        }
+      }
+      const pre=document.createElement('pre');pre.className='app-preview-value';const snapshot=name=>attemptObservation(attempt,name).value;const status=name=>{const v=attemptObservation(attempt,name);return `${v.availability} · ${v.checkedAt||t('problemQuestion.timeUnknown','조회 시각 미확인')}`;};pre.textContent=[attempt.input,attempt.conditions&&`confirmed conditions:\n${attempt.conditions}`,attempt.sql,attempt.error,...['options','prompt','metadata','feedback'].flatMap(name=>[`${name}: ${status(name)}`,snapshot(name)])].filter(Boolean).join('\n\n');block.append(pre);host.append(block);}field('parent').value=value.parent.id;get('attempt-card').hidden=false;get('actions').hidden=false;root.dispatchEvent(new CustomEvent('problem-detail',{detail:value}));}
   async function list(before=''){
     try{
       const page=await assistantApi('/ai-test/problems/list?'+new URLSearchParams({before}));
@@ -111,5 +129,14 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-problem-questi
   get('export-download').addEventListener('click',()=>{if(!selected)return;const safe=redactDiagnostic(get('export-preview').value),blob=new Blob([safe],{type:'text/markdown;charset=utf-8'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=`select-ai-problem-${selected.parent.id}.md`;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),0);});
   get('compare').addEventListener('click',async()=>{if(!selected)return;const ids=[...get('detail').querySelectorAll('[data-attempt-id]:checked')].map(node=>node.dataset.attemptId);if(ids.length!==2){message(t('problemQuestion.compareSelect','비교할 실행 기록 두 건을 선택해 주세요.'),true);return;}try{const parentId=selected.parent.id;const result=await post('/compare',{parentId,leftId:ids[0],rightId:ids[1]}),host=get('comparison');if(selected?.parent.id!==parentId)return;host.hidden=false;host.textContent=JSON.stringify(result,null,2);}catch(ex){message(ex.message,true);}});
   get('delete').addEventListener('click',async()=>{if(!selected)return;try{const preview=await post('/delete-preview',{ids:[selected.parent.id],confirmed:false,records:0,attempts:0,fingerprint:''});if(!confirm(`문제 ${preview.records}건과 실행 기록 ${preview.attempts}건, 평가 ${preview.evaluations??0}건을 삭제하시겠습니까?`))return;await post('/delete',{ids:preview.ids,confirmed:true,records:preview.records,attempts:preview.attempts,fingerprint:preview.fingerprint});selected=null;root.dispatchEvent(new CustomEvent('problem-detail',{detail:null}));clearSavedComparison(get('comparison'));get('detail').hidden=true;get('attempt-card').hidden=true;get('actions').hidden=true;message('선택 자료를 삭제했습니다.');await list();}catch(ex){message(ex.message,true);}});
-  status();
+  status().then(async()=>{
+    const id=new URLSearchParams(location.search).get('id');
+    if(!storageReady||!id||selected)return;
+    try{
+      const value=await assistantApi('/ai-test/problems/detail?'+new URLSearchParams({id}));
+      if(storageReady&&!selected&&value.parent.id===id){
+        renderDetail(value);get('detail').scrollIntoView({block:'start'});
+      }
+    }catch(ex){message(ex.message,true);}
+  });
 });

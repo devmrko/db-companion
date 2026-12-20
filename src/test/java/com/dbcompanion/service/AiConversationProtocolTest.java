@@ -78,4 +78,13 @@ class AiConversationProtocolTest {
         assertThrows(IllegalArgumentException.class,()->AiConversationService.validateInput(new AiConversationService.Input("x".repeat(2001),"P","v",true,json.readTree("{}")),json));
         assertDoesNotThrow(()->AiConversationService.validateInput(new AiConversationService.Input("뭘로 넣는 게 좋아?","P","v",true,json.readTree("{\"creation\":{\"stage\":\"name\"}}")),json));
     }
+    @Test void sensitiveToolEvidenceStopsBeforeAnySecondModelCall(){
+        var count=new java.util.concurrent.atomic.AtomicInteger();
+        var error=assertThrows(IllegalArgumentException.class,()->AiConversationProtocol.run("ask",
+                new tools.jackson.databind.json.JsonMapper(),java.util.Set.of("profiles.list"),
+                prompt->{count.incrementAndGet();return "{\"type\":\"tool_call\",\"name\":\"profiles.list\",\"arguments\":{}}";},
+                (tool,args)->java.util.Map.of("rows",java.util.List.of(java.util.Map.of("api_key","SYNTHETIC_MARKER")))));
+        assertEquals("CONVERSATION_SENSITIVE",error.getMessage());
+        assertEquals(1,count.get());
+    }
 }

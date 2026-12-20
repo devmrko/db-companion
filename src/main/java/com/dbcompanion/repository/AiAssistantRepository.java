@@ -14,6 +14,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AiAssistantRepository {
     private final JdbcTemplate jdbc;
+    public List<String> sessionPrivileges(){
+        return jdbc.queryForList("SELECT PRIVILEGE FROM SESSION_PRIVS ORDER BY PRIVILEGE",String.class);
+    }
     public String maxTokens(String profile){
         var values=jdbc.query("SELECT ATTRIBUTE_VALUE FROM USER_CLOUD_AI_PROFILE_ATTRIBUTES WHERE PROFILE_NAME=? AND ATTRIBUTE_NAME='max_tokens'",(r,n)->r.getString(1),profile);
         return values.isEmpty()?null:values.getFirst();

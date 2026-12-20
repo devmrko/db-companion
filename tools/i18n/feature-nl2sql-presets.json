@@ -1,0 +1,320 @@
+{
+  "nlPreset.title": [
+    "NL2SQL 호출 설정",
+    "NL2SQL call settings",
+    "NL2SQL 调用设置",
+    "NL2SQL 呼び出し設定"
+  ],
+  "nlPreset.changed": [
+    "대상 또는 값이 바뀌었습니다. 다시 미리보기 하세요.",
+    "The target or value changed. Preview again.",
+    "目标或值已更改。请重新预览。",
+    "対象または値が変更されました。再プレビューしてください。"
+  ],
+  "nlPreset.required": [
+    "대상과 선택 항목에 필요한 값을 확인하세요.",
+    "Check the target and required values.",
+    "请检查目标和必填项。",
+    "対象と必須項目を確認してください。"
+  ],
+  "nlPreset.unsupported": [
+    "현재 계정에서 시맨틱 소스를 연결할 수 없습니다.",
+    "This account cannot attach semantic sources.",
+    "此账户无法关联语义源。",
+    "このアカウントではセマンティックソースを接続できません。"
+  ],
+  "nlPreset.history": [
+    "객체 이력 저장소를 먼저 준비하세요.",
+    "Set up object history first.",
+    "请先设置对象历史记录。",
+    "先にオブジェクト履歴を設定してください。"
+  ],
+  "nlPreset.objects": [
+    "먼저 프로필에서 허용할 개별 테이블이나 뷰를 지정하세요.",
+    "First list individual tables or views in the profile.",
+    "请先在配置中指定各个表或视图。",
+    "先にプロファイルで個々の表またはビューを指定してください。"
+  ],
+  "nlPreset.sqlOnly": [
+    "기존 SQL 도구와 해당 도구에서 사용할 수 있는 프로필을 선택하세요.",
+    "Choose an existing SQL tool and an available profile.",
+    "请选择现有 SQL 工具和可用配置。",
+    "既存の SQL ツールと使用可能なプロファイルを選択してください。"
+  ],
+  "nlPreset.extra": [
+    "추가 매개변수가 있는 도구는 개별 도구 편집 화면에서 확인하세요.",
+    "Review tools with extra parameters in the individual tool editor.",
+    "有其他参数的工具请在单独的工具编辑器中检查。",
+    "追加パラメータがあるツールは個別編集画面で確認してください。"
+  ],
+  "nlPreset.uncertain": [
+    "저장 결과 미확인",
+    "Save unconfirmed",
+    "保存未确认",
+    "保存未確認"
+  ],
+  "nlPreset.basic": [
+    "기본 NL2SQL",
+    "Basic NL2SQL",
+    "基本 NL2SQL",
+    "基本 NL2SQL"
+  ],
+  "nlPreset.knowledge": [
+    "업무 지식 기반 NL2SQL",
+    "Business knowledge NL2SQL",
+    "业务知识 NL2SQL",
+    "業務知識 NL2SQL"
+  ],
+  "nlPreset.advanced": [
+    "고급 NL2SQL",
+    "Advanced NL2SQL",
+    "高级 NL2SQL",
+    "高度な NL2SQL"
+  ],
+  "nlPreset.restricted": [
+    "보안 강화 NL2SQL",
+    "Restricted NL2SQL",
+    "受限 NL2SQL",
+    "制限付き NL2SQL"
+  ],
+  "nlPreset.custom": [
+    "사용자 정의",
+    "Custom",
+    "自定义",
+    "カスタム"
+  ],
+  "nlPreset.relations": [
+    "키 관계 정보 포함",
+    "Include key relationships",
+    "包含键关系",
+    "キーの関係を含める"
+  ],
+  "nlPreset.source": [
+    "업무 용어 소스 연결",
+    "Attach a business glossary source",
+    "关联业务术语源",
+    "業務用語ソースを接続"
+  ],
+  "nlPreset.grain": [
+    "집계 단위와 중복·누락 위험 확인",
+    "Check aggregation level, duplication and omissions",
+    "检查汇总粒度、重复和遗漏风险",
+    "集計単位と重複・欠落のリスクを確認"
+  ],
+  "nlPreset.restrict": [
+    "기존 객체 목록으로 SQL 생성 범위 제한",
+    "Restrict SQL generation to the current object list",
+    "仅针对当前对象列表生成 SQL",
+    "現在のオブジェクト一覧に SQL 生成を限定"
+  ],
+  "nlPreset.clarify": [
+    "모호한 질문 되묻기",
+    "Clarify ambiguous questions",
+    "澄清含糊的问题",
+    "曖昧な質問を確認"
+  ],
+  "nlPreset.steps": [
+    "복잡한 질문을 나누어 처리하도록 작업 지침 추가",
+    "Add instructions to break down complex questions",
+    "添加分解复杂问题的任务指引",
+    "複雑な質問の分解をタスクに指示"
+  ],
+  "nlPreset.memory": [
+    "조회 프로필의 대화 저장 사용",
+    "Enable conversations for the query profile",
+    "启用查询配置的对话功能",
+    "照会プロファイルで会話を有効化"
+  ],
+  "nlPreset.busy": [
+    "확인 중…",
+    "Checking…",
+    "正在检查…",
+    "確認中…"
+  ],
+  "nlPreset.select": [
+    "선택하세요",
+    "Select",
+    "请选择",
+    "選択してください"
+  ],
+  "nlPreset.unverified": [
+    "설정 재조회 일치 · 실제 호출 미검증",
+    "Settings verified · Call not tested",
+    "设置已核对 · 调用未测试",
+    "設定を再確認済み · 呼び出し未検証"
+  ],
+  "nlPreset.resume": [
+    "외부 앱에서 사용자별로 고유한 conversation_id를 사용하세요. WAITING_FOR_HUMAN이면 같은 ID로 답변을 전달하세요. 팀 호출은 SQL 실행과 비용이 발생할 수 있습니다.",
+    "Use a distinct conversation_id per user. For WAITING_FOR_HUMAN, send the reply with the same ID. Team calls can execute SQL and incur costs.",
+    "每位用户使用不同的 conversation_id。遇到 WAITING_FOR_HUMAN 时使用相同 ID 提交回复。团队调用可能执行 SQL 并产生费用。",
+    "ユーザーごとに異なる conversation_id を使用します。WAITING_FOR_HUMAN の場合は同じ ID で返信します。チーム呼び出しで SQL 実行や費用が発生する場合があります。"
+  ],
+  "nlPreset.show": [
+    "외부 앱에서 질문을 바인딩해 SQL을 생성합니다. 모델 호출 비용이 발생합니다. 실행은 별도로 승인하세요.",
+    "Bind the question in your app to generate SQL. Model fees apply. Approve execution separately.",
+    "在应用中绑定问题以生成 SQL。模型调用会收费。执行需要单独批准。",
+    "アプリで質問をバインドして SQL を生成します。モデルの利用料がかかります。実行は別途承認してください。"
+  ],
+  "nlPreset.export": [
+    "호출 SQL 내보내기",
+    "Export call SQL",
+    "导出调用 SQL",
+    "呼び出し SQL を出力"
+  ],
+  "nlPreset.verify": [
+    "설정 재검증",
+    "Recheck settings",
+    "重新核对设置",
+    "設定を再確認"
+  ],
+  "nlPreset.test": [
+    "조회 프로필 테스트 열기",
+    "Open query profile test",
+    "打开查询配置测试",
+    "照会プロファイルのテストを開く"
+  ],
+  "nlPreset.testNote": [
+    "조회 화면에서 같은 프로필을 선택하세요. 팀 동작은 외부 호출 예제로 따로 확인하세요.",
+    "Select the same profile on the query page. Test the team separately with the external call example.",
+    "在查询页选择相同配置。使用外部调用示例单独测试团队。",
+    "照会画面で同じプロファイルを選択します。チームは外部呼び出し例で別途確認してください。"
+  ],
+  "nlPreset.waiting": [
+    "대기",
+    "Pending",
+    "等待中",
+    "待機中"
+  ],
+  "nlPreset.before": [
+    "현재 값",
+    "Current value",
+    "当前值",
+    "現在の値"
+  ],
+  "nlPreset.after": [
+    "변경할 값",
+    "Proposed value",
+    "拟应用的值",
+    "変更後の値"
+  ],
+  "nlPreset.impact": [
+    "같은 프로필·도구를 쓰는 다른 호출에도 영향을 줍니다. 순서대로 저장하며 실패해도 앞서 저장된 값은 남습니다. 이전 값은 해당 객체의 변경 이력에서 확인하세요.",
+    "Other callers sharing the profile or tool are affected. Changes are saved in order. Earlier saves remain if a later step fails. See object history for prior values.",
+    "更改会影响共享配置或工具的调用。按顺序保存。失败时保留之前的更改。请在对象历史记录中查看旧值。",
+    "同じプロファイルやツールを使う呼び出しにも影響します。順番に保存し、途中で失敗しても保存済みの変更は残ります。以前の値は履歴で確認してください。"
+  ],
+  "nlPreset.accept": [
+    "선택한 대상과 변경 내용을 검토했고 DB에 적용하는 데 동의합니다.",
+    "I reviewed the targets and changes and approve applying them to the database.",
+    "我已确认目标和更改，同意应用到数据库。",
+    "対象と変更内容を確認し、DB への適用に同意します。"
+  ],
+  "nlPreset.apply": [
+    "검토한 변경 적용",
+    "Apply reviewed changes",
+    "应用已核对的更改",
+    "確認済みの変更を適用"
+  ],
+  "nlPreset.saving": [
+    "저장 확인 중",
+    "Verifying save",
+    "正在确认保存",
+    "保存確認中"
+  ],
+  "nlPreset.verified": [
+    "재조회 일치",
+    "Verified",
+    "已核对",
+    "再確認済み"
+  ],
+  "nlPreset.stop": [
+    "중단했습니다. 실제 값과 이력을 확인한 뒤 다시 미리보기 하세요.",
+    "Stopped. Check the current values and history before previewing again.",
+    "已停止。请检查当前值与历史记录后重新预览。",
+    "中断しました。現在値と履歴を確認してから再プレビューしてください。"
+  ],
+  "nlPreset.cancel": [
+    "취소",
+    "Cancel",
+    "取消",
+    "キャンセル"
+  ],
+  "nlPreset.profile": [
+    "SQL 도구의 조회 프로필",
+    "SQL tool query profile",
+    "SQL 工具查询配置",
+    "SQL ツールの照会プロファイル"
+  ],
+  "nlPreset.preset": [
+    "프리셋",
+    "Preset",
+    "预设",
+    "プリセット"
+  ],
+  "nlPreset.sourceName": [
+    "활성 시맨틱 소스",
+    "Active semantic source",
+    "活动语义源",
+    "有効なセマンティックソース"
+  ],
+  "nlPreset.none": [
+    "사용 가능한 활성 소스가 없습니다.",
+    "No active sources are available.",
+    "没有可用的活动源。",
+    "有効なソースがありません。"
+  ],
+  "nlPreset.scope": [
+    "체크한 항목만 추가하거나 켭니다. 기존 설정은 자동으로 끄지 않습니다. 지침과 객체 목록은 접근 권한이나 실행 승인을 강제하지 않습니다.",
+    "Only selected options are added or enabled. Existing settings stay enabled. Instructions and object lists do not enforce access or execution approval.",
+    "仅添加或启用所选项。保留现有设置。指引与对象列表无法强制控制访问或执行审批。",
+    "選択項目だけを追加または有効にします。既存の設定は無効にしません。指示とオブジェクト一覧ではアクセス権や実行承認を強制できません。"
+  ],
+  "nlPreset.app": [
+    "재질문에는 답변을 돌려주는 앱이 필요합니다. 단계별 처리 지침은 별도 Task를 만들지 않습니다.",
+    "Clarification requires an app that returns replies. Step guidance does not create separate tasks.",
+    "追问需要应用返回答复。分步指引不会创建其他任务。",
+    "再質問には応答を返すアプリが必要です。手順の指示だけでは別のタスクを作成しません。"
+  ],
+  "nlPreset.direct": [
+    "재질문과 실행 전 승인은 호출 앱에서 처리하세요. Agent 설정은 에이전트 목록에서 시작합니다.",
+    "Handle clarification and execution approval in the calling app. Configure agents from the agent list.",
+    "请在调用应用处理追问和执行审批。从智能体列表配置智能体。",
+    "再質問と実行承認は呼び出し元で処理します。エージェント設定は一覧から開始してください。"
+  ],
+  "nlPreset.preview": [
+    "변경 내용과 SQL 미리보기",
+    "Preview changes and SQL",
+    "预览更改与 SQL",
+    "変更と SQL をプレビュー"
+  ],
+  "nlPreset.tools": [
+    "현재 작업에 연결된 도구",
+    "Tools attached to this task",
+    "此任务已关联的工具",
+    "このタスクに接続されたツール"
+  ],
+  "nlPreset.terms": [
+    "등록된 업무 용어와 정의 우선 사용",
+    "Prefer registered business terms and definitions",
+    "优先使用已登记的业务术语和定义",
+    "登録された業務用語と定義を優先"
+  ],
+  "nlPreset.grounding": [
+    "확인된 객체와 관계만 사용",
+    "Use only verified objects and relationships",
+    "仅使用已确认的对象和关系",
+    "確認済みのオブジェクトと関連のみ使用"
+  ],
+  "nlPreset.exportCaller": [
+    "Node.js 호출 예제 내보내기",
+    "Export Node.js call example",
+    "导出 Node.js 调用示例",
+    "Node.js 呼び出し例を出力"
+  ],
+  "nlPreset.caller": [
+    "앱에서 확인 질문과 선택지를 지정할 수 있습니다. 사용자별 DB 연결과 호출 승인은 앱에서 처리하세요.",
+    "The app can provide a clarification prompt and choices. Manage per-user connections and consent in the app.",
+    "应用可提供确认问题和选项。请在应用中管理每个用户的数据库连接和调用授权。",
+    "アプリから確認質問と選択肢を指定できます。ユーザーごとの DB 接続と呼び出しの承認はアプリで管理してください。"
+  ]
+}

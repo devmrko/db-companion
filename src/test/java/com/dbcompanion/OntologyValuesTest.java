@@ -100,6 +100,20 @@ class OntologyValuesTest {
         var state=new SelectAiEvidence.State();state.dataset("APP",false,()->data);var found=state.search("APP","EU","");
         assertThatThrownBy(()->state.choose(found.id(),found.routes().getFirst().id(),json)).isInstanceOf(Failure.class);assertThat(state.selected()).isNull();
     }
+    @Test void choosingAUniqueDisplayNameResolvesTheSharedAliasBeforeSqlPreparation(){
+        var entry=entry(List.of(binding("CODE","TEXT","P1","우수 고객",List.of("공통")),
+                binding("LABEL","TEXT","C1","공통",List.of("정기 주문"))));
+        var entries=List.of(entry);
+        assertThatThrownBy(()->OntologyValues.unambiguous(entries,"주문 조회\nCODE: 공통")).isInstanceOf(Failure.class);
+        for(var item:Map.of("CODE: \"우수 고객\"","P1","LABEL: \"정기 주문\"","C1").entrySet()){
+            var question="주문 조회\n"+item.getKey();
+            var search=OntologyInquiry.search(dataset(entries),question,"");
+            var chosen=OntologyInquiry.chooseRoute(search,search.routes().getFirst().id());
+            var mappings=json.readTree(OntologyInquiry.payload(chosen,entries,json)).path("approvedValueMappings");
+            assertThat(mappings).hasSize(1);
+            assertThat(mappings.get(0).path("mapping").path("value").asString()).isEqualTo(item.getValue());
+        }
+    }
     @Test void selectAiTestAndReviewerReceiveExplicitBindingsNotInventedFilters(){
         var e=entry(List.of(europe()));var state=new SelectAiEvidence.State();state.dataset("APP",false,()->dataset(List.of(e)));
         var found=state.search("APP","유럽","");var snapshot=state.choose(found.id(),found.routes().getFirst().id(),json);

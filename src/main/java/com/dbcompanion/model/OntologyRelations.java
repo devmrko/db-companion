@@ -88,7 +88,7 @@ public final class OntologyRelations {
         var d=entry.document();return new Table(d.source().table(),entry.documentId(),entry.revision(),entry.state(),d.meaning().concept(),d.meaning().description(),
             d.source().columns().stream().map(c->{var m=d.meaning().columns().get(c.name());var def=m.definition();return new Field(c.name(),c.dataType(),m.description(),def==null?"":def.label(),def==null?List.of():def.aliases(),"sensitive".equals(OntologyWizard.blocked(c,m)));}).toList(),d.source().keys());
     }
-    private static boolean targetKey(Key k){return Set.of("P","U").contains(k.type())&&"ENABLED".equals(k.status())&&"VALIDATED".equals(k.validated())&&!k.columns().isEmpty()&&k.columns().size()<=32;}
+    public static boolean targetKey(Key k){return Set.of("P","U").contains(k.type())&&"ENABLED".equals(k.status())&&"VALIDATED".equals(k.validated())&&!k.columns().isEmpty()&&k.columns().size()<=32;}
     private static Map<String,Field> fields(Table t){var out=new LinkedHashMap<String,Field>();t.columns().forEach(c->out.put(c.name(),c));return out;}
     public static Analysis analyze(String database,String schema,List<Entry> entries,String checkedAt){
         if(entries.size()>Ontology.GRAPH_TABLE_LIMIT)throw new Failure(413,"relationships.limit");

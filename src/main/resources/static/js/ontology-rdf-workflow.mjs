@@ -2,7 +2,7 @@ import {t} from './i18n.mjs';
 import {attachQueryGraph} from './ontology-query-graph.mjs';
 const label=key=>t('ontology.query.rdfFlow.'+key,key);
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e;};
-export function renderRdfWorkflow(host,summary,generate,edited=()=>{},submitLabel=label('generate')){
+export function renderRdfWorkflow(host,summary,generate,edited=()=>{},submitLabel=label('generate'),bindPaths){
   host.replaceChildren();
   host.append(node('h3',label('terms')));
   for(const rule of summary.rules){const box=node('p');box.append(node('strong',rule.term+' · '),node('span',rule.definition.match(/^[\s\S]*?[.!?。](?:\s|$)/)?.[0]?.trim()||rule.definition));host.append(box);}
@@ -27,9 +27,10 @@ export function renderRdfWorkflow(host,summary,generate,edited=()=>{},submitLabe
   const relevant=node('section');relevant.append(node('h4',label('relations')));evidence.append(relevant);
   const others=node('details');others.append(node('summary',label('otherRelations')));evidence.append(others);
   if(!summary.relations.length)relevant.append(node('p',label('noRelations')));
-  for(const r of summary.relations){const row=node('label'),check=node('input');check.type='checkbox';check.value=r.id;check.checked=false;
+  for(const [index,r] of summary.relations.entries()){const row=node('label'),check=node('input');check.type='checkbox';check.value=r.id;check.checked=false;
     if(!r.usable){check.disabled=true;check.dataset.localDisabled='';}
-    const card=node('article');row.append(check,node('span',`${r.source} (${r.from.join(', ')}) → ${r.target} (${r.to.join(', ')}) · ${r.label} · ${r.status} · ${label(r.usable?'usable':'referenceOnly')}`));card.append(row,node('p',r.condition));links.push({check,relation:r,card});
+    const number=bindPaths?t('ontology.query.paths.route','연결 후보 {0}',index+1)+' · ':'';
+    const card=node('article');row.append(check,node('span',number+`${r.source} (${r.from.join(', ')}) → ${r.target} (${r.to.join(', ')}) · ${r.label} · ${r.status} · ${label(r.usable?'usable':'referenceOnly')}`));card.append(row,node('p',r.condition));links.push({check,relation:r,card});
   }
   const mode=node('select');mode.className='form-select';mode.setAttribute('aria-label',label('mode'));
   for(const value of ['INDEPENDENT','JOIN']){const option=node('option',label(value));option.value=value;mode.append(option);}mode.value='INDEPENDENT';evidence.append(mode);host.append(evidence);
@@ -44,7 +45,23 @@ export function renderRdfWorkflow(host,summary,generate,edited=()=>{},submitLabe
     graph.update({tables:names,mode:mode.value,relations:selectedLinks.map(v=>v.relation.id)});
     submit.disabled=!names.length||(mode.value==='JOIN'&&(names.length<2||!selectedLinks.length));if(submit.disabled)submit.dataset.localDisabled='';else delete submit.dataset.localDisabled;
   };
-  submit.addEventListener('click',()=>{if(submit.disabled)return;return generate({mode:mode.value,tables:checks.filter(c=>c.checked).map(c=>c.value),relations:mode.value==='JOIN'?links.filter(v=>v.relation.usable&&v.check.checked).map(v=>v.check.value):[]});});
-  for(const input of [mode,...checks,...links.map(v=>v.check)])input.addEventListener('change',()=>{update();edited();});
+  const selection=()=>submit.disabled?null:{mode:mode.value,tables:checks.filter(c=>c.checked).map(c=>c.value),relations:mode.value==='JOIN'?links.filter(v=>v.relation.usable&&v.check.checked).map(v=>v.check.value):[]};
+  submit.addEventListener('click',()=>{const value=selection();if(value)return generate(value);});
+  const changed=()=>{update();edited(selection());};
+  for(const input of [mode,...checks,...links.map(v=>v.check)])input.addEventListener('change',changed);
+  bindPaths?.({
+    show(){evidence.open=true;relevant.scrollIntoView({block:'nearest'});},
+    items:()=>links.map(link=>({
+      selected:mode.value==='JOIN'&&link.check.checked,
+      select(){
+        const names=checks.filter(c=>c.checked).map(c=>c.value);
+        const {source,target,usable}=link.relation;
+        if(!evidence.open||!usable||names.length!==2||source===target||!names.includes(source)||!names.includes(target))return false;
+        mode.value='JOIN';
+        for(const item of links)item.check.checked=item===link;
+        changed();link.card.scrollIntoView({block:'nearest'});return true;
+      }
+    }))
+  });
   update();host.append(submit);return evidence;
 }

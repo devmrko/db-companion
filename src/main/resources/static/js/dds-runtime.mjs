@@ -1,6 +1,7 @@
 import {assistantApi,assistantPost} from './ai-assistant.mjs';
 import {t} from './i18n.mjs';
 import {requireAdminContext} from './dds-admin-context.mjs';
+import {mountAccessComparison} from './access-comparison.mjs';
 export function readinessChecks(r={}){
   const state=value=>value==='PRESENT'?'CONFIGURED':value==='MISSING'?'ACTION':'UNKNOWN';
   return [
@@ -16,6 +17,8 @@ export function runtimeSummary(r){
 }
 if(typeof document!=='undefined')document.querySelectorAll('[data-dds-runtime]').forEach(root=>{
   if(!requireAdminContext(root))return;
+  const comparison=root.querySelector('[data-mcp-comparison]');
+  if(comparison)mountAccessComparison(comparison,root.ownerDocument);
   const get=k=>root.querySelector(`[data-dr-${k}]`);
   let busy=false,configured=false,targetsReady=false;
   function controls(){get('run').disabled=busy||!configured||!targetsReady||(get('target').value==='TABLE'&&!get('table').value);}

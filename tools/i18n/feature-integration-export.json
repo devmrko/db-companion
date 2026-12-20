@@ -1,0 +1,74 @@
+{
+  "nlPreset.exportTitle": [
+    "연동 예제 내보내기",
+    "Export integration examples",
+    "导出集成示例",
+    "連携サンプルの出力"
+  ],
+  "nlPreset.exportPick": [
+    "파일 선택",
+    "Choose file",
+    "选择文件",
+    "ファイル選択"
+  ],
+  "nlPreset.exportSave": [
+    "선택한 파일 다운로드",
+    "Download selected file",
+    "下载所选文件",
+    "選択したファイルをダウンロード"
+  ],
+  "nlPreset.exportHelp": [
+    "파일을 선택해 내용을 확인하세요. 기본 실행은 호출문만 표시합니다. 실제 호출은 파일 상단의 실행 옵션을 확인하세요.",
+    "Review the selected file. The default run previews the call. See the file header for the live option.",
+    "请选择文件并检查内容。默认运行只显示调用语句。实际调用选项见文件开头。",
+    "ファイルを選択して内容を確認してください。通常実行は呼び出しのプレビューです。実行オプションはファイル冒頭にあります。"
+  ],
+  "nlPreset.exportScope": [
+    "같은 DB에서 이 프로필로 SQL을 생성합니다. 대화 저장은 끄고, 질문과 접속 정보는 실행할 때 받습니다. 생성한 SQL은 실행하지 않습니다.",
+    "Generate SQL on the same database using this profile with conversation storage off. Supply the question and connection at runtime. Generated SQL is not executed.",
+    "使用同一数据库中的此配置生成 SQL，关闭对话存储。运行时提供问题和连接信息。不会执行生成的 SQL。",
+    "同じ DB のこのプロファイルで会話保存を無効にして SQL を生成します。質問と接続情報は実行時に指定します。生成 SQL は実行しません。"
+  ],
+  "nlPreset.exportPreset": [
+    "현재 DB에 저장된 설정을 이름으로 참조합니다. 팀을 호출하면 도구 실행과 비용이 발생할 수 있습니다.",
+    "References saved settings by name. Team calls may execute tools and incur charges.",
+    "按名称引用已保存的配置。团队调用可能运行工具并产生费用。",
+    "保存済み設定を名前で参照します。チーム呼び出しではツールの実行や料金が発生する場合があります。"
+  ],
+  "nlPreset.exportReady": [
+    "대상을 확인했습니다. 파일을 선택해 내려받으세요. 실제 호출 시 비용이 발생할 수 있습니다.",
+    "Target checked. Choose a file to download. Live calls may incur charges.",
+    "已检查目标。请选择文件下载。实际调用可能产生费用。",
+    "対象を確認しました。ファイルを選択してください。実行時に料金が発生する場合があります。"
+  ],
+  "nlPreset.exportTeam": [
+    "연동할 팀 이름을 입력하세요. 팀과 SQL 도구의 연결은 Select AI Agent에서 확인할 수 있습니다.",
+    "Enter a team name. Check its SQL tool in Select AI Agent.",
+    "请输入团队名称。在 Select AI Agent 中确认 SQL 工具。",
+    "チーム名を入力してください。SQL ツールとの関連付けは Select AI Agent で確認できます。"
+  ],
+  "nlPreset.exportUnavailable": [
+    "활성 상태인 대상을 확인하지 못했습니다. 이름과 상태를 다시 확인하세요.",
+    "No matching enabled target. Check the name and status.",
+    "无法确认已启用的目标。请检查名称和状态。",
+    "有効な対象を確認できません。名前と状態を確認してください。"
+  ],
+  "nlPreset.badName": [
+    "내보낼 프로필 또는 팀 이름을 확인하세요.",
+    "Check the profile or team name to export.",
+    "请检查要导出的配置或团队名称。",
+    "出力するプロファイル名またはチーム名を確認してください。"
+  ],
+  "nlPreset.exportTeamName": [
+    "팀 이름",
+    "Team name",
+    "团队名称",
+    "チーム名"
+  ],
+  "nlPreset.exportCheck": [
+    "팀 확인",
+    "Check team",
+    "检查团队",
+    "チームを確認"
+  ]
+}

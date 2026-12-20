@@ -98,7 +98,11 @@ export function historySetupView(data) {
     title:access==='REQUIRED'?t('history.setup.admin','관리자 설정 필요')
       :access==='UNCONFIRMED'?t('history.setup.unconfirmed','관리 권한·설치 상태 확인 필요')
       :titles[step]||t('history.setup.review','이력 설정 확인 필요'),
-    next:next[step]||t('history.setup.reviewNext','‘설치 확인 열기’에서 권한·코드·객체 상태와 다음 작업을 확인하세요. 확인되지 않은 설정은 자동 변경하지 않습니다.')
+    next:access==='REQUIRED'&&step==='INSTALL'
+      ?t('history.setup.permissionNext','현재 계정에서는 이 작업을 실행할 수 없습니다. 같은 DB/Wallet의 관리 계정으로 대상 이력을 설치한 뒤, 필요한 객체별 조회·관리 권한을 위임하세요. 스키마 개발·운영 권한 묶음만으로는 이력 설치 권한이 준비되지 않습니다.')
+      :access==='UNCONFIRMED'
+        ?t('history.setup.reviewNext','‘설치 확인 열기’에서 권한·코드·객체 상태와 다음 작업을 확인하세요. 확인되지 않은 설정은 자동 변경하지 않습니다.')
+        :next[step]||t('history.setup.reviewNext','‘설치 확인 열기’에서 권한·코드·객체 상태와 다음 작업을 확인하세요. 확인되지 않은 설정은 자동 변경하지 않습니다.')
   };
 }
 function historyCollecting(data) {
@@ -130,7 +134,9 @@ export function historyInspectionView(data) {
     triggers:active?t('history.summary.active','이력 수집 중'):data.triggerUpgradeRequired===true?t('history.summary.update','업데이트 필요')
       :triggersMissing?t('history.summary.install','설치 필요')
       :triggersHaveStatus('DISABLED')&&data.trackingEnabled===false?t('history.summary.off','준비 완료 · 수집 꺼짐'):review,
-    next:active?'':data.auditUpgradeRequired===true?t('history.summary.auditNext','먼저 공통 패키지를 업데이트하세요.')
+    next:active?'':data.privilegesAvailable===false&&triggersMissing&&data.auditUpgradeRequired!==true
+      ?t('history.setup.permissionNext','현재 계정에서는 이 작업을 실행할 수 없습니다. 같은 DB/Wallet의 관리 계정으로 대상 이력을 설치한 뒤, 필요한 객체별 조회·관리 권한을 위임하세요. 스키마 개발·운영 권한 묶음만으로는 이력 설치 권한이 준비되지 않습니다.')
+      :data.auditUpgradeRequired===true?t('history.summary.auditNext','먼저 공통 패키지를 업데이트하세요.')
       :data.triggerUpgradeRequired===true?t('history.code.triggerNext','이 테이블·뷰의 이력을 끈 뒤 트리거를 업데이트하세요. 자동으로 켜지지 않습니다.')
       :triggersMissing?t('history.code.installNext','트리거가 아직 없습니다. 설치 확인 창을 닫고 ‘트리거 설치·켜기’를 사용하세요. 설치 권한은 별도로 필요합니다.')
       :packageReady&&triggersHaveStatus('DISABLED')&&data.trackingEnabled===false?t('history.setup.enableNext','이력 수집을 시작하려면 ‘이력 관리’를 켜세요. 이전에 저장된 이력은 유지됩니다.')

@@ -96,7 +96,12 @@ export function mountBusinessGlossary(root,{csrf,question,profile,busy,setBusy,c
     catch(ex){search=null;note.textContent=ex.message;message(ex.message,true);}finally{setBusy(false);changed();controls();}
   }
   find.addEventListener('click',findDefinitions);
-  return {load,controls,invalidate,ready,enabled,request:()=>selectionRequest(enabled(),search,ids),matches:s=>sameSelection(s,enabled(),search,ids)};
+  function adopt(value){
+    sequence++;search=value;ids=automaticSelection(search)??[];
+    toggle.checked=true;mode.value='EXACT';panel.hidden=false;
+    renderSearch(result,search);note.textContent='';changed();
+  }
+  return {load,controls,invalidate,ready,enabled,adopt,current:()=>enabled()?search:null,request:()=>selectionRequest(enabled(),search,ids),matches:s=>sameSelection(s,enabled(),search,ids)};
 }
 
 if(typeof document!=='undefined')document.querySelectorAll('[data-glossary-manager]').forEach(root=>{

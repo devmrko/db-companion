@@ -1,0 +1,164 @@
+{
+  "readback.title": [
+    "저장 결과 확인",
+    "Verify saved changes",
+    "核对保存结果",
+    "保存結果の確認"
+  ],
+  "readback.session": [
+    "로그인 세션이 끝났습니다. 다시 로그인한 뒤 변경 이력을 확인하세요.",
+    "Sign in again and check change history.",
+    "请重新登录并查看变更历史。",
+    "再ログインして変更履歴を確認してください。"
+  ],
+  "readback.denied": [
+    "권한 부족 · 관리자에게 대상과 필요한 권한을 확인하세요.",
+    "Access denied. Check the target and required privileges with an administrator.",
+    "权限不足。请向管理员确认目标和所需权限。",
+    "権限が不足しています。対象と必要な権限を管理者に確認してください。"
+  ],
+  "readback.missing": [
+    "대상 또는 설정을 찾지 못했습니다. 대상 이름과 저장소 설정을 확인하세요.",
+    "Target or configuration missing. Check the name and storage settings.",
+    "未找到目标或配置。请检查名称和存储设置。",
+    "対象または設定が見つかりません。名前と保存先の設定を確認してください。"
+  ],
+  "readback.stale": [
+    "대상이 변경되었습니다. 최신 값을 다시 조회하세요.",
+    "The target changed. Reload the latest values.",
+    "目标已变更。请重新查询最新值。",
+    "対象が変更されました。最新の値を再取得してください。"
+  ],
+  "readback.lost": [
+    "응답 유실 · 저장값과 이력으로 적용 여부를 확인하세요.",
+    "Response lost. Check the saved values and history.",
+    "响应丢失。请核对保存值和历史。",
+    "応答がありません。保存値と履歴を確認してください。"
+  ],
+  "readback.execution": [
+    "실행 오류 · 오류 코드와 대상 설정을 확인하세요.",
+    "Execution error. Check the error code and target settings.",
+    "执行错误。请检查错误代码和目标设置。",
+    "実行エラーです。エラーコードと対象の設定を確認してください。"
+  ],
+  "readback.uncertain": [
+    "저장 응답만으로 적용 여부를 확인할 수 없습니다.",
+    "The response could not confirm the change.",
+    "响应无法确认变更。",
+    "応答から変更を確認できません。"
+  ],
+  "readback.mismatch": [
+    "불일치 · 승인한 값과 현재 값이 다릅니다.",
+    "Mismatch · The current value differs from the approved value.",
+    "不一致 · 当前值与批准值不同。",
+    "不一致 · 現在値が承認値と異なります。"
+  ],
+  "readback.success": [
+    "성공 · 승인한 값과 현재 저장값, 변경 이력이 일치합니다.",
+    "Success · Approved values, saved values and history agree.",
+    "成功 · 批准值、保存值和变更历史一致。",
+    "成功 · 承認値、保存値、変更履歴が一致しています。"
+  ],
+  "readback.unknown": [
+    "미확인 · 저장 여부를 판단할 근거가 부족합니다.",
+    "Unconfirmed · Insufficient evidence to verify the change.",
+    "未确认 · 没有足够的证据验证变更。",
+    "未確認 · 保存を確認する情報が不足しています。"
+  ],
+  "readback.noValue": [
+    "현재 값을 읽지 못했습니다.",
+    "Could not read the current value.",
+    "无法读取当前值。",
+    "現在値を読み取れません。"
+  ],
+  "readback.equal": [
+    "일치",
+    "Match",
+    "一致",
+    "一致"
+  ],
+  "readback.different": [
+    "불일치",
+    "Mismatch",
+    "不一致",
+    "不一致"
+  ],
+  "readback.unavailable": [
+    "미확인",
+    "Unconfirmed",
+    "未确认",
+    "未確認"
+  ],
+  "readback.expected": [
+    "승인한 값",
+    "Approved value",
+    "批准值",
+    "承認値"
+  ],
+  "readback.actual": [
+    "현재 저장값",
+    "Current saved value",
+    "当前保存值",
+    "現在の保存値"
+  ],
+  "readback.history": [
+    "변경 이력",
+    "Change history",
+    "变更历史",
+    "変更履歴"
+  ],
+  "readback.noHistory": [
+    "최근 이력에서 이번 변경을 식별할 수 없습니다.",
+    "Could not identify this change in recent history.",
+    "无法在最近的历史中识别本次变更。",
+    "最近の履歴から今回の変更を特定できません。"
+  ],
+  "readback.incomplete": [
+    "이력에서 승인한 값의 저장을 확인하지 못했습니다.",
+    "History does not confirm the approved values.",
+    "历史未能确认批准值已保存。",
+    "履歴から承認値の保存を確認できません。"
+  ],
+  "readback.safe": [
+    "다시 저장하기 전에 결과를 재조회하세요. 재조회는 값을 변경하지 않습니다.",
+    "Check again before saving again. This check is read-only.",
+    "请先重新核对结果。此操作只读。",
+    "再保存する前に結果を再確認してください。再確認は読み取り専用です。"
+  ],
+  "readback.retry": [
+    "결과 다시 확인",
+    "Check again",
+    "重新核对结果",
+    "結果を再確認"
+  ],
+  "readback.open": [
+    "관리 화면에서 확인",
+    "Open management page",
+    "打开管理页面",
+    "管理画面で確認"
+  ],
+  "readback.permissions": [
+    "계정 권한 확인",
+    "Check privileges",
+    "检查账号权限",
+    "権限の確認"
+  ],
+  "readback.test": [
+    "질문으로 확인",
+    "Test with a question",
+    "用问题测试",
+    "質問で確認"
+  ],
+  "readback.missingRights": [
+    "확인되지 않은 직접 권한",
+    "Unconfirmed direct grants",
+    "未确认的直接权限",
+    "未確認の直接権限"
+  ],
+  "readback.grantMismatch": [
+    "불일치 · 필요한 직접 권한이 일부 없습니다.",
+    "Mismatch · Some required direct grants are missing.",
+    "不一致 · 部分直接权限缺失。",
+    "不一致 · 必要な直接権限が不足しています。"
+  ]
+}

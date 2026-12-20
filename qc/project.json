@@ -1,0 +1,18 @@
+{
+  "schema_version":1,
+  "name":"DB Companion",
+  "repo":"..",
+  "specification":"specification.json",
+  "reviewed_source":"reviews/initial-20261202.json",
+  "bindings":"bindings.json",
+  "environment_file":"local/environment.json",
+  "requires_database":true,
+  "environment_max_age_seconds":1800,
+  "requirement_cases":{
+    "configuration.glossary":["business-glossary-01-ready","fragments-semantic-context-01-ready"],
+    "configuration.mcp":["fragments-semantic-context-02-ready"],
+    "configuration.external":["ai-test-01-ready","vector-search-02-ready"],
+    "configuration.execution":["ai-test-01-ready"],
+    "history.objectHistory":["fragments-metadata-history-01-ready","fragments-table-row-history-01-ready"]
+  }
+}

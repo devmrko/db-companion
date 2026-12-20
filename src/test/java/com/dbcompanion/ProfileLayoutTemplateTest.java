@@ -17,6 +17,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ProfileLayoutTemplateTest {
     static final String NAME = "APP_" + "LONG_PROFILE_".repeat(6);
     static String render(String language, boolean detail, boolean owner) {
+        return render(language,detail,owner,"ai-profiles");
+    }
+    static String render(String language, boolean detail, boolean owner,String view) {
         var resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("templates/"); resolver.setSuffix(".html"); resolver.setCharacterEncoding("UTF-8");
         var engine = new SpringTemplateEngine();
@@ -39,7 +42,19 @@ class ProfileLayoutTemplateTest {
         context.setVariable("profileEditable", owner);
         context.setVariable("editableAttributes", attributes.stream().map(AiProfileAttribute::name).toList());
         context.setVariable("page", new ProfilePage(List.of(new AiProfile(NAME, "ENABLED", longText, "2026-01-02", "42", "2026-01-01")), detail ? attributes : List.of()));
-        return engine.process("ai-profiles", context);
+        context.setVariable("teams",List.of(new com.dbcompanion.model.AgentCatalog.Item("1","SALES_TEAM","Synthetic","ENABLED","","")));
+        return engine.process(view, context);
+    }
+    @ParameterizedTest @ValueSource(strings={"ko","en","ja","zh-CN"})
+    void presetsAreAvailableOnlyToTheOwnerOnBothPages(String language) {
+        assertThat(render(language,false,true,"ai-agents")).contains("data-team-schema=\"APP\"", "data-team-name", "SALES_TEAM", "data-admin-account=\"APP\"");
+        for(String view:List.of("ai-profiles","ai-agents")){
+            assertThat(render(language,false,true,view)).contains("data-nl-presets","data-nl-csrf",
+                "data-csrf-header=\"X-CSRF-TOKEN\"","/js/nl2sql-presets.mjs",
+                view.equals("ai-profiles")?"data-kind=\"PROFILE\"":"data-kind=\"TEAM\"",
+                view.equals("ai-profiles")?NAME:"SALES_TEAM").doesNotContain("??nlPreset.");
+            assertThat(render(language,false,false,view)).doesNotContain("data-nl-presets","/js/nl2sql-presets.mjs");
+        }
     }
     @ParameterizedTest @ValueSource(strings = {"ko", "en", "ja", "zh-CN"})
     void detailRetainsFullEscapedContentAndControls(String language) {

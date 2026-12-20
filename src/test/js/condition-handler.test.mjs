@@ -1,28 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import vm from 'node:vm';
-const source=readFileSync('src/main/resources/static/js/select-ai-test.mjs','utf8');
-// Evaluate only the real, source-controlled click handler in a synthetic DOM closure.
-// No browser, database, generated SQL or external provider is used by these tests.
-const start="get('condition-review').addEventListener('click',async()=>{";
-const body=source.split(start)[1]?.split('\n  });')[0];
-assert.ok(body,'the actual condition-review handler must exist');
+import {conditionFixture as fixture} from './condition-fixture.mjs';
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
-function fixture(){
-  const nodes=new Map(),calls=[],fixed=[],inputValues=new Map();let error='',closed=0,shown=0;
-  const node=name=>{if(!nodes.has(name))nodes.set(name,{value:'',textContent:'',checked:false});return nodes.get(name);};
-  node('question').value='  original question  ';node('condition-free').value='group by day';
-  const context={busy:false,remoteRunning:false,conditionOriginal:node('question').value,selected:'P',prepared:null,
-    get:node,root:{querySelectorAll:()=>fixed,querySelector:selector=>inputValues.get(selector.match(/="([^"]+)"/)?.[1])},
-    conditionError:value=>error=value,controls:()=>{},message:()=>{},t:(key,fallback,...args)=>fallback.replace(/\{(\d+)\}/g,(all,index)=>args[index]??all),evidence:{request:()=>({useOntology:false,evidenceHash:null})},
-    glossary:{request:()=>({glossary:{enabled:false}})},
-    conditionDialog:{close:()=>closed++},dialog:{showModal:()=>shown++},
-    post:async(path,payload)=>{calls.push({path,payload});return {preview:{token:'token',source:'final reviewed source',profile:{selection:{owner:'APP',name:'P'},provider:'oci',model:'M'}}};}
-  };
-  vm.createContext(context);const click=vm.runInContext('(async()=>{'+body+'\n})',context);
-  return {context,node,calls,fixed,inputValues,click,error:()=>error,closed:()=>closed,shown:()=>shown};
-}
+test('condition review is domain-neutral and uses the explicit context switch',async()=>{
+  for(const question of ['지난달 울산 영향 주문 실적을 보여 줘','기기별 가동률을 비교해 줘']){
+    const f=fixture();
+    f.node('question').value=f.context.conditionOriginal=question;
+    f.node('condition-free').value='';
+    await f.click();assert.equal(f.calls.length,0);assert.match(f.error(),/확정 조건/);
+    let requested;
+    f.context.loadContext=async(q,name)=>{requested={q,name};};
+    f.context.contextToggle.checked=true;
+    await f.click();assert.deepEqual(requested,{q:question,name:'P'});assert.equal(f.calls.length,0);
+    f.context.contextToggle.checked=false;
+    f.node('condition-free').value='주 단위로 표시';
+    await f.click();assert.equal(f.calls.length,1);
+    assert.equal(f.calls[0].payload.conditions[0].value,'주 단위로 표시');
+  }
+});
 test('condition click rejects a chosen topic without an actual value before any request',async()=>{
   const f=fixture();f.fixed.push({value:'period'});f.inputValues.set('period',{value:'  '});await f.click();assert.equal(f.calls.length,0);assert.match(f.error(),/실제 값/);
 });

@@ -1,5 +1,19 @@
 # Release validation
 
+## 0.1.0-alpha.25
+
+The release build passed 1,777 Java tests and PMD. The JavaScript suite passed
+1,010 tests. The optional lifecycle test also passed in a separate run with the
+JAR extracted from the release ZIP. It checked the login page over loopback,
+duplicate startup protection, restart and shutdown in a temporary directory.
+
+The browser fixtures use synthetic data. They cannot establish database privileges,
+generated SQL correctness on real data, model accuracy or end-user identity.
+Live verification requires a registered QC target, an execution policy and an
+isolated Oracle database. No authenticated database session, paid model request,
+database write or external MCP call was used to validate these new workflows.
+Results from earlier releases apply only to those builds.
+
 ## 0.1.0-alpha.24
 
 The isolated QC ledger recorded **134 of 142 scenarios passing**. Results combine valid baseline evidence and targeted checks on repaired builds. Three cases were partially verified, three were blocked and two had unresolved impact. The table lists them by registered test order.

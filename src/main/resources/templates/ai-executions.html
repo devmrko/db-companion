@@ -25,9 +25,9 @@
           <colgroup><col class="app-execution-date"><col class="app-execution-profile"><col class="app-execution-action"><col></colgroup>
           <thead><tr><th scope="col" th:text="#{ui.ed5e184f5148}">일시</th><th scope="col" th:text="#{ui.4a7849864c3b}">프로필</th><th scope="col" th:text="#{ui.01dfd369cfa7}">작업</th><th scope="col" th:text="#{ui.32729cc3f7b6}">질문</th></tr></thead>
           <tbody><tr th:each="item : ${history.items}">
-            <td th:text="${item.created}"></td>
-            <td><span class="app-table-description" th:text="${item.profile ?: '—'}" th:title="${item.profile}"></span></td>
-            <td th:text="${item.action}"></td>
+            <td data-history-time th:text="${item.created}"></td>
+            <td data-history-profile><span class="app-table-description" th:text="${item.profile ?: '—'}" th:title="${item.profile}"></span></td>
+            <td data-history-action th:text="${item.action}"></td>
             <td><button type="button" class="app-inline-link app-table-description app-execution-open" th:attr="data-execution-id=${item.id}" th:text="${item.preview == null || item.preview.isBlank() ? #messages.msg('ui.bc63a54b1812') : item.preview}" th:title="${item.preview}"></button></td>
           </tr><tr th:if="${#lists.isEmpty(history.items)}"><td colspan="4" class="app-empty" th:text="#{ui.b1ab48542be7}">조회된 기록이 없습니다.</td></tr></tbody>
         </table></div>

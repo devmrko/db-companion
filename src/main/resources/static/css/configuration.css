@@ -133,6 +133,8 @@
 .setup-workbench-floating .setup-chat-compose{padding:12px;flex-shrink:0}
 .setup-workbench-floating .setup-chat-compose textarea{min-height:65px;max-height:130px}
 .setup-workbench-floating .setup-workspace-diff{grid-template-columns:1fr}
+.setup-workbench-floating .app-query-graph-body.has-detail{grid-template-columns:minmax(0,1fr)}
+.setup-workbench-floating [data-ontology-query] .app-query-form{grid-template-columns:minmax(0,1fr)}
 .setup-workbench-floating>[role=status]{padding:0 14px;margin:0;font-size:var(--app-text-small);flex-shrink:0}
 .setup-workbench-floating>[role=status]:not(:empty){padding:8px 14px}
 .app-dashboard-readiness .app-readiness-body{padding:18px 25px 22px}

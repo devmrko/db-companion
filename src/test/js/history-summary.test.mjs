@@ -32,6 +32,13 @@ test('old packages and old triggers retain their own required action',()=>{
   const data=ready();data.triggerUpgradeRequired=true;data.triggerVersions.forEach(t=>t.version='V2');
   assert.equal(historyInspectionView(data).triggers,'업데이트 필요');assert.match(historyInspectionView(data).next,/트리거를 업데이트/);
 });
+test('missing triggers with denied privileges require administrator preparation in the inspector',()=>{
+  const data=ready();data.trackingEnabled=false;data.tableTriggers=[];data.privilegesAvailable=false;
+  data.missingAssets=data.triggerVersions.map(t=>`${t.owner}.${t.name} TRIGGER`);
+  const view=historyInspectionView(data);
+  assert.equal(view.triggers,'설치 필요');assert.equal(view.active,false);
+  assert.match(view.next,/관리 계정/);assert.doesNotMatch(view.next,/창을 닫고/);
+});
 test('code version alone never establishes valid or compatible installation',()=>{
   for(const mutate of [d=>{d.objects=[];},d=>{d.objects[1].STATUS='INVALID';},d=>{d.assetValidation[0].compatible=false;},d=>{delete d.assetValidation;},d=>{d.sharedAudit.version='UNKNOWN';}]){
     const data=ready();mutate(data);assert.equal(historyInspectionView(data).audit,'상태 확인 필요');assert.equal(historyInspectionView(data).active,false);

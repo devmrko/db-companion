@@ -38,11 +38,12 @@ class AiFeedbackTemplateTest {
         String html = render(new Result(profiles, false, page, null), false, "P", null);
         assertThat(html).contains("page=1", "page=3", "id=AAABBBCCC000001abc", "profile=P", "type=negative", "search=", "title=\"&lt;img", "부정")
                 .contains("data-feedback-editor","data-fe-save disabled")
+                .contains("data-feedback-schema=\"APP\"", "data-feedback-profile=\"P\"", "data-feedback-type", "data-admin-account=\"APP\"")
                 .doesNotContain("<img onerror=x>", "원문 JSON", "th:");
     }
     @Test void missingStorageEmptyResultsAndErrorsAreSeparate() {
         assertThat(render(new Result(profiles, true, null, null), false, "P", null)).contains("저장 테이블이 없거나 조회할 수 없습니다.")
-                .doesNotContain("조회된 Feedback이 없습니다.");
+                .doesNotContain("조회된 Feedback이 없습니다.", "data-feedback-schema");
         assertThat(render(new Result(profiles, false, new Page(List.of(), 1, false), null), false, "P", null)).contains("조회된 Feedback이 없습니다.");
         assertThat(render(null, false, "P", "ORA-00942: <table>")).contains("ORA-00942: &lt;table&gt;")
                 .doesNotContain("조회된 Feedback이 없습니다.", "저장 테이블이 없거나");

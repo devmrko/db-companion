@@ -125,6 +125,12 @@
     "已复制目标和管理员操作说明。",
     "対象と管理者向けの作業手順をコピーしました。"
   ],
+  "history.setup.permissionNext": [
+    "현재 계정에서는 이 작업을 실행할 수 없습니다. 같은 DB/Wallet의 관리 계정으로 대상 이력을 설치한 뒤, 필요한 객체별 조회·관리 권한을 위임하세요. 스키마 개발·운영 권한 묶음만으로는 이력 설치 권한이 준비되지 않습니다.",
+    "The current account cannot perform this operation. Have an administrator on the same database/Wallet install history for the target, then delegate the required object-specific read or management access. The schema development and operations privilege set alone does not provide history installation privileges.",
+    "当前账户无法执行此操作。请由同一数据库/Wallet 的管理员安装目标历史记录，再按需委派对象级查询或管理权限。仅授予模式开发与运维权限集并不能满足历史记录安装要求。",
+    "現在のアカウントではこの操作を実行できません。同じDB/Walletの管理者が対象の履歴をインストールし、必要なオブジェクト別の参照・管理権限を委任してください。スキーマ開発・運用の権限セットだけでは履歴のインストール権限は整いません。"
+  ],
   "history.setup.copyFailed": [
     "자동 복사를 사용할 수 없습니다. 아래 안내를 직접 복사하세요.",
     "Automatic copying is unavailable. Copy the instructions below manually.",

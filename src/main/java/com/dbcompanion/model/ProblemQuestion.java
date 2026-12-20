@@ -1,5 +1,6 @@
 package com.dbcompanion.model;
 
+import com.dbcompanion.common.DiagnosticSecrets;
 import java.time.Instant;
 import java.util.*;
 
@@ -44,11 +45,18 @@ public final class ProblemQuestion {
     public static String mask(String value){
         if(value==null)return "";
         String key="(?:password|passwd|secret|token|credential|private[ _-]?key|wallet|authorization|cookie|api[ _-]?key|oracle[ _-]?(?:password|wallet(?:[ _-]?path)?))";
-        return value
+        String masked=value
                 .replaceAll("(?is)-----BEGIN [^-]*(?:PRIVATE KEY|CERTIFICATE)[^-]*-----.*?-----END [^-]*(?:PRIVATE KEY|CERTIFICATE)[^-]*-----","[REDACTED PEM]")
                 .replaceAll("(?im)^(\\s*(?:authorization|cookie)\\s*[:=]\\s*).*$","$1[REDACTED]")
                 .replaceAll("(?i)(\\\""+key+"\\\"\\s*:\\s*)\\\"(?:\\\\.|[^\\\"\\\\])*\\\"","$1\\\"[REDACTED]\\\"")
                 .replaceAll("(?im)(^\\s*"+key+"\\s*[:=]\\s*)(?:\\\"[^\\\"]*\\\"|'[^']*'|[^\\r\\n]*)","$1[REDACTED]");
+        if(!DiagnosticSecrets.contains(masked))return masked;
+        String[] lines=masked.split("\n",-1);
+        for(int i=0;i<lines.length;i++){
+            String rest=lines[i].replaceAll("(?i)\\b[a-z_ -]{1,32}\"?\\s*[:=]\\s*\"?\\[REDACTED\\]","");
+            if(DiagnosticSecrets.contains(rest))lines[i]="[REDACTED]";
+        }
+        return String.join("\n",lines);
     }
     public static Create create(Create value){if(value==null)throw new AiAssistant.Failure(400,"problemQuestion.invalid","문제 질문 정보를 확인해 주세요.");return new Create(text(value.question(),MAX_TEXT,"problemQuestion.question"),text(value.description(),MAX_DESCRIPTION,"problemQuestion.description"),text(value.expected(),MAX_DESCRIPTION,"problemQuestion.expected"),optional(value.expectedSql(),MAX_DESCRIPTION,"problemQuestion.sql"),value.status()==null?Status.RECEIVED:value.status());}
     public static String id(String value){try{return UUID.fromString(value).toString();}catch(RuntimeException ex){throw new AiAssistant.Failure(400,"problemQuestion.invalid","문제 질문 정보를 확인해 주세요.");}}

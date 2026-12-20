@@ -1,4 +1,5 @@
 import {t} from './i18n.mjs';
+import {credentialState} from './credential-state.mjs';
 import {pageOf} from './table-list.mjs';
 
 export function credentialPage(items,term,page){
@@ -11,7 +12,6 @@ export async function refreshCredentials(loadList,loadDetail,name){
   return true;
 }
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text??'—';if(cls)e.className=cls;return e;};
-const enabled=value=>value==='TRUE'?t('credentials.enabled','활성'):value==='FALSE'?t('credentials.disabled','비활성'):(value||'—');
 export function resultMessage(data){
   const labels={ACCESS_REQUIRED:t('credentials.access','뷰가 없거나 조회 권한이 없습니다.'),UNSUPPORTED:t('credentials.unsupported','이 DB에서는 필요한 조회 컬럼을 제공하지 않습니다.'),LIMIT:t('credentials.limit','조회 범위가 5,000건을 넘었습니다. 일부 결과를 전체로 표시하지 않습니다.'),ERROR:t('credentials.error','Credential 조회 오류')};
   return [labels[data.status],data.source,data.error].filter(Boolean).join(' · ');
@@ -37,7 +37,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-credentials]')
     const rows=result.items.map(item=>{
       const button=node('button',item.name,'app-credential-link');button.type='button';button.title=item.name;button.disabled=refreshing;
       button.setAttribute('aria-pressed',String(item.name===current));button.addEventListener('click',()=>select(item.name));
-      return [button,item.owner,enabled(item.enabled)];
+      return [button,item.owner,credentialState(item.enabled)];
     });
     get('list').replaceChildren(table([t('credentials.name','이름'),t('credentials.owner','소유자'),t('credentials.status','상태')],rows));
     if(!result.total&&items.length)get('list').append(node('p',t('credentials.noMatches','검색 결과가 없습니다.'),'app-empty'));
@@ -58,7 +58,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-credentials]')
     host.append(node('h2',`${entry.owner}.${entry.name}`,'app-object-title'));
     const format=value=>value==='EMPTY'?t('credentials.formatEmpty','없음'):value==='TEXT'?t('credentials.formatText','일반 텍스트'):value;
     host.append(table([t('credentials.field','항목'),t('credentials.value','값')],[
-      [t('credentials.owner','소유자'),entry.owner],[t('credentials.status','상태'),enabled(entry.enabled)],
+      [t('credentials.owner','소유자'),entry.owner],[t('credentials.status','상태'),credentialState(entry.enabled)],
       [t('credentials.usernameFormat','사용자 정보 형식'),format(entry.usernameFormat)],
       [t('credentials.commentsFormat','설명 정보 형식'),format(entry.commentsFormat)]
     ]));

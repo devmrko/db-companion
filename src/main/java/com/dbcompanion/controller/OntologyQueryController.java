@@ -28,7 +28,7 @@ public class OntologyQueryController {
     @GetMapping("/graphs") @ResponseBody public ResponseEntity<?> graphs(@RequestParam String schema,HttpServletRequest r){return run(r,"loadError",()->service.graphOptions(session(r),schema));}
     @PostMapping("/interpret") @ResponseBody public ResponseEntity<?> interpret(@RequestBody Search v,HttpServletRequest r){return run(r,"loadError",()->service.interpret(session(r),v.schema(),v.question()));}
     @PostMapping("/grounded-search") @ResponseBody public ResponseEntity<?> grounded(@RequestBody Grounded v,@RequestParam(defaultValue="") String language,Locale locale,HttpServletRequest r){return run(r,"loadError",()->service.groundedSearch(session(r),v.schema(),v.question(),v.anchor(),QuestionAnalysisController.language(language,locale),v.dictionaryId(),v.termIds(),v.graph()));}
-    public record Prepare(String id,String mode,String route){}
+    public record Prepare(String id,String mode,String route,String previousToken,List<Integer> checkNumbers){}
     public record PlanSelection(String id,String mode,String route,List<String> tables,List<String> candidates){}
     public record RdfSelection(String id,String mode,List<String> tables,List<String> relations){}
     @PostMapping("/test-evidence") @ResponseBody public ResponseEntity<?> testEvidence(@RequestBody RdfSelection v,HttpServletRequest r){return run(r,"loadError",()->service.testEvidence(session(r),v.id(),v.mode(),v.tables(),v.relations()));}
@@ -38,7 +38,7 @@ public class OntologyQueryController {
     public record Execute(String token,boolean confirmed){}
     public record Cancel(String token){}
     @PostMapping("/search") @ResponseBody public ResponseEntity<?> search(@RequestBody Search v,@RequestParam(defaultValue="") String language,Locale locale,HttpServletRequest r){return run(r,"loadError",()->service.search(session(r),v.schema(),v.question(),v.anchor(),QuestionAnalysisController.language(language,locale)));}
-    @PostMapping("/preview") @ResponseBody public ResponseEntity<?> preview(@RequestBody Prepare v,Locale locale,HttpServletRequest r){return run(r,"loadError",()->service.preview(session(r),v.id(),v.mode(),v.route(),locale));}
+    @PostMapping("/preview") @ResponseBody public ResponseEntity<?> preview(@RequestBody Prepare v,Locale locale,HttpServletRequest r){return run(r,"loadError",()->service.preview(session(r),v.id(),v.mode(),v.route(),locale,v.previousToken(),v.checkNumbers()));}
     @PostMapping("/generate") @ResponseBody public ResponseEntity<?> generate(@RequestBody Generate v,HttpServletRequest r){return run(r,"callError",()->service.generate(session(r),v.token(),v.consent()));}
     @PostMapping("/execute") @ResponseBody public ResponseEntity<?> execute(@RequestBody Execute v,HttpServletRequest r){return run(r,"executeError",()->service.execute(session(r),v.token(),v.confirmed()));}
     @PostMapping("/cancel") @ResponseBody public ResponseEntity<?> cancel(@RequestBody Cancel v,HttpServletRequest r){return run(r,"loadError",()->{service.cancel(session(r),v.token());return Map.of("cancelled",true);});}

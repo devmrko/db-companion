@@ -1,6 +1,10 @@
 <!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
 <details th:fragment="runtime" class="app-card app-module-card" data-dds-runtime th:attr="data-admin-context=${ddsAdminContext == true}">
   <summary th:text="#{ddsRuntime.title}"></summary>
+  <details class="app-config-disclosure">
+    <summary th:text="#{workbench.access}"></summary>
+    <div data-mcp-comparison></div>
+  </details>
   <p th:text="#{ddsRuntime.help}"></p>
   <p th:text="#{ddsRuntime.setup}"></p>
   <p class="app-alert" th:if="${ddsAdminContext != true}" th:text="#{ddsLocal.adminRequired}"></p>

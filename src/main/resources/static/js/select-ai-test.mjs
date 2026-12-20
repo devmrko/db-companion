@@ -1,4 +1,5 @@
 import {t} from './i18n.mjs';
+import {reviewContext,profileScope,contextRequest,matchesContext,scopeLines} from './query-context.mjs';
 import {assistantApi,assistantPost,profileLabel} from './ai-assistant.mjs';
 import {mountSourceViewer} from './source-viewer.mjs';
 import {renderComparisonRows} from './select-ai-comparison-view.mjs';
@@ -8,6 +9,10 @@ import {mountBusinessGlossary,renderGlossarySnapshot} from './business-glossary.
 import {mountProgress} from './select-ai-progress.mjs';
 import {mountResultReview} from './select-ai-result-review.mjs';
 import {renderQueryData} from './query-result-view.mjs';
+import {renderAggregationReview} from './aggregation-review.mjs';
+import {saveProblemPair} from './business-baseline.mjs';
+import {mountRetest} from './business-baseline-panel.mjs';
+import {mountBatchRetest} from './batch-retest.mjs';
 import {resultArchiveAction} from './select-ai-result-archive.mjs';
 import {aiFailureSummary,renderAiFailure} from './ai-error-view.mjs';
 
@@ -34,6 +39,7 @@ export const selectedSavePayload=(save,parent,fields)=>{
 
 if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').forEach(root=>{
   const get=name=>root.querySelector(`[data-test-${name}]`),dialog=get('dialog');
+  const params=new URLSearchParams(location.search);
   let busy=false,remoteRunning=false,selected='',prepared=null,detailsLoaded=false,latest=null,execution=null,snapshot=null,reviewPrepared=null;
   let comparison=null,comparisonAi=null,comparisonShowPrompt=null;
   const progress=mountProgress(get('progress'),{fetchStatus:()=>assistantApi('/ai-test/progress',{signal:AbortSignal.timeout(5000)})});
@@ -43,6 +49,11 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
     const id=crypto.randomUUID();options.headers['X-AI-Progress-Id']=id;progress.begin(id);
     try{return await assistantApi('/ai-test/'+path,options);}finally{await progress.settle(id);}
   };
+  if(params.has('retest')){
+    mountBatchRetest(root,get,params.getAll('retest'),post);
+    return;
+  }
+  const retest=mountRetest(root,get,params);
   const message=(value,error=false)=>{get('message').textContent=value;get('message').className=error?'app-alert is-error':'app-filter-message';};
   const resultReview=mountResultReview(root,{post,latest:()=>latest,selected:()=>selected,isBusy:()=>busy||remoteRunning,
     setBusy:value=>{busy=value;controls();},uncertain:()=>{remoteRunning=true;},message});
@@ -61,8 +72,11 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
     readiness.textContent=preparationBlockers(selected,get('question').value,pending,glossary.ready(),evidence.ready()).join('\n');
     readiness.hidden=!readiness.textContent;
     for(const name of ['sql','chat','showprompt'])get(name).disabled=!canPrepare(selected,get('question').value,pending)||!evidence.ready()||!glossary.ready();
+    retest?.sync(pending);
+    if(retest&&!retest.matches())get('sql').disabled=true;
     get('condition-open').disabled=!canPrepare(selected,get('question').value,pending)||!evidence.ready()||!glossary.ready();
     for(const node of root.querySelectorAll('[data-test-condition-question],[data-test-condition-answer],[data-test-condition-free],[data-test-condition-choice],[data-test-condition-value]'))node.disabled=pending||(node.dataset.testConditionValue!==undefined&&!root.querySelector(`[data-test-condition-choice][value="${node.dataset.testConditionValue}"]`)?.checked);
+    contextToggle.disabled=pending;
     get('condition-review').disabled=pending;get('condition-close').disabled=pending;
     get('run').disabled=!canSend(prepared,get('consent').checked,pending);get('close').disabled=busy;
     get('execute').disabled=pending||!latest||latest.profile.selection.name!==selected||latest.question!==get('question').value||!evidence.matches(latest.evidence)||!glossary.matches(latest.glossary);
@@ -108,18 +122,48 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
   get('comparison-left-inspection').addEventListener('click',()=>comparisonInspection('left'));get('comparison-right-inspection').addEventListener('click',()=>comparisonInspection('right'));
   get('comparison-showprompt-preview').addEventListener('click',async()=>{if(!comparison)return;busy=true;controls();try{comparisonShowPrompt=await post('comparison/showprompt/preview',{});get('comparison-showprompt-source').textContent=`A: ${comparisonShowPrompt.left.source}\n\nB: ${comparisonShowPrompt.right.source}`;get('comparison-showprompt-consent').checked=false;comparisonShowPromptDialog.showModal();}catch(ex){message(ex.message,true);}finally{busy=false;controls();}});get('comparison-showprompt-close').addEventListener('click',()=>comparisonShowPromptDialog.close());get('comparison-showprompt-consent').addEventListener('change',controls);async function showPromptRun(side){if(!comparisonShowPrompt||!get('comparison-showprompt-consent').checked)return;busy=true;controls();try{await post('comparison/showprompt',{token:comparisonShowPrompt[side].token,consent:true});await renderComparison();}catch(ex){message(ex.message,true);}finally{busy=false;controls();}}get('comparison-showprompt-left-run').addEventListener('click',()=>showPromptRun('left'));get('comparison-showprompt-right-run').addEventListener('click',()=>showPromptRun('right'));
   get('comparison-ai-preview').addEventListener('click',async()=>{busy=true;controls();try{const fields=[...root.querySelectorAll('[data-comparison-ai-field]:checked')].map(input=>input.value);comparisonAi=await post('comparison/ai-preview',{fields});get('comparison-ai-source').textContent=comparisonAi.source;get('comparison-ai-consent').checked=false;comparisonAiDialog.showModal();}catch(ex){message(ex.message,true);}finally{busy=false;controls();}});get('comparison-ai-consent').addEventListener('change',controls);get('comparison-ai-close').addEventListener('click',()=>comparisonAiDialog.close());get('comparison-ai-run').addEventListener('click',async()=>{if(!comparisonAi||!get('comparison-ai-consent').checked)return;busy=true;controls();try{const result=await post('comparison/ai',{token:comparisonAi.token,consent:true}),line=document.createElement('pre');line.className='app-preview-value';line.textContent=result.text;get('comparison-result').append(line);comparisonAiDialog.close();}catch(ex){message(ex.message,true);}finally{busy=false;controls();}});
-  const problemDialog=get('problem-dialog');let problemSave=null;
-  async function openProblemDialog(save){get('problem-description').value='';get('problem-expected').value='';get('problem-sql').value='';get('problem-snapshots').checked=false;get('problem-parent-fields').hidden=false;const parent=get('problem-parent');parent.replaceChildren(new Option(t('problemQuestion.new','새 문제 질문'),''));parent.parentElement.querySelector('.app-problem-parent-more')?.remove();let cursor='';const more=document.createElement('button');more.type='button';more.className='btn app-btn app-btn-quiet app-problem-parent-more';more.textContent=t('problemQuestion.more','이전 문제 질문 더 보기');const loadParents=async()=>{const page=await assistantApi('/ai-test/problems/list?'+new URLSearchParams({before:cursor}));for(const item of page.rows){const option=new Option(`${item.status} · ${item.question}`,item.id);option.dataset.updatedAt=item.updatedAt;parent.append(option);}cursor=page.next||'';more.hidden=!cursor;};more.addEventListener('click',async()=>{more.disabled=true;try{await loadParents();}catch(ex){message(ex.message,true);}finally{more.disabled=false;}});parent.parentElement.append(more);try{await loadParents();problemSave=save;problemDialog.showModal();}catch(ex){more.remove();message(ex.message,true);}}
+  const problemDialog=get('problem-dialog');let problemSave=null,displayedExecution=null;
+  async function openProblemDialog(save){
+    get('pair-label').hidden=save.kind!=='single'||displayedExecution?.resultId!==save.resultId;
+    get('pair').checked=false;get('pair-status').textContent='';
+    const target=retest?.parent();
+    if(target&&!get('pair-label').hidden&&latest?.question===target.question&&latest.id===save.resultId){
+      const parent=get('problem-parent'),option=new Option(target.question,target.id);
+      option.dataset.updatedAt=target.updatedAt;
+      parent.parentElement.querySelector('.app-problem-parent-more')?.remove();
+      parent.replaceChildren(option);get('problem-parent-fields').hidden=true;
+      get('problem-snapshots').checked=false;
+      problemSave=save;problemDialog.showModal();return;
+    }
+    get('problem-description').value='';get('problem-expected').value='';get('problem-sql').value='';get('problem-snapshots').checked=false;get('problem-parent-fields').hidden=false;const parent=get('problem-parent');parent.replaceChildren(new Option(t('problemQuestion.new','새 문제 질문'),''));parent.parentElement.querySelector('.app-problem-parent-more')?.remove();let cursor='';const more=document.createElement('button');more.type='button';more.className='btn app-btn app-btn-quiet app-problem-parent-more';more.textContent=t('problemQuestion.more','이전 문제 질문 더 보기');const loadParents=async()=>{const page=await assistantApi('/ai-test/problems/list?'+new URLSearchParams({before:cursor}));for(const item of page.rows){const option=new Option(`${item.status} · ${item.question}`,item.id);option.dataset.updatedAt=item.updatedAt;parent.append(option);}cursor=page.next||'';more.hidden=!cursor;};more.addEventListener('click',async()=>{more.disabled=true;try{await loadParents();}catch(ex){message(ex.message,true);}finally{more.disabled=false;}});parent.parentElement.append(more);try{await loadParents();problemSave=save;problemDialog.showModal();}catch(ex){more.remove();message(ex.message,true);}}
   get('save-problem').addEventListener('click',async()=>{if(!latest)return;busy=true;controls();try{const save=await post('problem/save-preview',{resultId:latest.id});await openProblemDialog({kind:'single',resultId:latest.id,saveToken:save.token});}catch(ex){message(ex.message,true);}finally{busy=false;controls();}});
   async function openComparisonProblemSave(side,outcome){if(!comparison?.generation)return;busy=true;controls();try{const save=await post('comparison/problem/save-preview',{generation:comparison.generation,side,resultId:outcome.id});await openProblemDialog({kind:'comparison',generation:comparison.generation,side,resultId:outcome.id,saveToken:save.token});}catch(ex){message(ex.message,true);}finally{busy=false;controls();}}
   get('problem-parent').addEventListener('change',()=>{get('problem-parent-fields').hidden=Boolean(get('problem-parent').value);});
   get('problem-close').addEventListener('click',()=>problemDialog.close());
-  get('problem-run').addEventListener('click',async()=>{if(!problemSave)return;const parentOption=get('problem-parent').selectedOptions[0],parent=parentOption?.value?{id:parentOption.value,updatedAt:parentOption.dataset.updatedAt}:null;if(!parent&&(!get('problem-description').value.trim()||!get('problem-expected').value.trim()))return;busy=true;controls();try{const base=problemSave.kind==='comparison'?'comparison/problem':'problem',payload=selectedSavePayload(problemSave,parent,{description:get('problem-description').value,expected:get('problem-expected').value,expectedSql:get('problem-sql').value,status:'RECEIVED',includeSnapshots:get('problem-snapshots').checked});const result=await post(parent?base+'/attempt':base,payload);problemSave=null;problemDialog.close();message(t('problemQuestion.saved','문제 질문에 저장했습니다: {0}',result.id));}catch(ex){message(ex.message,true);}finally{busy=false;controls();}});
+  get('problem-run').addEventListener('click',async()=>{
+    if(!problemSave||busy)return;
+    const parentOption=get('problem-parent').selectedOptions[0];
+    const parent=parentOption?.value?{id:parentOption.value,updatedAt:parentOption.dataset.updatedAt}:null;
+    if(!parent&&(!get('problem-description').value.trim()||!get('problem-expected').value.trim()))return;
+    const base=problemSave.kind==='comparison'?'comparison/problem':'problem';
+    const payload=selectedSavePayload(problemSave,parent,{description:get('problem-description').value,
+      expected:get('problem-expected').value,expectedSql:get('problem-sql').value,status:'RECEIVED',
+      includeSnapshots:get('problem-snapshots').checked});
+    const paired=base==='problem'&&!get('pair-label').hidden&&get('pair').checked;
+    busy=true;controls();get('problem-run').disabled=true;get('pair-status').textContent='';
+    try{
+      const save=()=>post(parent?base+'/attempt':base,payload);
+      const result=paired?await saveProblemPair(payload.resultId,displayedExecution,post,assistantApi,save):await save();
+      problemSave=null;problemDialog.close();
+      message(paired?t('baseline.paired','문제 질문과 조회 결과를 함께 저장했습니다.'):t('problemQuestion.saved','문제 질문에 저장했습니다: {0}',result.id));
+    }catch(ex){get('pair-status').textContent=ex.message;message(ex.message,true);}
+    finally{busy=false;controls();get('problem-run').disabled=false;}
+  });
   function render(outcome){
     resultReview.clear();
     latest=outcome;get('execute').hidden=!outcome||outcome.action!=='SQL'||Boolean(outcome.error)||!isSqlResponse(outcome.text);
     get('sql-references').hidden=outcome?.action!=='SQL';renderSqlReferences(get('sql-references'),outcome);
-    get('rows').replaceChildren();get('execute-message').textContent='';
+    displayedExecution=null;get('rows').replaceChildren();get('execute-message').textContent='';
     get('result').hidden=!outcome;if(!outcome)return;
     const profile=outcome.profile;
     get('result-meta').textContent=`${profile.selection.owner}.${profile.selection.name} · ${profile.provider} / ${profile.model||'—'} · ${modeLabel(outcome.action)} · ${new Date(outcome.requestedAt).toLocaleString()} · ${(outcome.elapsedMillis/1000).toFixed(2)}s`;
@@ -155,17 +199,26 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
     if(busy)return;busy=true;controls();message(t('ui.8bf609c884ca','불러오는 중…'));
     try{
       const data=await assistantApi('/ai-test/options?'+new URLSearchParams({refresh}));
+      testOwner=data.owner;
       selected=data.selected?.name??'';remoteRunning=data.running;
       progress.restore();
       const select=get('profile');select.replaceChildren(new Option(t('assistant.select','프로필 선택'),''));
       for(const item of data.profiles)select.append(new Option(profileLabel(item),item.name));
       if(get('comparison-left')){for(const name of ['comparison-left','comparison-right']){const target=get(name);target.replaceChildren();for(const item of data.profiles)target.append(new Option(profileLabel(item),item.name));}get('comparison-left').value=selected;get('comparison-right').value=data.profiles.find(p=>p.name!==selected)?.name||selected;}
       if(selected&&!data.profiles.some(p=>p.name===selected))select.append(new Option(selected,selected));
-      select.value=selected;render(data.latest);renderRows(data.execution);renderPrompt(data.prompt);renderReview(data.review);resultReview.render(data.resultReview);
-      if(!get('question').value)get('question').value=[data.prompt,data.latest].filter(Boolean).sort((a,b)=>new Date(b.requestedAt)-new Date(a.requestedAt))[0]?.question||'';
-      const evidenceError=await evidence.restore(data,refresh);
+      select.value=selected;
+      if(retest){
+        // Never present a restored session result as a new trial.
+        render(null);renderRows(null);renderPrompt(null);renderReview(null);resultReview.render(null);
+        await retest.load(data.owner);
+      }else{
+        render(data.latest);renderRows(data.execution);renderPrompt(data.prompt);renderReview(data.review);resultReview.render(data.resultReview);
+        if(!get('question').value)get('question').value=[data.prompt,data.latest].filter(Boolean).sort((a,b)=>new Date(b.requestedAt)-new Date(a.requestedAt))[0]?.question||'';
+      }
+      const evidenceError=await evidence.restore(retest?{...data,evidence:null}:data,refresh);
       await glossary.load();
-      inspection.restore(data.inspection);
+      if(retest)inspection.invalidate();
+      else inspection.restore(data.inspection);
       if(refresh){detailsLoaded=false;get('attributes').replaceChildren();get('details').open=false;}
       message(evidenceError||(remoteRunning?t('aitest.busy','요청 처리 중입니다. 완료 후 다시 시도해 주세요.'):data.profiles.length?'':t('assistant.noProfiles','사용 가능한 활성 프로필이 없습니다.')),Boolean(evidenceError));
     }catch(ex){selected='';get('profile').replaceChildren();message(ex.message,true);}finally{busy=false;controls();}
@@ -174,6 +227,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
     if(busy)return;const token=prepared?.preview.token;prepared=null;dialog.close();controls();
     if(token){busy=true;controls();try{await post('cancel',{token});}catch(ex){message(ex.message,true);}finally{busy=false;controls();}}
   }
+  let testOwner='';
   async function preview(action){
     if(!canPrepare(selected,get('question').value,busy||remoteRunning)||!evidence.ready()||!glossary.ready())return;
     busy=true;controls();message('');
@@ -187,23 +241,115 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
     }catch(ex){prepared=null;message(ex.message,true);}finally{busy=false;controls();}
   }
   const conditionDialog=get('condition-dialog');let conditionOriginal='';
+  const contextPanel=document.createElement('section');
+  const contextToggle=document.createElement('input'),contextLabel=document.createElement('label');
+  contextToggle.type='checkbox';
+  contextLabel.append(contextToggle,document.createTextNode(' '+t('queryContext.lookup','업무 용어와 관계 확인')));
+  get('condition-review').before(contextLabel,contextPanel);
+  let reviewedContext=null;
+  const resetContext=()=>{contextPanel.replaceChildren();reviewedContext=null;};
+  async function loadContext(question,name){
+    const active=()=>conditionDialog.open&&selected===name&&question===get('question').value&&conditionOriginal===question;
+    const show=(...lines)=>{for(const line of lines){const p=document.createElement('p');p.textContent=line;contextPanel.append(p);}};
+    const accept=(scope,search,snapshot)=>{
+      if(!active())return;
+      contextRequest(scope,question,search,snapshot);
+      contextPanel.replaceChildren();show(...scopeLines(scope,search,snapshot));
+      reviewedContext={scope,search,snapshot};
+    };
+    const choose=(label,action)=>{
+      const b=document.createElement('button');b.type='button';b.textContent=label;b.className='btn app-btn app-btn-secondary';
+      b.addEventListener('click',async()=>{
+        if(busy||remoteRunning||!active()||!b.isConnected)return;
+        busy=true;controls();conditionError('');
+        try{await action();}catch(ex){conditionError(ex.message);}finally{busy=false;controls();}
+      });
+      contextPanel.append(b);
+    };
+    contextPanel.replaceChildren();
+    if(glossary.enabled()||evidence.enabled()){
+      const scope=await profileScope(assistantApi,testOwner,name);
+      const search=glossary.current(),snapshot=evidence.enabled()?evidence.current():null;
+      contextRequest(scope,question,search,snapshot);
+      if(active()){show(...scopeLines(scope,search,snapshot));reviewedContext={scope,search,snapshot};}
+      return;
+    }
+    await reviewContext({api:assistantApi,post:(url,data)=>assistantApi(url,assistantPost(get('csrf'),data)),
+      schema:testOwner,name,question,active,show,choose,accept});
+  }
   const conditionError=value=>{get('condition-error').textContent=value||'';get('condition-error').hidden=!value;};
   const closeCondition=()=>{if(!busy)conditionDialog.close();};
   const conditionChanged=()=>{conditionError('');controls();};
-  get('condition-open').addEventListener('click',()=>{if(!canPrepare(selected,get('question').value,busy||remoteRunning)||!evidence.ready()||!glossary.ready())return;conditionOriginal=get('question').value;get('condition-original').textContent=conditionOriginal;get('condition-question').value='';get('condition-answer').value='';get('condition-free').value='';conditionError('');for(const item of root.querySelectorAll('[data-test-condition-choice]'))item.checked=false;for(const item of root.querySelectorAll('[data-test-condition-value]'))item.value='';conditionDialog.showModal();controls();});
+  contextToggle.addEventListener('change',()=>{resetContext();conditionChanged();});
+  get('condition-open').addEventListener('click',()=>{
+    if(!canPrepare(selected,get('question').value,busy||remoteRunning)||!evidence.ready()||!glossary.ready())return;
+    conditionOriginal=get('question').value;
+    get('condition-original').textContent=conditionOriginal;
+    get('condition-question').value='';
+    get('condition-answer').value='';
+    get('condition-free').value='';
+    conditionError('');
+    for(const item of root.querySelectorAll('[data-test-condition-choice]'))item.checked=false;
+    for(const item of root.querySelectorAll('[data-test-condition-value]'))item.value='';
+    resetContext();
+    contextToggle.checked=false;
+    conditionDialog.showModal();
+    controls();
+  });
+
   for(const item of root.querySelectorAll('[data-test-condition-choice],[data-test-condition-question],[data-test-condition-answer],[data-test-condition-free],[data-test-condition-value]'))item.addEventListener('input',conditionChanged);for(const item of root.querySelectorAll('[data-test-condition-choice]'))item.addEventListener('change',conditionChanged);
   get('condition-close').addEventListener('click',closeCondition);conditionDialog.addEventListener('cancel',event=>{event.preventDefault();closeCondition();});
   get('condition-review').addEventListener('click',async()=>{
     if(busy||remoteRunning)return;
     const labels={period:t('aitest.condition.period','기간 또는 기준 날짜'),aggregation:t('aitest.condition.aggregation','집계 단위 또는 기준'),scope:t('aitest.condition.scope','대상 범위 또는 제외 조건'),ordering:t('aitest.condition.ordering','업무상 비교 또는 정렬 기준')};
-    const fixed=[...root.querySelectorAll('[data-test-condition-choice]:checked')].map(item=>({key:item.value,topic:labels[item.value]||item.value,value:root.querySelector(`[data-test-condition-value="${item.value}"]`)?.value.trim()||''})),free=get('condition-free').value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean).map((value,index)=>({key:`free-${index+1}`,topic:t('aitest.condition.freeItem','자유 입력 조건 {0}',index+1),value})),conditions=[...fixed,...free];
+    const readConditions=()=>{
+      const fixed=[...root.querySelectorAll('[data-test-condition-choice]:checked')].map(item=>({
+        key:item.value,topic:labels[item.value]||item.value,value:root.querySelector(`[data-test-condition-value="${item.value}"]`)?.value.trim()||''
+      }));
+      const free=get('condition-free').value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean)
+        .map((value,index)=>({key:`free-${index+1}`,topic:t('aitest.condition.freeItem','자유 입력 조건 {0}',index+1),value}));
+      return {fixed,conditions:[...fixed,...free]};
+    };
+    const {fixed,conditions}=readConditions();
     if(conditionOriginal!==get('question').value){conditionError(t('aitest.condition.changed','원 질문이 변경되었습니다. 조건 확인을 다시 열어 주세요.'));return;}
     if(conditions.length>4||fixed.some(item=>!item.value)){conditionError(t('aitest.condition.actualValue','선택한 각 항목의 실제 값을 입력하고 조건은 최대 4개로 제한해 주세요.'));return;}
     if((get('condition-question').value.trim()==='')!== (get('condition-answer').value.trim()==='')){conditionError(t('aitest.condition.pair','확인 질문과 사용자 답변은 함께 입력해 주세요.'));return;}
-    if(!conditions.length&&!get('condition-question').value.trim()){conditionError(t('aitest.condition.required','실제 값이 있는 확정 조건 또는 확인 질문·답변을 입력해 주세요.'));return;}
+    const checkContext=contextToggle.checked;
+    const hasAnswer=conditions.length||get('condition-question').value.trim();
+    if(!checkContext&&!hasAnswer){conditionError(t('aitest.condition.required','실제 값이 있는 확정 조건 또는 확인 질문·답변을 입력해 주세요.'));return;}
     const questionAtRequest=get('question').value,profileAtRequest=selected,formFingerprint=JSON.stringify({question:get('condition-question').value,answer:get('condition-answer').value,conditions});
     busy=true;controls();message('');
-    try{const value=await post('condition/preview',{action:'SQL',question:questionAtRequest,originalQuestion:conditionOriginal,confirmationQuestion:get('condition-question').value,confirmationAnswer:get('condition-answer').value,conditions,...evidence.request(),...glossary.request()});const currentFixed=[...root.querySelectorAll('[data-test-condition-choice]:checked')].map(item=>({key:item.value,topic:labels[item.value]||item.value,value:root.querySelector(`[data-test-condition-value="${item.value}"]`)?.value.trim()||''})),currentFree=get('condition-free').value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean).map((value,index)=>({key:`free-${index+1}`,topic:t('aitest.condition.freeItem','자유 입력 조건 {0}',index+1),value})),currentFingerprint=JSON.stringify({question:get('condition-question').value,answer:get('condition-answer').value,conditions:[...currentFixed,...currentFree]});if(questionAtRequest!==get('question').value||profileAtRequest!==selected||conditionOriginal!==questionAtRequest||formFingerprint!==currentFingerprint){prepared=null;try{await post('cancel',{token:value.preview.token});}catch(ignore){}conditionError(t('aitest.condition.stale','질문·프로필 또는 조건이 변경되었습니다. 조건 확인을 다시 열어 주세요.'));return;}prepared=value;const p=prepared.preview.profile;get('preview-meta').textContent=`${p.selection.owner}.${p.selection.name} · ${p.provider} / ${p.model||'—'} · SQL · ${t('aitest.condition.confirmed','사용자 확정 조건')}`;get('transmission').textContent=t('aitest.condition.transmission','아래 원 질문과 사용자가 확정한 조건이 제공자에게 전달됩니다. 조건 확인 자체는 AI 호출이 아니며, 다음 동의 후 SQL 생성 1회만 요청합니다.');get('prompt').textContent=prepared.preview.source;get('consent').checked=false;conditionDialog.close();dialog.showModal();}
+    try{
+      if(checkContext&&!reviewedContext){
+        await loadContext(questionAtRequest,profileAtRequest);
+        if(!reviewedContext)return;
+      }
+      const {scope,search,snapshot:chosen}=reviewedContext||{};
+      const context=checkContext?contextRequest(scope,questionAtRequest,search,chosen):{...evidence.request(),...glossary.request()};
+      const answer=hasAnswer?{originalQuestion:conditionOriginal,confirmationQuestion:get('condition-question').value.trim(),confirmationAnswer:get('condition-answer').value.trim(),conditions}:null;
+      const value=await post(answer?'condition/preview':'preview',{action:'SQL',question:questionAtRequest,...answer,...context});
+      const currentFingerprint=JSON.stringify({question:get('condition-question').value,answer:get('condition-answer').value,conditions:readConditions().conditions});
+      if(checkContext!==contextToggle.checked||(checkContext&&!matchesContext(value,scope,questionAtRequest,search,chosen,answer))||questionAtRequest!==get('question').value
+        ||profileAtRequest!==selected||conditionOriginal!==questionAtRequest||formFingerprint!==currentFingerprint){
+        prepared=null;
+        try{await post('cancel',{token:value.preview.token});}catch(ignore){}
+        conditionError(t('aitest.condition.stale','질문·프로필 또는 조건이 변경되었습니다. 조건 확인을 다시 열어 주세요.'));
+        return;
+      }
+      // Keep new selections local to the dialog until a matching preview arrives.
+      if(checkContext&&search&&!glossary.enabled())glossary.adopt(search);
+      if(checkContext&&chosen&&!evidence.enabled())evidence.adopt(chosen);
+      prepared=value;
+      const p=prepared.preview.profile;
+      get('preview-meta').textContent=`${p.selection.owner}.${p.selection.name} · ${p.provider} / ${p.model||'—'} · SQL`
+        +(answer?' · '+t('aitest.condition.confirmed','사용자 확정 조건'):'');
+      get('transmission').textContent=(answer?t('aitest.condition.transmission','아래 원 질문과 사용자가 확정한 조건이 제공자에게 전달됩니다. 조건 확인 자체는 AI 호출이 아니며, 다음 동의 후 SQL 생성 1회만 요청합니다.'):
+        t('aitest.transmission','아래 프롬프트와 프로필 설정에 따른 메타데이터·Feedback·RAG 문맥이 제공자에게 전달될 수 있습니다. 대화 저장은 프로필의 conversation 설정을 따릅니다.'))
+        +(checkContext?'\n'+scopeLines(scope,search,chosen).join('\n'):'');
+      get('prompt').textContent=prepared.preview.source;
+      get('consent').checked=false;
+      conditionDialog.close();dialog.showModal();
+    }
     catch(ex){prepared=null;conditionError(ex.message);}finally{busy=false;controls();}
   });
   get('profile').addEventListener('change',async()=>{
@@ -229,26 +375,43 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
   get('close').addEventListener('click',close);dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
   get('consent').addEventListener('change',controls);
   function renderRows(result){
+    displayedExecution=result?.data&&!result.error?result:null;
     resultReview.setExecution(result);
     const host=get('rows');host.replaceChildren();if(!result)return;
     get('execute-message').textContent=result.error?[result.error,result.code,t('aitest.progress.seconds','{0}초',(result.elapsedMillis/1000).toFixed(2))].filter(Boolean).join(' · '):t('aitest.rowCount','{0}행 · {1}초',result.data.rows.length,(result.elapsedMillis/1000).toFixed(2));
     if(result.code==='ORA-01013')get('execute-message').textContent+='\n'+t('aitest.progress.cancelHint','작업 취소가 반환되었습니다. 앱의 SQL 실행 제한은 {0}초입니다. 제한시간에 따른 취소일 수 있으나 이 코드만으로 원인을 확정할 수 없습니다. 단계별 시간을 확인하세요.',root.dataset.executionTimeoutSeconds||'—');
     if(result.error)return;
     renderQueryData(host,result.data);
+    retest?.show(host,latest,result);
     resultArchiveAction(host,result.resultId,get('csrf'));
   }
   const executionDialog=get('execution-dialog');
+  const aggregationPanel=document.createElement('section');
+  get('execution-sql').after(aggregationPanel);
   async function closeExecution(){if(busy)return;const token=execution?.token;execution=null;executionDialog.close();controls();if(token){try{await post('cancel',{token});}catch(ex){message(ex.message,true);}}}
   get('execution-close').addEventListener('click',closeExecution);executionDialog.addEventListener('cancel',event=>{event.preventDefault();closeExecution();});
   get('execution-consent').addEventListener('change',controls);
   get('execute').addEventListener('click',async()=>{
     if(busy||remoteRunning||!latest)return;busy=true;controls();message('');
-    try{execution=await post('execute/preview',{resultId:latest.id});get('execution-sql').textContent=execution.sql;get('execution-consent').checked=false;executionDialog.showModal();}
+    try{
+      execution=await post('execute/preview',{resultId:latest.id});
+      if(!execution.token||execution.resultId!==latest.id||!execution.sql){
+        if(execution.token)await post('cancel',{token:execution.token});
+        throw new Error(t('aitest.executeStale','실행 요청이 만료되거나 변경됐습니다. SQL 실행 확인창을 다시 열어 주세요.'));
+      }
+      get('execution-sql').textContent=execution.sql;
+      renderAggregationReview(aggregationPanel,execution,latest);
+      get('execution-consent').checked=false;executionDialog.showModal();
+    }
     catch(ex){execution=null;message(ex.message,true);}finally{busy=false;controls();}
   });
   get('execution-run').addEventListener('click',async()=>{
     if(busy||remoteRunning||!execution||!get('execution-consent').checked)return;
-    const token=execution.token;execution=null;resultReview.clear();busy=true;controls();executionDialog.close();get('rows').replaceChildren();message(t('aitest.executing','조회 중…'));
+    if(execution.resultId!==latest?.id||get('execution-sql').textContent!==execution.sql){
+      await closeExecution();
+      message(t('aitest.executeStale','실행 요청이 만료되거나 변경됐습니다. SQL 실행 확인창을 다시 열어 주세요.'),true);return;
+    }
+    const token=execution.token;execution=null;resultReview.clear();busy=true;controls();executionDialog.close();displayedExecution=null;get('rows').replaceChildren();message(t('aitest.executing','조회 중…'));
     try{renderRows(await post('execute',{token,consent:true}));message('');}
     catch(ex){message(`${ex.message} ${t('aitest.uncertain','결과가 불확실합니다. 새로고침으로 상태를 확인하세요. 자동 재시도하지 않았습니다.')}`,true);remoteRunning=true;}
     finally{busy=false;controls();}

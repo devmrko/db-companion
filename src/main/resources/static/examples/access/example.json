@@ -1,0 +1,87 @@
+{
+  "route": "AgentCore-ADB",
+  "source": "EXAMPLE",
+  "tool": "get_northwind_impact_orders",
+  "checkedAt": "2026-01-01T00:00:00Z",
+  "checks": [
+    {
+      "id": "ULS",
+      "subject": "example-a",
+      "http": 200,
+      "rows": [
+        {
+          "end_user": "example-a",
+          "order_id": "A1",
+          "plant_code": "ULS",
+          "estimated_loss_krw": 100000
+        },
+        {
+          "end_user": "example-a",
+          "order_id": "A2",
+          "plant_code": "ULS",
+          "estimated_loss_krw": 200000
+        },
+        {
+          "end_user": "example-a",
+          "order_id": "A3",
+          "plant_code": "ULS",
+          "estimated_loss_krw": 300000
+        },
+        {
+          "end_user": "example-a",
+          "order_id": "A4",
+          "plant_code": "ULS",
+          "estimated_loss_krw": 400000
+        },
+        {
+          "end_user": "example-a",
+          "order_id": "A5",
+          "plant_code": "ULS",
+          "estimated_loss_krw": 500000
+        }
+      ]
+    },
+    {
+      "id": "CHW",
+      "subject": "example-b",
+      "http": 200,
+      "rows": [
+        {
+          "end_user": "example-b",
+          "order_id": "B1",
+          "plant_code": "CHW",
+          "estimated_loss_krw": null
+        },
+        {
+          "end_user": "example-b",
+          "order_id": "B2",
+          "plant_code": "CHW",
+          "estimated_loss_krw": null
+        },
+        {
+          "end_user": "example-b",
+          "order_id": "B3",
+          "plant_code": "CHW",
+          "estimated_loss_krw": null
+        },
+        {
+          "end_user": "example-b",
+          "order_id": "B4",
+          "plant_code": "CHW",
+          "estimated_loss_krw": null
+        },
+        {
+          "end_user": "example-b",
+          "order_id": "B5",
+          "plant_code": "CHW",
+          "estimated_loss_krw": null
+        }
+      ]
+    },
+    {
+      "id": "ANONYMOUS",
+      "http": 401,
+      "rows": []
+    }
+  ]
+}

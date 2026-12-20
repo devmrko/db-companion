@@ -2,6 +2,8 @@ package com.dbcompanion.service;
 
 import com.dbcompanion.model.BusinessGlossary;
 import java.util.*;
+import java.util.function.Predicate;
+import com.dbcompanion.model.GlossaryRdf;
 
 /** Deterministic enrichment: dictionary text is evidence, never executable instructions. */
 public final class OntologyQuestionGrounding {
@@ -13,6 +15,27 @@ public final class OntologyQuestionGrounding {
         grounding.terms().stream().map(BusinessGlossary.Term::term).forEach(words::add);
         analysis.tokens().stream().map(BusinessGlossary.Token::token).forEach(words::add);
         return words.stream().filter(t->t!=null&&!t.isBlank()&&t.length()<=80).limit(12).toList();
+    }
+    // Keep each definition and its calculation together. Do not send aliases,
+    // history or source citations in the SQL prompt, or tokenize rules as search input.
+    static Map<String,Object> evidence(BusinessGlossary.Term term,Predicate<GlossaryRdf.Mapping> allowed){
+        var item=new LinkedHashMap<String,Object>();
+        item.put("id",term.id());item.put("revision",term.revision());item.put("term",term.term());
+        item.put("definition",term.definition());item.put("criteria",term.criteria());
+        var rdf=term.rdf();
+        if(rdf!=null){
+            var mappings=rdf.mappings().stream().filter(allowed).toList();
+            item.put("rdf",Map.of("domain",rdf.domain(),"unit",rdf.unit(),"scope",rdf.scope(),"grain",rdf.grain(),
+                    "rules",rdf.rules(),"mappings",mappings,"omittedMappings",rdf.mappings().size()-mappings.size()));
+        }
+        return item;
+    }
+    static List<Map<String,Object>> selectedEvidence(Result grounding,ReviewedSql.Scope scope){
+        if(grounding==null)return List.of();
+        return grounding.terms().stream().map(term->evidence(term,m->{
+            var table=scope.tables().get(m.table());
+            return scope.schema().equals(m.schema())&&table!=null&&table.columns().contains(m.column());
+        })).toList();
     }
     /** Retrieval terms are not the evidence payload. Keep definitions and SQL out of token expansion. */
     public static BusinessGlossary.Analysis searchTerms(BusinessGlossary.Analysis original,Result grounding,List<String> concepts){

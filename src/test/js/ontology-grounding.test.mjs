@@ -26,6 +26,20 @@ test('ambiguous dictionary meanings require selection before continuing',()=>{
     select.value='b';button.listeners.click();assert.deepEqual(selected,['b']);
   }finally{globalThis.document=old;}
 });
+test('applying a meaning waits for all expressions and uses only selected IDs',()=>{
+  const old=globalThis.document;globalThis.document={createElement:element};
+  try{
+    const host=element('section'),seen=[];let edits=0;
+    const dictionary={question:'A B',targets:[{expression:'A',termIds:['1','2']},{expression:'B',termIds:['3','4']}],
+      hits:['1','2','3','4'].map(id=>({term:{id,term:'Option '+id,definition:'Meaning '+id}}))};
+    const choices=renderDictionaryChoices(host,dictionary,ids=>seen.push(ids),()=>edits++);
+    choices.groups[0].choose('3');assert.equal(edits,0);
+    choices.groups[0].choose('2');choices.apply();assert.deepEqual(seen,[]);
+    choices.groups[1].choose('3');choices.apply();assert.deepEqual(seen,[['2','3']]);
+    choices.groups[0].choose('1');choices.apply();assert.deepEqual(seen.at(-1),['1','3']);assert.equal(edits,3);
+    assert.equal(renderDictionaryChoices(host,{...dictionary,more:true},()=>assert.fail()),undefined);
+  }finally{globalThis.document=old;}
+});
 test('interpretation and graph SQL render as text, without executing embedded markup',()=>{
   const old=globalThis.document;globalThis.document={createElement:element};
   try{const host=element('section');renderGroundedResult(host,{interpretation:{interpreted:'<script>bad()</script>'},proposals:[],graph:{name:'G',rows:[],sql:'SELECT ? FROM dual',parameters:['T']}});

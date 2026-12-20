@@ -2,6 +2,7 @@ package com.dbcompanion;
 
 import com.dbcompanion.common.db.PoolSession;
 import com.dbcompanion.controller.AccountSetupController;
+import com.dbcompanion.controller.ScottDemoController;
 import com.dbcompanion.model.*;
 import com.dbcompanion.model.AccountSetup.*;
 import com.dbcompanion.service.AccountSetupService;
@@ -166,6 +167,65 @@ class AccountSetupTest {
             s.initialize(new DatabaseSession(new DatabaseInfo("ADMIN","ADMIN","LOW","DB"),List.of("ADMIN")));
             var p=AccountSetup.plan(new Input("APP_TEST",Preset.LIMITED));
             assertThatThrownBy(()->new AccountSetupService().create(s,p,secret)).isInstanceOf(AiAssistant.Failure.class).hasMessageNotContaining(secret).hasMessageNotContaining("CREATE USER").hasNoCause();
+        }
+    }
+    @Test void scottCancellationConsumesOnlyTheMatchingPreviewAndPreventsInstallation(){
+        var service=new ScottDemoService(){
+            int issued;
+            @Override public Plan preview(PoolSession s){return new Plan("ticket"+(++issued),owner(s),List.of("fixture"),Instant.now().plusSeconds(300));}
+            @Override public Result install(PoolSession s,Plan plan){throw new AssertionError("Cancelled installation");}
+        };
+        var controller=new ScottDemoController(service);
+        var request=new MockHttpServletRequest();
+        var first=new ScottDemoController.Cancel("ticket1");
+        var second=new ScottDemoController.Cancel("ticket2");
+        try(var s=session("APP_TEST");var other=session("APP_TEST")){
+            assertThat(controller.cancel(first,request).getStatusCode().value()).isEqualTo(401);
+            request.getSession().setAttribute(PoolSession.ATTRIBUTE,s);
+            controller.preview(request);controller.preview(request);
+            assertThat(controller.cancel(first,request).getBody()).isEqualTo(java.util.Map.of("cancelled",false));
+            // Replacing the HTTP session binding closes the original pool. Use the request lease.
+            request.setAttribute(PoolSession.REQUEST_ATTRIBUTE,other);
+            assertThat(controller.cancel(second,request).getBody()).isEqualTo(java.util.Map.of("cancelled",false));
+            request.removeAttribute(PoolSession.REQUEST_ATTRIBUTE);
+            assertThat(controller.cancel(second,request).getBody()).isEqualTo(java.util.Map.of("cancelled",true));
+            assertThat(controller.cancel(second,request).getBody()).isEqualTo(java.util.Map.of("cancelled",false));
+            var replay=controller.install(new ScottDemoController.Apply("ticket2",true),request);
+            assertThat(replay.getStatusCode().value()).isEqualTo(409);
+        }
+    }
+    @Test void scottMatchingTotalsAloneCannotVerifyRowsOrForeignKey(){
+        long[] metrics={0,4,14,0,0,0,0,1};
+        var statement=jdbcProxy(java.sql.Statement.class,(p,m,a)->{
+            if(!m.getName().equals("executeQuery"))return null;
+            String sql=(String)a[0];
+            if(sql.contains("USER_OBJECTS")){
+                var objects=List.of("EMP:TABLE","DEPT:TABLE").iterator();
+                return jdbcProxy(java.sql.ResultSet.class,(r,method,args)->switch(method.getName()){
+                    case "next"->objects.hasNext();
+                    case "getString"->objects.next();
+                    default->null;
+                });
+            }
+            assertThat(sql).contains("MINUS SELECT deptno","MINUS SELECT empno","'SMITH'","'MILLER'","USER_CONSTRAINTS","USER_CONS_COLUMNS","fk.r_constraint_name");
+            return jdbcProxy(java.sql.ResultSet.class,(r,method,args)->switch(method.getName()){
+                case "next"->true;
+                case "getLong"->metrics[(int)args[0]];
+                case "getBigDecimal"->new java.math.BigDecimal((int)args[0]==3?"29025":"31225");
+                default->null;
+            });
+        });
+        var connection=jdbcProxy(java.sql.Connection.class,(p,m,a)->m.getName().equals("createStatement")?statement:null);
+        var pool=new HikariDataSource(){@Override public java.sql.Connection getConnection(){return connection;}};
+        try(var s=new PoolSession(pool,"LOW",()->{})){
+            s.initialize(new DatabaseSession(new DatabaseInfo("APP_TEST","APP_TEST","LOW","DB"),List.of("APP_TEST")));
+            var service=new ScottDemoService();
+            assertThat(service.verify(s).verified()).isTrue();
+            for(int index:List.of(5,6,7)){
+                metrics[index]^=1;
+                assertThat(service.verify(s).verified()).isFalse();
+                metrics[index]^=1;
+            }
         }
     }
     @Test void bundledDemoHasOnlyFixedNonDestructiveStatementsAndOneShotConsent(){

@@ -16,6 +16,8 @@ class TableStructureTemplateTest {
         resolver.setPrefix("templates/"); resolver.setSuffix(".html"); resolver.setCharacterEncoding("UTF-8");
         var engine = new SpringTemplateEngine(); engine.setTemplateEngineMessageSource(com.dbcompanion.common.i18n.UiMessages.source()); engine.setTemplateResolver(resolver);
         var context = new Context(java.util.Locale.KOREAN); context.setVariable("items", items);
+        context.setVariable("targetSchema","APP");
+        context.setVariable("targetTable","DOCS");
         return engine.process("fragments/table-structure", Set.of(fragment), context);
     }
 
@@ -42,6 +44,8 @@ class TableStructureTemplateTest {
         var index = new Index("APP", "IX_LOWER", "FUNCTION-BASED NORMAL", "NONUNIQUE", "N/A", "VISIBLE", "YES",
                 List.of(new IndexColumn(1, "SYS_NC001$", "DESC", "LOWER(\"NAME\")")));
         assertThat(render("indexes", List.of(index))).contains("LOWER", "DESC", "NONUNIQUE", "파티션별 상태는 별도");
+        assertThat(render("indexes", List.of(index))).contains("data-index-schema=\"APP\"","data-index-table=\"DOCS\"",
+                "data-index-owner=\"APP\"","data-index-name=\"IX_LOWER\"","data-index-type=\"FUNCTION-BASED NORMAL\"","data-index-status=\"N/A\"");
         assertThat(render("indexes", List.of())).contains("등록된 인덱스가 없습니다.");
         assertThat(render("constraints", List.of())).contains("등록된 제약조건이 없습니다.");
     }

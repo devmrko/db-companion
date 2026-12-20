@@ -5,6 +5,7 @@
 - Continue with reasonable defaults for low-risk, reversible implementation choices within the assigned task.
 - Inspect existing code before editing. Use apply_patch for source edits and preserve unrelated changes.
 - Run the relevant Java and JavaScript tests, build, PMD checks, and publication checks. Diagnose and repair in-scope failures before reporting.
+- After source changes, run `scripts/verify-with-qc.sh` (or equivalent individual checks and `scripts/scenario-qc.sh`) using the shared `scenario-qc` CLI. `MAVEN_BIN` and `SCENARIO_QC_BIN` may select installed executables. App specification and bindings are in `qc/project.json`. Report the gap list; `--report-only` is report generation, not QC completion. Never refresh the reviewed fingerprint merely to hide outstanding work.
 - Deliver the requested working feature and tests, not only a design, preview button, mock, or placeholder. Clearly list genuinely blocked or incomplete requirements.
 - Do not stop for routine progress confirmation. Report concise milestones and evidence.
 

@@ -28,6 +28,11 @@ public class SyntheticDataController {
     @GetMapping("/draft") public ResponseEntity<?> draft(HttpServletRequest r){return respond(r,s->{var in=service.draft(s);return in==null?Map.of():in;});}
     @PostMapping("/draft") public ResponseEntity<?> draft(@RequestBody SyntheticData.Input in,HttpServletRequest r){return respond(r,s->service.prepare(s,in));}
     @PostMapping("/preview") public ResponseEntity<?> preview(@RequestBody SyntheticData.Input in,HttpServletRequest r){return respond(r,s->service.preview(s,in));}
+    public record Cancel(String token) {}
+    @PostMapping("/cancel")
+    public ResponseEntity<?> cancel(@RequestBody Cancel in,HttpServletRequest request){
+        return respond(request,s->Map.of("cancelled",service.cancelPreview(s,in.token())));
+    }
     @PostMapping("/apply") public ResponseEntity<?> apply(@RequestBody SyntheticDataService.Apply in,HttpServletRequest r){return respond(r,s->service.apply(s,in));}
     @PostMapping("/storage-preview") public ResponseEntity<?> storagePreview(HttpServletRequest r){return respond(r,service::storagePreview);}
     @PostMapping("/storage") public ResponseEntity<?> storage(@RequestBody SyntheticDataService.Apply in,HttpServletRequest r){return respond(r,s->service.install(s,in));}

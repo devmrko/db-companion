@@ -40,6 +40,17 @@ test('diagnostic export includes only selected snapshot categories and re-masks 
   const withoutSql=diagnosticMarkdown(detail,{question:true,sql:false,error:false,options:false,prompt:false,metadata:false,feedback:false});assert.doesNotMatch(withoutSql,/expected_sql_must_follow_sql_choice|select 1/);const sqlWithoutQuestion=diagnosticMarkdown(detail,{question:false,sql:true,error:false,options:false,prompt:false,metadata:false,feedback:false});assert.match(sqlWithoutQuestion,/expected_sql_must_follow_sql_choice/);
 });
 test('diagnostic export removes uppercase Oracle wallet environment values',()=>{const secret='SYNTHETIC_SECRET';assert.doesNotMatch(redactDiagnostic(`ORACLE_WALLET_PATH=/private/${secret}`),new RegExp(secret));});
+test('inline and nested credentials do not survive diagnostic preview or export',()=>{
+  for(const input of ['질문 비밀번호=PRIVATE_VALUE','Bearer PRIVATE_VALUE','use clientSecret: PRIVATE_VALUE',
+      'set access_token = PRIVATE_VALUE','authorization: Basic PRIVATE_VALUE','{"refresh_token":"PRIVATE_VALUE"}',
+      '{\\"secret_access_key\\":\\"PRIVATE_VALUE\\"}','identified by PRIVATE_VALUE']){
+    const result=diagnosticMarkdown({parent:{question:input},attempts:[{conditions:input,error:input}]});
+    assert.doesNotMatch(result,/PRIVATE_VALUE/);
+    assert.doesNotMatch(redactDiagnostic(result+'\n'+input),/PRIVATE_VALUE/);
+  }
+  const reference='credential_name=APP_REF max_tokens=512';
+  assert.equal(redactDiagnostic(reference),reference);
+});
 test('diagnostic export shares all backend synthetic credential cases',()=>{const secret='SYNTHETIC_SECRET',cases=[`{"password":"${secret}"}`,`{"Authorization":"Bearer ${secret}"}`,`{"Cookie":"JSESSIONID=${secret}"}`,`ORACLE_PASSWORD=${secret}`,`ORACLE_WALLET_PATH=/private/${secret}`,`password='prefix ${secret}'`,`{"api_key":"${secret}"}`];for(const value of cases)assert.doesNotMatch(redactDiagnostic(value),new RegExp(secret));});
 test('problem page uses CSRF, text rendering, explicit save and confirmed deletion',()=>{
   const source=fs.readFileSync('src/main/resources/static/js/problem-questions.mjs','utf8'),html=fs.readFileSync('src/main/resources/templates/ai-problems.html','utf8');

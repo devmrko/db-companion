@@ -34,9 +34,8 @@ public final class SelectAiSqlReferences {
         // Conservative input bound in addition to the parser timeout. A refusal is not a zero-table result.
         int depth=0;for(char c:sql.toCharArray()){if(c=='('&&++depth>64)return empty("UNSUPPORTED",source);if(c==')')depth=Math.max(0,depth-1);}
         try{
-            var statements=CCJSqlParserUtil.parseStatements(sql,p->p.withTimeOut(1500));
-            if(statements.size()!=1||!(statements.getFirst() instanceof Select))return empty("UNSUPPORTED",source);
-            var statement=statements.getFirst();
+            net.sf.jsqlparser.statement.Statement statement=parseSelect(sql);
+            if(statement==null)return empty("UNSUPPORTED",source);
             var finder=new ReferenceFinder();finder.getTables(statement);var names=finder.names;
             if(names.size()>100)return empty("UNSUPPORTED",source);
             var tables=new LinkedHashMap<List<String>,Table>();
@@ -47,6 +46,10 @@ public final class SelectAiSqlReferences {
             var sorted=new ArrayList<>(tables.values());sorted.sort(Comparator.comparing(Table::sqlName));
             return new Analysis("PARSED",source,sorted);
         }catch(Exception ex){return empty("UNSUPPORTED",source);}
+    }
+    static Select parseSelect(String sql) throws net.sf.jsqlparser.JSQLParserException {
+        var statements=CCJSqlParserUtil.parseStatements(sql,p->p.withTimeOut(1500));
+        return statements.size()==1&&statements.getFirst() instanceof Select value?value:null;
     }
     /** Oracle identifier folding and lexical CTE scope differ from the generic finder's global list. */
     private static final class ReferenceFinder extends TablesNamesFinder<Void> {

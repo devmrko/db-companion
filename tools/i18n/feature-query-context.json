@@ -1,0 +1,86 @@
+{
+  "queryContext.stale": [
+    "프로필, 용어 또는 관계를 확인할 수 없습니다. 질문과 조회 범위를 다시 확인하세요.",
+    "Cannot verify the profile, terms or relationships. Check the question and scope.",
+    "无法验证配置、术语或关系。请检查问题和范围。",
+    "プロファイル、用語または関連を確認できません。質問と範囲を確認してください。"
+  ],
+  "queryContext.missing": [
+    "일치하는 용어가 없거나 정의가 충돌합니다. 용어와 질문을 확인하세요.",
+    "Terms are missing or ambiguous. Check the definitions and question.",
+    "找不到匹配术语或定义冲突。请检查术语和问题。",
+    "一致する用語がないか、定義が競合しています。質問と用語を確認してください。"
+  ],
+  "queryContext.objects": [
+    "먼저 프로필에서 조회할 개별 테이블이나 뷰를 지정하세요.",
+    "Specify individual tables or views in the profile first.",
+    "请先在配置中指定单独的表或视图。",
+    "先にプロファイルで個々の表またはビューを指定してください。"
+  ],
+  "queryContext.limit": [
+    "용어 전송 한도를 넘었습니다. 질문 범위를 좁혀 주세요.",
+    "Too many terms to send. Narrow the question.",
+    "术语超出发送限制。请缩小问题范围。",
+    "用語の送信上限を超えました。質問の範囲を絞ってください。"
+  ],
+  "queryContext.scope": [
+    "프로필 객체 목록",
+    "Profile object list",
+    "配置对象列表",
+    "プロファイルのオブジェクト一覧"
+  ],
+  "queryContext.semantic": [
+    "시맨틱 소스만 사용합니다. 실제로 참조한 정의는 확인되지 않았습니다.",
+    "Using semantic sources only. Actual definitions used are unverified.",
+    "仅使用语义源。尚未验证实际引用的定义。",
+    "セマンティックソースのみ使用します。実際に参照された定義は未確認です。"
+  ],
+  "queryContext.terms": [
+    "용어만 첨부",
+    "Attach terms only",
+    "仅附加术语",
+    "用語のみ添付"
+  ],
+  "queryContext.relations": [
+    "테이블 관계 찾기",
+    "Find table relationships",
+    "查找表关系",
+    "表の関連を検索"
+  ],
+  "queryContext.conflict": [
+    "같은 표현에 여러 정의가 있습니다. 원하는 용어를 명시해 질문을 다시 입력하세요.",
+    "Several definitions match one expression. Rephrase the question using a specific term.",
+    "同一表达对应多个定义。请使用明确术语重新提问。",
+    "同じ表現に複数の定義があります。用語を明確にして質問を入力し直してください。"
+  ],
+  "queryContext.condition": [
+    "확정 조건 (선택)",
+    "Confirmed condition (optional)",
+    "已确认条件（可选）",
+    "確定条件（任意）"
+  ],
+  "queryContext.only": [
+    "조건만 적용",
+    "Apply condition only",
+    "仅应用条件",
+    "条件のみ適用"
+  ],
+  "queryContext.lookup": [
+    "업무 용어와 관계 확인",
+    "Review business terms and relationships",
+    "确认业务术语和关系",
+    "業務用語と関連を確認"
+  ],
+  "queryContext.edit": [
+    "조건과 업무 근거 확인",
+    "Review conditions and business context",
+    "确认条件和业务依据",
+    "条件と業務上の根拠を確認"
+  ],
+  "queryContext.useSource": [
+    "시맨틱 소스 사용",
+    "Use semantic sources",
+    "使用语义源",
+    "セマンティックソースを使用"
+  ]
+}

@@ -1,0 +1,398 @@
+{
+  "menuRead.accounts": [
+    "DB 계정 목록",
+    "Database accounts",
+    "数据库账号",
+    "DB アカウント一覧"
+  ],
+  "menuRead.account": [
+    "계정 상태와 직접 부여된 권한",
+    "Account status and direct grants",
+    "账号状态及直接授权",
+    "アカウントの状態と直接付与された権限"
+  ],
+  "menuRead.roles": [
+    "DDS 데이터 역할",
+    "DDS data roles",
+    "DDS 数据角色",
+    "DDS データロール"
+  ],
+  "menuRead.grants": [
+    "DDS 데이터 권한",
+    "DDS data grants",
+    "DDS 数据授权",
+    "DDS データ権限"
+  ],
+  "menuRead.vpd": [
+    "VPD 정책",
+    "VPD policies",
+    "VPD 策略",
+    "VPD ポリシー"
+  ],
+  "menuRead.vector": [
+    "벡터 열과 DB 임베딩 모델",
+    "Vector columns and database embedding models",
+    "向量列和数据库嵌入模型",
+    "ベクトル列と DB 埋め込みモデル"
+  ],
+  "menuRead.indexes": [
+    "테이블 인덱스",
+    "Table indexes",
+    "表索引",
+    "テーブル索引"
+  ],
+  "menuRead.rdf": [
+    "온톨로지 RDF",
+    "Ontology RDF",
+    "本体 RDF",
+    "オントロジー RDF"
+  ],
+  "menuRead.graphs": [
+    "속성 그래프",
+    "Property graphs",
+    "属性图",
+    "プロパティグラフ"
+  ],
+  "menuRead.accountsHelp": [
+    "ADMIN이 계정 화면에서 관리할 수 있는 계정과 상태입니다.",
+    "Accounts and status visible in the ADMIN account manager.",
+    "ADMIN 账号管理页面可见的账号及状态。",
+    "ADMIN の管理画面で確認できるアカウントと状態です。"
+  ],
+  "menuRead.accountHelp": [
+    "ADMIN 전용입니다. 직접 부여한 시스템·객체 권한만 표시합니다.",
+    "ADMIN only. Shows direct system and object grants.",
+    "仅限 ADMIN。只显示直接授予的系统及对象权限。",
+    "ADMIN 専用。直接付与されたシステム権限とオブジェクト権限のみ表示します。"
+  ],
+  "menuRead.rolesHelp": [
+    "DBA_DATA_ROLES에서 조회할 수 있는 전체 DB 역할입니다.",
+    "Database-wide roles visible in DBA_DATA_ROLES.",
+    "DBA_DATA_ROLES 中可见的数据库级角色。",
+    "DBA_DATA_ROLES で参照できる DB 全体のデータロールです。"
+  ],
+  "menuRead.grantsHelp": [
+    "선택한 스키마에서 보이는 Data Grant와 대상 객체입니다. 사용자별 접근은 별도 검증이 필요합니다.",
+    "Visible data grants and objects in this schema. Verify effective user access separately.",
+    "所选方案中可见的数据授权及对象。需另行验证用户访问。",
+    "選択スキーマで参照できるデータ権限と対象です。ユーザー別のアクセスは別途検証してください。"
+  ],
+  "menuRead.vpdHelp": [
+    "테이블에 보이는 정책, 활성 여부와 적용 구문입니다. 실제로 보이는 행은 따로 확인하세요.",
+    "Visible policies, enablement and statements. Verify returned rows separately.",
+    "表上可见的策略、启用状态和适用语句。请另行验证返回行。",
+    "参照できるポリシー、有効状態と対象文です。表示行は別途確認してください。"
+  ],
+  "menuRead.vectorHelp": [
+    "열과 조회 가능한 DB 모델을 확인합니다. 임베딩 생성이나 외부 호출은 하지 않습니다.",
+    "Shows columns and visible database models. No embedding generation or external calls.",
+    "查看列和可用的数据库模型。不生成嵌入或调用外部服务。",
+    "列と参照可能な DB モデルを表示します。埋め込み生成や外部呼び出しは行いません。"
+  ],
+  "menuRead.indexesHelp": [
+    "테이블의 전체 인덱스와 DB에 표시된 종류·상태입니다. 벡터 검색에 사용되는지는 실행 계획에서 확인하세요.",
+    "All visible indexes with type and status. Check the execution plan for vector search usage.",
+    "显示所有可见索引的类型和状态。请在执行计划中检查向量搜索的使用情况。",
+    "全索引の種類と状態です。ベクトル検索での使用は実行計画で確認してください。"
+  ],
+  "menuRead.rdfHelp": [
+    "저장된 최신 온톨로지 정의의 RDF 변환 결과입니다. DB에 적재됐는지는 별도 확인하세요.",
+    "RDF export of the latest saved ontology definition. Check database loading separately.",
+    "最新已保存本体定义的 RDF 导出。请另行检查数据库加载情况。",
+    "最新の保存済みオントロジー定義の RDF 出力です。DB へのロードは別途確認してください。"
+  ],
+  "menuRead.graphsHelp": [
+    "본인 스키마에서 보이는 그래프와 상태입니다.",
+    "Graphs and status visible in your own schema.",
+    "本人方案中可见的图和状态。",
+    "自分のスキーマで参照できるグラフと状態です。"
+  ],
+  "menuRead.unknown": [
+    "결과를 확인하지 못했습니다. 메뉴에서 대상과 조회 권한을 확인하세요.",
+    "Result unavailable. Check the target and read permissions in the menu.",
+    "无法确认结果。请在菜单检查对象和查询权限。",
+    "結果を確認できません。メニューで対象と参照権限を確認してください。"
+  ],
+  "menuRead.denied": [
+    "조회 권한이 필요합니다.",
+    "Read access required.",
+    "需要查询权限。",
+    "参照権限が必要です。"
+  ],
+  "menuRead.admin": [
+    "ADMIN으로 로그인하고 ADMIN 스키마를 선택하세요.",
+    "Sign in as ADMIN and select the ADMIN schema.",
+    "请登录 ADMIN 并选择 ADMIN 方案。",
+    "ADMIN でログインして ADMIN スキーマを選択してください。"
+  ],
+  "menuRead.owner": [
+    "로그인한 계정의 스키마를 선택하세요.",
+    "Select your own schema.",
+    "请选择本人的方案。",
+    "自分のスキーマを選択してください。"
+  ],
+  "menuRead.notFound": [
+    "해당 계정이 없습니다.",
+    "Account not found.",
+    "未找到账号。",
+    "アカウントがありません。"
+  ],
+  "menuRead.columns": [
+    "벡터 열 · {0}",
+    "Vector columns · {0}",
+    "向量列 · {0}",
+    "ベクトル列 · {0}"
+  ],
+  "menuRead.models": [
+    "DB 모델 · {0}",
+    "Database models · {0}",
+    "数据库模型 · {0}",
+    "DB モデル · {0}"
+  ],
+  "menuRead.empty": [
+    "조회된 항목이 없습니다.",
+    "No items returned.",
+    "无结果。",
+    "該当なし。"
+  ],
+  "menuRead.revision": [
+    "버전 {0} · 트리플 {1}개",
+    "Revision {0} · {1} triples",
+    "版本 {0} · {1} 个三元组",
+    "版 {0} · トリプル {1} 件"
+  ],
+  "menuRead.table": [
+    "현재 스키마의 테이블 이름을 입력하세요.",
+    "Enter a table name in the current schema.",
+    "请输入当前方案中的表名。",
+    "現在のスキーマのテーブル名を入力してください。"
+  ],
+  "menuRead.panel": [
+    "현재 작업에서 조회 결과를 확인하세요.",
+    "See the result in the workspace.",
+    "请在当前工作区查看结果。",
+    "作業欄で結果を確認してください。"
+  ],
+  "menuRead.loading": [
+    "조회 중…",
+    "Loading…",
+    "正在查询…",
+    "照会中…"
+  ],
+  "menuRead.detail": [
+    "인덱스 상세 보기",
+    "View index details",
+    "查看索引详情",
+    "索引詳細を表示"
+  ],
+  "menuRead.lookup": [
+    "조회",
+    "Look up",
+    "查询",
+    "照会"
+  ],
+  "menuRead.open": [
+    "메뉴 열기",
+    "Open menu",
+    "打开菜单",
+    "メニューを開く"
+  ],
+  "menuRead.guide": [
+    "변경은 해당 메뉴에서 내용을 검토하고 승인하세요. 아직 실행한 작업은 없습니다.",
+    "Review and approve changes in the menu. Nothing has run.",
+    "请在对应菜单审核并批准更改。尚未执行任何操作。",
+    "変更はメニューで確認し承認してください。まだ実行していません。"
+  ],
+  "menuRead.picker": [
+    "DB 설정 조회",
+    "Inspect database settings",
+    "查询数据库设置",
+    "DB 設定を照会"
+  ],
+  "menuRead.choose": [
+    "조회할 항목을 선택하세요.",
+    "Choose what to inspect.",
+    "请选择查询项目。",
+    "照会項目を選択してください。"
+  ],
+  "menuRead.credentials": [
+    "인증 정보 목록",
+    "Credentials",
+    "凭据列表",
+    "資格証明一覧"
+  ],
+  "menuRead.links": [
+    "DB 링크 목록",
+    "Database links",
+    "数据库链接",
+    "DB リンク一覧"
+  ],
+  "menuRead.tables": [
+    "외부 테이블 목록",
+    "External tables",
+    "外部表",
+    "外部表一覧"
+  ],
+  "menuRead.modules": [
+    "REST API 모듈 목록",
+    "REST API modules",
+    "REST API 模块",
+    "REST API モジュール一覧"
+  ],
+  "menuRead.jobs": [
+    "예약 작업 목록",
+    "Scheduled jobs",
+    "计划作业",
+    "スケジュール済みジョブ"
+  ],
+  "menuRead.functions": [
+    "DB 함수 목록",
+    "Database functions",
+    "数据库函数",
+    "DB 関数一覧"
+  ],
+  "menuRead.credentialsHelp": [
+    "인증 정보의 소유자, 이름, 활성 상태만 표시합니다.",
+    "Only the owner, name and enabled status are shown.",
+    "仅显示所有者、名称和启用状态。",
+    "所有者、名前、有効状態のみを表示します。"
+  ],
+  "menuRead.linksHelp": [
+    "조회 가능한 DB 링크입니다. 원격 연결은 시도하지 않습니다.",
+    "Visible database links. No remote connection is attempted.",
+    "可查看的数据库链接。不会尝试远程连接。",
+    "参照可能な DB リンクです。リモート接続は行いません。"
+  ],
+  "menuRead.tablesHelp": [
+    "외부 테이블의 소유자와 이름만 표시합니다.",
+    "Only external table owners and names are shown.",
+    "仅显示外部表的所有者和名称。",
+    "外部表の所有者と名前のみを表示します。"
+  ],
+  "menuRead.modulesHelp": [
+    "본인 스키마의 ORDS 모듈 이름입니다. API를 호출하지 않습니다.",
+    "ORDS module names in your schema. No API tests are run.",
+    "当前用户方案中的 ORDS 模块名称。不执行 API 测试。",
+    "自分のスキーマの ORDS モジュール名です。API テストは実行しません。"
+  ],
+  "menuRead.jobsHelp": [
+    "작업 이름, 활성 여부, 상태 순으로 표시합니다.",
+    "Shows job name, enabled flag and state, in that order.",
+    "依次显示作业名称、启用标志和状态。",
+    "ジョブ名、有効フラグ、状態の順に表示します。"
+  ],
+  "menuRead.functionsHelp": [
+    "독립 함수와 패키지 함수를 구분해 표시합니다.",
+    "Shows standalone and packaged functions separately.",
+    "区分显示独立函数和程序包函数。",
+    "スタンドアロン関数とパッケージ関数を区別して表示します。"
+  ],
+  "menuRead.executions": [
+    "최근 실행 이력",
+    "Recent executions",
+    "最近执行历史",
+    "最近の実行履歴"
+  ],
+  "menuRead.problems": [
+    "저장한 문제 질문",
+    "Saved problem questions",
+    "已保存的问题",
+    "保存した問題のある質問"
+  ],
+  "menuRead.audit": [
+    "감사 수집 상태",
+    "Audit collection status",
+    "审计收集状态",
+    "監査収集の状態"
+  ],
+  "menuRead.executionsHelp": [
+    "최근 7일(한국 시간) 저장된 대화의 첫 페이지입니다. 일시, 프로필, 작업을 표시합니다.",
+    "First page of saved conversations from the last seven days (Korea time). Shows time, profile and action.",
+    "最近七天（韩国时间）保存的对话的第一页。显示时间、配置文件和操作。",
+    "直近7日間（韓国時間）の保存済み会話の最初のページです。日時、プロファイル、操作を表示します。"
+  ],
+  "menuRead.problemsHelp": [
+    "첫 페이지의 상태, 실행 횟수, 질문 앞부분입니다. 전체 내용은 실패·복구 기록에서 확인하세요.",
+    "First page with status, attempt count and question preview. Open the problem records for details.",
+    "第一页显示状态、尝试次数和问题预览。请打开问题记录查看详情。",
+    "最初のページの状態、実行回数、質問の冒頭です。詳細は問題の記録で確認してください。"
+  ],
+  "menuRead.auditHelp": [
+    "감사 원본, 저장소, 수집 작업과 마지막 성공 시각입니다. 개별 감사 기록은 감사 화면에서 검색하세요.",
+    "Shows the audit source, storage, collection job and last success. Search individual events in the audit screen.",
+    "显示审计源、存储、收集作业和上次成功时间。请在审计界面查询具体事件。",
+    "監査元、保存先、収集ジョブ、最終成功時刻です。個別の記録は監査画面で検索してください。"
+  ],
+  "menuRead.helper": [
+    "AI 도우미 모델",
+    "AI assistant model",
+    "AI 助手模型",
+    "AI アシスタントのモデル"
+  ],
+  "menuRead.feedback": [
+    "프로필 피드백 현황",
+    "Profile feedback summary",
+    "配置文件反馈概览",
+    "プロファイルのフィードバック概要"
+  ],
+  "menuRead.teams": [
+    "에이전트 팀 목록",
+    "Agent teams",
+    "智能体团队列表",
+    "エージェントチーム一覧"
+  ],
+  "menuRead.stores": [
+    "메모리 저장소 목록",
+    "Memory stores",
+    "记忆存储列表",
+    "メモリストア一覧"
+  ],
+  "menuRead.engine": [
+    "워크플로우 에이전트 목록",
+    "Workflow agents",
+    "工作流智能体列表",
+    "ワークフローのエージェント一覧"
+  ],
+  "menuRead.helperHelp": [
+    "현재 로그인에서 AI 도우미가 사용하는 프로필과 모델입니다.",
+    "Profile and model used by the assistant in this session.",
+    "当前会话中助手使用的配置文件和模型。",
+    "このセッションでアシスタントが使用するプロファイルとモデルです。"
+  ],
+  "menuRead.feedbackHelp": [
+    "선택한 프로필의 첫 페이지에 표시된 피드백을 유형별로 집계합니다.",
+    "Counts feedback by type on the first page for the selected profile.",
+    "按类型统计所选配置文件第一页的反馈。",
+    "選択したプロファイルの最初のページにあるフィードバックを種類別に集計します。"
+  ],
+  "menuRead.teamsHelp": [
+    "Select AI Agent에 등록된 팀 이름입니다.",
+    "Names of teams registered in Select AI Agent.",
+    "Select AI Agent 中注册的团队名称。",
+    "Select AI Agent に登録されたチーム名です。"
+  ],
+  "menuRead.storesHelp": [
+    "저장소 이름만 표시합니다. 저장된 대화나 기억은 읽지 않습니다.",
+    "Shows store names only. No conversations or memories are read.",
+    "仅显示存储名称，不读取对话或记忆。",
+    "ストア名のみを表示します。会話や記憶は読み取りません。"
+  ],
+  "menuRead.engineHelp": [
+    "Agent Engine에 등록된 이름입니다. 워크플로우를 실행하지 않습니다.",
+    "Names registered in Agent Engine. No workflows are run.",
+    "Agent Engine 中注册的名称。不会运行工作流。",
+    "Agent Engine に登録された名前です。ワークフローは実行しません。"
+  ],
+  "menuRead.connection": [
+    "접속 정보",
+    "Connection details",
+    "连接信息",
+    "接続情報"
+  ],
+  "menuRead.connectionHelp": [
+    "도우미를 처음 불러온 시점의 정보입니다. 최신 정보는 화면을 새로고침해 확인하세요.",
+    "Shown as of the initial assistant load. Refresh the page for current details.",
+    "显示首次加载助手时的信息。请刷新页面查看最新信息。",
+    "アシスタントを最初に読み込んだ時点の情報です。最新の情報は画面を再読み込みして確認してください。"
+  ]
+}

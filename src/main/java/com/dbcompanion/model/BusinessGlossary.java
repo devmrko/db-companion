@@ -84,7 +84,7 @@ public final class BusinessGlossary {
     /** Match registered phrases with boundaries, allowing Korean particles, without rewriting the question. */
     private static Pattern phrase(String term){
         String expression=String.join("\\s+",Arrays.stream(normalize(term).split(" ")).map(Pattern::quote).toList());
-        return Pattern.compile("(?<![\\p{L}\\p{N}_])"+expression+"(?:(?:으로|에서|에게|부터|까지|처럼|보다|만|의|은|는|이|가|을|를|와|과|도|로|에))?(?![\\p{L}\\p{N}_])");
+        return Pattern.compile("(?<![\\p{L}\\p{N}_])"+expression+"(?:별로?|마다|으로|에서|에게|부터|까지|처럼|보다|만|의|은|는|이|가|을|를|와|과|도|로|에)?(?![\\p{L}\\p{N}_])");
     }
     public static boolean mentions(String question,String term){return phrase(term).matcher(normalize(question)).find();}
     public static List<Target> exactTargets(String question,List<Key> keys){

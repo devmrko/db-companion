@@ -2,7 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {pinnedConversationNotice} from '../../main/resources/static/js/semantic-selector.mjs';
-import {selectionItems,editableMembers,versionLabel} from '../../main/resources/static/js/semantic-release.mjs';
+import {sameReleaseReview,releaseRows,selectionItems,editableMembers,versionLabel} from '../../main/resources/static/js/semantic-release.mjs';
+test('a release review is bound to the saved version, its number, content and deployment revision',()=>{
+  const versions=[{id:'a',number:1,hash:'before'},{id:'b',number:2,hash:'after'}];
+  const state={head:{releaseId:'a',revision:3},storage:'READY',versions};
+  assert.ok(sameReleaseReview(state,{...state,versions:[...versions].reverse()},'b'));
+  for(const change of [
+    {storage:'MISSING'},{head:{releaseId:'a',revision:5}},{head:{releaseId:'b',revision:3}},
+    {versions:[versions[0]]},{versions:[versions[0],{...versions[1],number:4}]},
+    {versions:[versions[0],{...versions[1],hash:'different'}]},
+    {versions:[versions[0],{...versions[1],id:'other'}]},
+    {versions:[{...versions[0],hash:'different'},versions[1]]},
+    {versions:[...versions,{id:'c',number:2,hash:'after'}]}
+  ])assert.equal(sameReleaseReview(state,{...state,...change},'b'),false,JSON.stringify(change));
+});
+
+test('compare saved revisions by identity, keeping removed, renamed and newly added items separate',()=>{
+  const current={terms:[{id:'a',term:'A',revision:1},{id:'b',term:'B',revision:2}],entries:[]};
+  const next={terms:[{id:'a',term:'C',revision:3}],entries:[{document:{source:{table:'B'}},revision:4}]};
+  assert.deepEqual(releaseRows(next,current),[
+    {kind:'term',name:'A → C',current:1,revision:3},
+    {kind:'source',name:'B',current:'—',revision:4},
+    {kind:'term',name:'B',current:2,revision:'—'}]);
+});
+
 test('revision editor preserves parent membership and offers new current items unselected',()=>{
   const rows=editableMembers({terms:[{id:'a',term:'old',revision:2}],entries:[{document:{source:{table:'T'}},revision:3}]},{terms:[{id:'a',term:'latest',revision:7},{id:'b',term:'new',revision:1}],sources:[{table:'T',revision:9},{table:'U',revision:1}]});
   assert.equal(rows.find(r=>r.id==='a').revision,2);assert.equal(rows.find(r=>r.id==='T').revision,3);

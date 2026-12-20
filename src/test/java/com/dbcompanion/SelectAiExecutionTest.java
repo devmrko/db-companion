@@ -17,6 +17,13 @@ class SelectAiExecutionTest {
     final AiAssistant.Profile profile=new AiAssistant.Profile(selected,"oci","model","version");
     SelectAiTest.State state(){var state=new SelectAiTest.State();state.select(selected);state.finish(new SelectAiTest.Outcome("id",SelectAiTest.Action.SQL,profile,"q",now,10,"SELECT 1 FROM DUAL",null,null,"complete"));return state;}
     SelectAiTest.ExecutionPreview prepare(SelectAiTest.State state){return state.prepareExecution("id",SelectAiReadSql.check("SELECT 1 FROM DUAL"),now);}
+    @Test void changedSqlCannotReuseConsentEvenIfResultIdIsReused(){
+        var state=state();var preview=prepare(state);
+        state.finish(new SelectAiTest.Outcome("id",SelectAiTest.Action.SQL,profile,"q",now,10,"SELECT 2 FROM DUAL",null,null,"complete"));
+        assertThatThrownBy(()->state.consumeExecution(preview.token(),true,now)).isInstanceOf(AiAssistant.Failure.class);
+        assertThatThrownBy(()->prepare(state)).isInstanceOf(AiAssistant.Failure.class);
+        assertThat(state.running()).isFalse();
+    }
     @Test void executionNeedsConsentAndTokenIsOneUseEvenAfterFailure(){
         var state=state();var preview=prepare(state);
         assertThatThrownBy(()->state.consumeExecution(preview.token(),false,now)).isInstanceOf(AiAssistant.Failure.class);

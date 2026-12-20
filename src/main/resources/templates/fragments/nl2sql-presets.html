@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="picker(kind,items)">
+  <details class="app-disclosure" data-nl-presets th:attr="data-schema=${selectedSchema},data-kind=${kind}">
+    <summary th:text="#{nlPreset.title}">NL2SQL 호출 설정</summary>
+    <div class="app-disclosure-body">
+      <input type="hidden" data-nl-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
+      <fieldset data-nl-fields>
+        <label class="app-field">
+          <span th:text="${kind == 'TEAM' ? 'Select AI Agent · Team' : 'Select AI · Profile'}"></span>
+          <select class="form-select" data-nl-target>
+            <option value="" th:text="#{nlPreset.select}">선택하세요</option>
+            <option th:each="item : ${items}" th:value="${item.name}" th:text="${item.name}"></option>
+          </select>
+        </label>
+        <div data-nl-choices></div>
+        <div data-nl-review></div>
+      </fieldset>
+      <p data-nl-status class="app-filter-message" role="status" aria-live="polite"></p>
+    </div>
+  </details>
+  <script type="module" th:src="@{/js/nl2sql-presets.mjs}"></script>
+</th:block>
+</body></html>

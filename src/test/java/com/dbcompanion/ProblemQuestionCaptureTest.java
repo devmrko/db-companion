@@ -17,6 +17,31 @@ import static org.assertj.core.api.Assertions.*;
 
 /** Captures synthetic observations without executing SQL, AI or database writes. */
 class ProblemQuestionCaptureTest {
+    private String archived;
+    @Test void pairedAttemptReferencesOnlyOneExecutionWithoutCopyingItsRows(){try(var s=session()){
+        var state=s.metadata().aiTest();
+        String sql="SELECT 1 FROM DUAL",hash=com.dbcompanion.service.OntologyQueryService.hash(sql);
+        String previous=null;
+        for(int i=1;i<=2;i++){
+            var rows=new com.dbcompanion.service.OntologyInquiry.Rows(state.latest().id(),sql,hash,"APP",
+                    time.plusSeconds(i).toString(),List.of("X"),
+                    List.of(List.of(new com.dbcompanion.service.OntologyInquiry.Cell("synthetic-cell",false))),false);
+            state.finishExecution(new SelectAiTest.ExecutionResult(state.latest().id(),rows,null,null,10));
+            save(s);
+            assertThat(savedAttempt.path("conditions").asString()).doesNotContain("archiveId");
+            String expected=SelectAiResultArchive.capture("APP",state.latest(),state.executionResult()).id();
+            archived=expected;
+            save(s);
+            var linked=json.readTree(savedAttempt.path("conditions").asString());
+            assertThat(linked.path("archiveId").asString()).isEqualTo(expected).isNotEqualTo(previous);
+            assertThat(linked.path("resultId").asString()).isEqualTo(state.latest().id());
+            assertThat(savedAttempt.toString()).doesNotContain("synthetic-cell");
+            previous=expected;
+        }
+        state.finishExecution(new SelectAiTest.ExecutionResult(state.latest().id(),null,"failed",null,10));
+        save(s);
+        assertThat(savedAttempt.path("conditions").asString()).doesNotContain("archiveId");
+    }}
     @Test void savingWithoutOptionalSnapshotsKeepsTheRequestVersionNotALaterRead(){try(var s=session()){
         var capturedProfile=new AiAssistant.Profile(profile.selection(),"oci","model","a".repeat(64));
         s.metadata().aiTest().finish(new SelectAiTest.Outcome("version-result",SelectAiTest.Action.SQL,capturedProfile,"synthetic",time,1,"SELECT 1 FROM DUAL",null,null,"complete"));
@@ -30,7 +55,7 @@ class ProblemQuestionCaptureTest {
     }}
     final JsonMapper json = new JsonMapper(); JsonNode savedAttempt;
     final SessionDataSource source = new SessionDataSource() {@Override public Connection getConnection() {return proxy(Connection.class,(p,m,a)->switch(m.getName()){case "getAutoCommit"->true;case "getTransactionIsolation"->Connection.TRANSACTION_READ_COMMITTED;case "equals"->p==a[0];case "hashCode"->System.identityHashCode(p);default->empty(m.getReturnType());});}};
-    final AppRecordRepository records = new AppRecordRepository(new JdbcTemplate(source), json) {@Override public String status(String schema,String login){return "READY";} @Override public void begin(String schema,String id,String type,JsonNode payload){if(ProblemQuestion.ATTEMPT_TYPE.equals(type))savedAttempt=payload;} @Override public boolean finish(String schema,String id,String state,JsonNode payload){return true;}};
+    final AppRecordRepository records = new AppRecordRepository(new JdbcTemplate(source), json) {@Override public boolean hasArchivedResult(String schema,String id){return "APP".equals(schema)&&id.equals(archived);} @Override public String status(String schema,String login){return "READY";} @Override public void begin(String schema,String id,String type,JsonNode payload){if(ProblemQuestion.ATTEMPT_TYPE.equals(type))savedAttempt=payload;} @Override public boolean finish(String schema,String id,String state,JsonNode payload){return true;}};
     final ProblemQuestionService service = new ProblemQuestionService(source,records,json);
     final AiAssistant.Profile profile = new AiAssistant.Profile(new AiAssistant.Selection("APP","P"),"oci","model","v1"); final Instant time=Instant.parse("2026-01-01T00:00:00Z");
     private SelectAiTest.Outcome outcome(SelectAiTest.Action action,String text,String error,SelectAiEvidence.Snapshot evidence){return new SelectAiTest.Outcome("synthetic-result",action,profile,"question",time,10,text,error,error==null?null:"ORA-20400",error==null?null:"generate",evidence);}

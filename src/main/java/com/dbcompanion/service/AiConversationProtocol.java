@@ -1,5 +1,6 @@
 package com.dbcompanion.service;
 
+import com.dbcompanion.common.DiagnosticSecrets;
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -86,6 +87,7 @@ public final class AiConversationProtocol {
         for(int call=1;call<=7;call++){
             if(transcript.length()>64000)throw new IllegalArgumentException("CONVERSATION_CONTEXT_LIMIT");
             String reply=model.apply(transcript.toString());final JsonNode node;
+            if(reply!=null&&reply.length()<=16000)DiagnosticSecrets.check(reply);
             // Normal conversation needs no action envelope. Plain text can only be displayed;
             // it can never dispatch a Tool, edit a draft, or authorize a database operation.
             if(reply!=null&&!reply.isBlank()&&reply.length()<=16000&&!reply.stripLeading().startsWith("{")&&!reply.stripLeading().startsWith("[")&&!reply.stripLeading().startsWith("```")){
@@ -93,6 +95,7 @@ public final class AiConversationProtocol {
                 return new Result(reply,"",json.createObjectNode(),List.copyOf(executions),call);
             }
             try{node=object(reply,json);}catch(IllegalArgumentException ex){throw new ResponseFailure(ex.getMessage(),call,executions,reply);}
+            DiagnosticSecrets.check(node);
             if(node.path("type").asString().equals("final")){
                 if(reviewUnacted&&call==1){review(transcript,reply,json);continue;}
                 if(node.size()==2&&node.path("answer").isString()&&!node.path("answer").asString().isBlank())return new Result(node.path("answer").asString(),"",json.createObjectNode(),List.copyOf(executions),call);
@@ -109,6 +112,7 @@ public final class AiConversationProtocol {
             try{result=json.writeValueAsString(service.apply(name,node.path("arguments")));}
             catch(IllegalArgumentException ex){String code=ex.getMessage()!=null&&ex.getMessage().matches("CONVERSATION_[A-Z_]+")?ex.getMessage():"CONVERSATION_TOOL_ARGUMENT";throw new ResponseFailure(code,call,executions,reply,name);}
             if(result.length()>20000)throw new IllegalArgumentException("CONVERSATION_TOOL_RESULT_LIMIT");
+            DiagnosticSecrets.check(json.readTree(result));
             executions.add(new AiSetupToolLoop.Execution(executions.size()+1,name,result));
             // Workspace Tools return directly: their actual rendered UI is the result. This avoids
             // another generation attempting a second operation instead of ending the current turn.

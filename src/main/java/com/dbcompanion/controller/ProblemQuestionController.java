@@ -21,6 +21,13 @@ public class ProblemQuestionController {
     public record Remove(List<String> ids,boolean confirmed,int records,int attempts,String fingerprint){@com.fasterxml.jackson.annotation.JsonAnySetter public void reject(String name,Object value){throw new IllegalArgumentException("Unexpected request field");}}
     public record Compare(String parentId,String leftId,String rightId){@com.fasterxml.jackson.annotation.JsonAnySetter public void reject(String name,Object value){throw new IllegalArgumentException("Unexpected request field");}}
     public record Recovery(String parentId,String expectedUpdatedAt,ProblemQuestion.Recovery note) {}
+    public record Revision(String token,String description,String expected,boolean consent){
+        @com.fasterxml.jackson.annotation.JsonAnySetter public void reject(String name,Object value){throw new IllegalArgumentException("Unexpected request field");}
+    }
+    @PostMapping("/ontology-revision") @ResponseBody
+    public ResponseEntity<?> revision(@RequestBody Revision v,HttpServletRequest r){
+        return run(r,()->service.saveRevision(session(r),v.token(),v.description(),v.expected(),v.consent()));
+    }
     @PostMapping("/recovery") @ResponseBody public ResponseEntity<?> recovery(@RequestBody Recovery v,HttpServletRequest r){return run(r,()->Map.of("id",service.saveRecovery(session(r),v.parentId(),java.time.Instant.parse(v.expectedUpdatedAt()),v.note())));}
     public record Update(ProblemQuestion.Status status,boolean retained,String expectedUpdatedAt){@com.fasterxml.jackson.annotation.JsonAnySetter public void reject(String name,Object value){throw new IllegalArgumentException("Unexpected request field");}}
     @GetMapping("/status") @ResponseBody public ResponseEntity<?> status(HttpServletRequest r){return run(r,()->Map.of("storage",service.status(session(r))));}

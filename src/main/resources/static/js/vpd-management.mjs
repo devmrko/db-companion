@@ -1,4 +1,6 @@
 import {t} from './i18n.mjs';
+import {policyStatements} from './vpd-policy.mjs';
+export {policyStatements};
 import {mountVpdFunctionSource,policyFunctionTarget} from './vpd-function-source.mjs';
 
 const label=key=>t(key,key);
@@ -31,7 +33,6 @@ export function catalogMessage(catalog){
   if(catalog.status!=='AVAILABLE')return label('vpd.readError');
   return catalog.reason?label(catalog.reason):(catalog.policies.length?'':label('vpd.empty'));
 }
-export const policyStatements=properties=>[['SEL','SELECT'],['INS','INSERT'],['UPD','UPDATE'],['DEL','DELETE'],['IDX','INDEX']].filter(([key])=>properties[key]==='YES').map(([,name])=>name);
 const element=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
 export function mountVpd(root){
   const get=name=>root.querySelector(`[data-vpd-${name}]`),approval=new Approval();
@@ -99,7 +100,7 @@ export function mountVpd(root){
     for(const policy of catalog.policies){const row=element('tr'),name=element('td'),button=element('button',policy.name,'app-inline-link');button.type='button';button.addEventListener('click',()=>{if(!busy&&!preparing)edit(policy);});name.append(button);row.append(name);
       const p=policy.properties;row.append(element('td',policy.group));const routine=element('td');routine.append(functionLink(policy));row.append(routine);
       const statements=element('td'),tags=element('div',undefined,'app-vpd-permissions');
-      for(const statement of policyStatements(p))tags.append(element('span',statement,'workbench-badge'));
+      for(const statement of policyStatements(p,policy.definition?.statements))tags.append(element('span',statement,'workbench-badge'));
       if(!tags.childElementCount)tags.textContent='—';statements.append(tags);
       const state=element('td');state.append(element('span',p.ENABLE==='YES'?label('workbench.vpd.enabled'):p.ENABLE==='NO'?label('workbench.vpd.disabled'):(p.ENABLE||'—'),'workbench-badge'+(p.ENABLE==='YES'?' is-reviewed':'')));
       row.append(statements,state,element('td',p.POLICY_TYPE));body.append(row);

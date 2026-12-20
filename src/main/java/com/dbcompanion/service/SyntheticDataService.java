@@ -30,7 +30,15 @@ public class SyntheticDataService {
     public static boolean allowed(PoolSession s){String owner=s.metadata().info().username();return !Set.of("ADMIN","SYS","SYSTEM").contains(owner)&&owner.equals(s.metadata().selectedSchema());}
     public static String owner(PoolSession s){if(!allowed(s))throw new IllegalArgumentException("전용 실습 계정으로 로그인하고 자신의 스키마를 선택하세요. ADMIN의 DB 계정·권한 메뉴에서 AI 작업 계정을 준비할 수 있습니다.");return s.metadata().info().username();}
     public Input draft(PoolSession s){synchronized(s){return drafts.get(s);}}
-    public void cancel(PoolSession s){synchronized(s){drafts.remove(s);pending.remove(s);}}
+    public boolean cancelPreview(PoolSession session,String token){
+        synchronized(session){
+            owner(session);
+            var plan=pending.get(session);
+            if(plan==null||!plan.token().equals(token))return false;
+            pending.remove(session);
+            return true;
+        }
+    }
     public Input prepare(PoolSession s,Input in){synchronized(s){
         owner(s);
         if(in==null)throw new IllegalArgumentException("생성 조건이 없습니다.");
@@ -52,8 +60,15 @@ public class SyntheticDataService {
         for(var table:in.tables())try(var st=c.prepareStatement("SELECT COUNT(*) FROM USER_OBJECTS WHERE OBJECT_NAME=?")){st.setQueryTimeout(15);st.setString(1,in.prefix()+table.name());try(var r=st.executeQuery()){if(!r.next()||r.getInt(1)!=0)throw new IllegalArgumentException(in.prefix()+table.name()+" 이름의 객체가 있습니다. 기존 객체는 변경하지 않습니다. 새 접두어로 다시 확인하세요.");}}
         try(var st=c.prepareStatement("SELECT COUNT(*) FROM SESSION_PRIVS WHERE PRIVILEGE='CREATE TABLE'")){st.setQueryTimeout(15);try(var r=st.executeQuery()){if(!r.next()||r.getInt(1)==0)throw new IllegalArgumentException("ADMIN에게 CREATE TABLE과 DATA 공간 할당량 확인을 요청하세요. DB 계정·권한 메뉴에서 준비할 수 있습니다.");}}
     }
+    private static IllegalArgumentException invalidPreview(){
+        return new IllegalArgumentException("생성안이 변경되었거나 만료되었습니다. 미리보기를 다시 확인하세요.");
+    }
     public Map<String,Object> apply(PoolSession s,Apply input){return bound(s,c->{
-        var plan=pending.remove(s);if(input==null||!input.consent()||plan==null||!plan.token().equals(input.token())||!Instant.now().isBefore(plan.expires())||!owner(s).equals(plan.owner()))throw new IllegalArgumentException("생성안이 변경되었거나 만료되었습니다. 미리보기를 다시 확인하세요.");
+        // A stale tab must not consume a newer preview owned by the same session.
+        var plan=pending.get(s);
+        if(input==null||plan==null||!plan.token().equals(input.token()))throw invalidPreview();
+        pending.remove(s);
+        if(!input.consent()||!Instant.now().isBefore(plan.expires())||!owner(s).equals(plan.owner()))throw invalidPreview();
         SyntheticData.validate(plan.input());preflight(c,plan.input());records.require(plan.owner(),plan.owner());
         String id=UUID.randomUUID().toString();var payload=new LinkedHashMap<String,Object>();payload.put("question",plan.input().scenario());payload.put("input",plan.input());payload.put("database",plan.database());payload.put("runId",id);payload.put("created",new ArrayList<String>());payload.put("stage","STARTED");
         records.begin(plan.owner(),id,RECORD_TYPE,json.valueToTree(payload));

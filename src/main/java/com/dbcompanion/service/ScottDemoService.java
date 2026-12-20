@@ -61,5 +61,48 @@ public class ScottDemoService {
         }catch(SQLException ex){c.rollback();throw ex;}
     });}
     public Result verify(PoolSession s){return run(s,c->verify(c,owner(s)));}
-    private Result verify(Connection c,String owner)throws SQLException{try(var q=c.createStatement()){q.setQueryTimeout(15);try(var r=q.executeQuery("SELECT (SELECT COUNT(*) FROM DEPT),(SELECT COUNT(*) FROM EMP),(SELECT SUM(SAL) FROM EMP),(SELECT SUM(SAL+NVL(COMM,0)) FROM EMP) FROM DUAL")){if(!r.next())throw new SQLException("Missing result");long departments=r.getLong(1),employees=r.getLong(2);var salary=r.getBigDecimal(3);var compensation=r.getBigDecimal(4);return new Result(owner,departments,employees,salary,compensation,departments==4&&employees==14&&salary!=null&&salary.compareTo(new java.math.BigDecimal("29025"))==0&&compensation!=null&&compensation.compareTo(new java.math.BigDecimal("31225"))==0);}}}
+    // Derive the comparison rows only from the same bundled literals used by the installer.
+    private static String referenceRows(List<String> fixture,String table,int size){
+        String prefix="INSERT INTO "+table+" VALUES (";
+        var rows=fixture.stream().filter(sql->sql.startsWith(prefix)&&sql.endsWith(")"))
+            .map(sql->"SELECT "+sql.substring(prefix.length(),sql.length()-1)+" FROM DUAL").toList();
+        if(rows.size()!=size)throw new IllegalStateException("Unexpected SCOTT fixture");
+        return String.join(" UNION ALL ",rows);
+    }
+    private static String verificationSql(){
+        var fixture=statements();
+        return """
+            WITH expected_dept (deptno,dname,loc) AS (%s),
+                 expected_emp (empno,ename,job,mgr,hiredate,sal,comm,deptno) AS (%s)
+            SELECT (SELECT COUNT(*) FROM DEPT), (SELECT COUNT(*) FROM EMP),
+                   (SELECT SUM(SAL) FROM EMP), (SELECT SUM(SAL+NVL(COMM,0)) FROM EMP),
+                   (SELECT COUNT(*) FROM (SELECT * FROM expected_dept MINUS SELECT deptno,dname,loc FROM DEPT)),
+                   (SELECT COUNT(*) FROM (SELECT * FROM expected_emp MINUS SELECT empno,ename,job,mgr,hiredate,sal,comm,deptno FROM EMP)),
+                   (SELECT COUNT(*) FROM USER_CONSTRAINTS fk
+                      JOIN USER_CONSTRAINTS pk ON pk.owner=fk.r_owner AND pk.constraint_name=fk.r_constraint_name
+                      JOIN USER_CONS_COLUMNS src ON src.constraint_name=fk.constraint_name
+                      JOIN USER_CONS_COLUMNS dest ON dest.constraint_name=pk.constraint_name AND dest.position=src.position
+                     WHERE fk.table_name='EMP' AND fk.constraint_type='R' AND pk.table_name='DEPT' AND pk.constraint_type='P'
+                       AND fk.status='ENABLED' AND pk.status='ENABLED' AND fk.validated='VALIDATED' AND pk.validated='VALIDATED'
+                       AND src.column_name='DEPTNO' AND dest.column_name='DEPTNO'
+                       AND NOT EXISTS (SELECT 1 FROM USER_CONS_COLUMNS col WHERE col.constraint_name=fk.constraint_name AND col.position>1))
+              FROM DUAL
+            """.formatted(referenceRows(fixture,"DEPT",4),referenceRows(fixture,"EMP",14));
+    }
+    private Result verify(Connection c,String owner)throws SQLException{
+        if(!objects(c).containsAll(List.of("EMP:TABLE","DEPT:TABLE")))throw error(409,"notTables");
+        try(var q=c.createStatement()){
+            q.setQueryTimeout(15);
+            try(var r=q.executeQuery(verificationSql())){
+                if(!r.next())throw new SQLException("Missing result");
+                long departments=r.getLong(1),employees=r.getLong(2);
+                var salary=r.getBigDecimal(3);
+                var compensation=r.getBigDecimal(4);
+                boolean matches=departments==4&&employees==14&&salary!=null&&salary.compareTo(new java.math.BigDecimal("29025"))==0
+                    &&compensation!=null&&compensation.compareTo(new java.math.BigDecimal("31225"))==0
+                    &&r.getLong(5)==0&&r.getLong(6)==0&&r.getLong(7)>0;
+                return new Result(owner,departments,employees,salary,compensation,matches);
+            }
+        }
+    }
 }

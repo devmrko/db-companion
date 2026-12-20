@@ -15,6 +15,16 @@ public class AiConversationController {
     private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger(AiConversationController.class);
     private final AiConversationService service;
     public AiConversationController(AiConversationService service){this.service=service;}
+    @GetMapping("/session-privileges")
+    public ResponseEntity<?> sessionPrivileges(HttpServletRequest request){
+        var http=request.getSession(false);
+        var s=http==null?null:(PoolSession)http.getAttribute(PoolSession.ATTRIBUTE);
+        if(s==null)return error(401,"로그인 세션이 만료되었습니다.");
+        if(!request.getParameterMap().isEmpty())return error(400,"현재 로그인 계정만 조회할 수 있습니다.");
+        try{return ResponseEntity.ok().header("Cache-Control","no-store").body(service.sessionPrivileges(s));}
+        catch(AiAssistant.Failure ex){return error(ex.status(),ex.getMessage());}
+        catch(RuntimeException ex){return error(503,"현재 세션의 시스템 권한을 조회하지 못했습니다.");}
+    }
     @GetMapping("/catalogue") public ResponseEntity<?> catalogue(HttpServletRequest request){
         var http=request.getSession(false);if(http==null||http.getAttribute(PoolSession.ATTRIBUTE)==null)return error(401,"로그인 세션이 만료되었습니다.");
         return ResponseEntity.ok().header("Cache-Control","no-store").body(Map.of("menus",AiConversationService.menus(),"services",AiConversationService.tools(),"limits",Map.of("modelCallsPerMessage",7,"workspaceOperationsPerMessage",1,"databaseWriteTools",0)));

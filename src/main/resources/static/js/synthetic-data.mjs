@@ -18,11 +18,38 @@ export function mountSyntheticData(host,{csrf,recipe=null,showTitle=true}={}){
   const link=(parent,text,href)=>{const a=el('a',text,'app-inline-link');a.href=href;parent.append(a);return a;};
   const detail=(parent,text)=>{const d=el('details',undefined,'app-disclosure');d.append(el('summary',text));parent.append(d);return d;};
   const view=(parent,title,data)=>{const d=detail(parent,title),body=el('div',undefined,'app-disclosure-body');mountJsonView(body,JSON.stringify(data,null,2));d.append(body);return d;};
-  function invalidate(){changed++;plan=null;review.hidden=true;clearTimeout(timer);timer=setTimeout(()=>flush().catch(error=>{message.textContent=error.message;}),350);}
+  let approval=null;
+  function clearReview(){
+    if(approval){approval.check.checked=false;approval.apply.disabled=true;approval=null;}
+    plan=null;review.hidden=true;review.replaceChildren();
+  }
+  async function closePreview(nextStep=1){
+    if(!plan)return false;
+    const token=plan.token;
+    clearReview();
+    // Drop screen consent immediately. Never repost a draft to revoke a preview.
+    try{
+      const reply=await post('/cancel',{token});
+      if(reply?.cancelled!==true)throw Error();
+    }catch(error){
+      const reason=label('cancelUnconfirmed','화면에서 실행 동의를 해제했습니다. 서버에서 취소됐는지 확인하지 못했습니다. 다시 실행하기 전에 생성 실행 이력을 확인하세요.');
+      message.textContent=reason;message.className='app-alert is-error';
+      throw Object.assign(new Error(reason),{status:error.status});
+    }finally{
+      if(!destroyed&&host.isConnected){form.hidden=false;step=nextStep;draw();}
+    }
+    message.textContent=label('cancelled','미리보기를 닫고 실행 동의를 해제했습니다. 입력한 조건은 유지됩니다.');
+    return true;
+  }
+  async function cancelPreview(){
+    if(busy)throw Error(label('busy','실습 데이터 작업이 진행 중입니다. 결과를 확인한 뒤 다시 요청하세요.'));
+    return closePreview();
+  }
+  function invalidate(){changed++;clearReview();clearTimeout(timer);timer=setTimeout(()=>flush().catch(error=>{message.textContent=error.message;}),350);}
   async function flush(){clearTimeout(timer);if(changed===queuedRevision)return saved;const revision=changed,snapshot=JSON.parse(JSON.stringify(value));queuedRevision=revision;saved=saved.catch(()=>{}).then(()=>post('/draft',snapshot)).then(result=>{savedRevision=Math.max(savedRevision,revision);for(const item of active)if(item!==handle&&item.host.isConnected)item.update(snapshot);return result;}).catch(error=>{if(queuedRevision===revision)queuedRevision=savedRevision;throw error;});await saved;}
-  function update(recipe){clearTimeout(timer);value=JSON.parse(JSON.stringify(recipe));changed++;savedRevision=queuedRevision=changed;plan=null;review.hidden=true;form.hidden=false;draw();}
+  function update(recipe){clearTimeout(timer);value=JSON.parse(JSON.stringify(recipe));changed++;savedRevision=queuedRevision=changed;clearReview();form.hidden=false;draw();}
   const handle={host,flush,update,storageReady(){storageButton?.remove();storageButton=null;if(!plan)message.textContent=label('storageReady','이력 저장소가 준비되었습니다. 생성 조건을 확인하세요.');}};active.add(handle);
-  async function task(run){if(busy||destroyed)return;busy=true;host.querySelectorAll('input,select,textarea,button').forEach(n=>{n.disabled=true;});message.className='app-filter-message';message.textContent=label('working','처리 중…');try{await run();}catch(error){message.textContent=error.message;message.className='app-alert is-error';}finally{if(message.textContent===label('working','처리 중…'))message.textContent='';busy=false;host.querySelectorAll('input,select,textarea,button').forEach(n=>{n.disabled=false;});}}
+  async function task(run){if(busy||destroyed||!host.isConnected)return;busy=true;host.querySelectorAll('input,select,textarea,button').forEach(n=>{n.disabled=true;});message.className='app-filter-message';message.textContent=label('working','처리 중…');try{await run();}catch(error){message.textContent=error.message;message.className='app-alert is-error';}finally{if(message.textContent===label('working','처리 중…'))message.textContent='';busy=false;host.querySelectorAll('input,select,textarea,button').forEach(n=>{n.disabled=false;});if(approval)approval.apply.disabled=!approval.check.checked;}}
   function field(parent,title,current,change,{type='text',choices=null}={}){
     const wrap=el('label',undefined,'app-field');wrap.append(el('span',title));const control=el(choices?'select':type==='textarea'?'textarea':'input',undefined,choices?'form-select':'form-control');
     if(choices){for(const [key,text] of choices)control.add(new Option(text,key));}else if(type!=='textarea')control.type=type;
@@ -59,13 +86,36 @@ export function mountSyntheticData(host,{csrf,recipe=null,showTitle=true}={}){
   function nextProfile(parent,names){const query=new URLSearchParams();for(const name of names)query.append('table',name);link(parent,label('profiles','AI 프로필 설정으로 이동'),'/ai-profiles?'+query);}
   async function history(){const runs=await api('/history');result.replaceChildren(el('h3',label('history','생성 실행 이력')));if(!runs.length)result.append(el('p',label('empty','실행 기록이 없습니다.')));for(const run of runs){const record=view(result,`${run.at} · ${run.state} · ${run.payload.input?.prefix||''} · ${run.payload.question||run.id}`,run.payload);if(run.state==='SUCCEEDED'&&Array.isArray(run.payload.checks)){checks(record,run.payload.checks);nextProfile(record,run.payload.created||[]);}}message.textContent=label('historyLoaded','생성 실행 이력을 불러왔습니다.');}
   const previewButton=button(actions,label('preview','생성 코드·샘플 확인'),async()=>{
-    await flush();const revision=changed;const candidate=await post('/preview',value);if(revision!==changed)return;plan=candidate;review.replaceChildren(el('h3',label('review','생성안 확인')),el('p',`${candidate.database} · ${candidate.owner}`));
+    await flush();
+    if(destroyed||!host.isConnected)return;
+    const revision=changed;
+    const candidate=await post('/preview',value);
+    if(revision!==changed||destroyed||!host.isConnected)return;
+    plan=candidate;
+    review.replaceChildren(el('h3',label('review','생성안 확인')),el('p',`${candidate.database} · ${candidate.owner}`));
     view(review,label('recipe','확정한 생성 조건'),candidate.input);view(review,label('samples','테이블별 샘플 (최대 5행)'),candidate.samples);
     const codes=detail(review,label('sql','실행 SQL · 데이터는 바인드 값으로 적재'));for(const sql of candidate.sql)codes.append(el('pre',sql,'app-preview-value'));
     review.append(el('p',label('ddl','DDL은 자동 커밋됩니다. 중간 실패 시 생성된 빈 테이블이 남을 수 있으며 자동 삭제·재시도하지 않습니다. 성공 검증은 생성안과 실제 값의 일치이며 업무 질문의 정답 검증은 별도입니다.')));
     const consent=el('label',undefined,'app-check-field'),check=el('input');check.type='checkbox';consent.append(check,el('span',label('consent','대상·생성 조건·SQL을 확인했으며 새 테이블 생성과 데이터 적재에 동의합니다.')));review.append(consent);
-    button(review,label('apply','검토한 생성안 실행'),async()=>{if(!check.checked||!plan)throw Error(label('needConsent','생성안을 다시 확인하고 동의하세요.'));const token=plan.token;plan=null;check.checked=false;const response=await post('/apply',{token,consent:true});review.hidden=true;result.replaceChildren(el('h3',label('verified','생성·실제 값 대조 완료')));checks(result,response.checks);view(result,label('checks','검증 결과'),response);result.append(el('p',label('businessLimit','업무 질문의 정답·DDS 적용 여부는 아직 검증하지 않았습니다.')));nextProfile(result,response.created);message.textContent=label('saved','생성 결과를 DB 실행 이력에 저장했습니다.');},true);
-    button(review,label('edit','생성 조건·구성 수정'),()=>{review.hidden=true;form.hidden=false;step=2;draw();});form.hidden=true;previewButton.hidden=true;
+    const apply=button(review,label('apply','검토한 생성안 실행'),async()=>{
+      if(!check.checked||plan!==candidate||!review.contains(check))throw Error(label('needConsent','생성안을 다시 확인하고 동의하세요.'));
+      const token=plan.token;
+      clearReview();
+      let response;
+      try{response=await post('/apply',{token,consent:true});}
+      catch(error){form.hidden=false;step=2;draw();throw error;}
+      if(destroyed||!host.isConnected)return;
+      result.replaceChildren(el('h3',label('verified','생성·실제 값 대조 완료')));
+      checks(result,response.checks);view(result,label('checks','검증 결과'),response);
+      result.append(el('p',label('businessLimit','업무 질문의 정답·DDS 적용 여부는 아직 검증하지 않았습니다.')));
+      nextProfile(result,response.created);
+      message.textContent=label('saved','생성 결과를 DB 실행 이력에 저장했습니다.');
+    },true);
+    approval={check,apply};
+    check.addEventListener('change',()=>{apply.disabled=busy||plan!==candidate||!check.checked;});
+    button(review,label('edit','생성 조건·구성 수정'),()=>closePreview(2));
+    button(review,t('workbench.cancel','취소'),()=>closePreview());
+    form.hidden=true;previewButton.hidden=true;
     review.hidden=false;message.textContent=label('previewReady','생성안을 확인하세요. 아직 테이블을 만들지 않았습니다.');review.scrollIntoView({block:'nearest'});
   },true);
   previewButton.hidden=true;
@@ -79,10 +129,11 @@ export function mountSyntheticData(host,{csrf,recipe=null,showTitle=true}={}){
       }
     }catch(error){form.hidden=true;actions.replaceChildren();message.textContent=error.message;message.className='app-alert is-error';link(actions,label('accounts','DB 계정·권한 안내'),'/db/accounts');}finally{host.setAttribute('aria-busy','false');}
   }
-  init();return {flush,destroy(){destroyed=true;clearTimeout(timer);active.delete(handle);}};
+  init();return {flush,cancelPreview,destroy(){destroyed=true;clearReview();clearTimeout(timer);active.delete(handle);}};
 }
 if(typeof document!=='undefined')document.querySelectorAll('[data-synthetic-data]').forEach(host=>{
   const start=()=>mountSyntheticData(host,{csrf:document.querySelector('[data-demo-csrf]')}),optional=host.closest('[data-synthetic-local]');
   if(!optional){start();return;}
+  if(globalThis.location?.hash==='#synthetic-local')optional.open=true;
   const open=()=>{if(optional.open){optional.removeEventListener('toggle',open);start();}};optional.addEventListener('toggle',open);open();
 });

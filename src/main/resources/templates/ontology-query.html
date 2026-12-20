@@ -4,7 +4,7 @@
 <body class="app-shell"><aside th:replace="~{fragments/common :: sidebar}"></aside><div class="app-main"><header th:replace="~{fragments/common :: topbar}"></header><main class="app-content">
   <div class="app-page-heading"><th:block th:replace="~{fragments/common :: pageTitle('ontology-query')}"></th:block><button th:replace="~{fragments/common :: sqlHelp('ontology-query', 'definitions')}"></button><details class="app-dds-help"><summary th:aria-label="#{ontology.query.helpTitle}">?</summary><div><p th:text="#{ontology.query.help}"></p><p th:text="#{ontology.query.skos}"></p><p th:text="#{ontology.query.limits}"></p></div></details></div>
   <section th:replace="~{fragments/semantic-release :: panel}"></section>
-  <section data-ontology-query th:attr="data-schema=${selectedSchema},data-base=@{/ontology-query},data-rdf=@{/ontology/rdf}">
+  <section data-ontology-query th:fragment="query" th:attr="data-schema=${selectedSchema},data-base=@{/ontology-query},data-rdf=@{/ontology/rdf}">
     <input type="hidden" data-oq-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
     <section class="app-card">
       <div class="app-dds-toolbar"><strong th:text="${selectedSchema}"></strong><span class="app-filter-message" data-oq-checked></span><button type="button" class="btn app-btn app-btn-quiet app-icon-button" data-oq-refresh th:title="#{ui.8259f9d35351}" th:aria-label="#{ui.8259f9d35351}"><svg th:replace="~{fragments/common :: icon('refresh')}"></svg></button><a class="app-link" th:href="@{/ai-assistant}" th:text="#{assistant.title}"></a><button type="button" class="btn app-btn app-btn-quiet" data-oa-open th:text="#{ontology.archive.title}"></button></div>
@@ -27,6 +27,7 @@
     <section class="app-card" data-oq-answer-panel hidden><h2 th:text="#{ontology.query.explanation}"></h2><div data-oq-answer-body></div><p class="app-filter-message" data-oq-answer-meta></p></section>
     <section class="app-card" data-oq-sql-panel hidden>
       <h2 th:text="#{ontology.query.reviewSql}"></h2><p class="app-filter-message" data-oq-sql-meta></p><pre class="app-preview-source app-query-code" data-oq-sql-text tabindex="0"></pre><p role="status" data-oq-sql-status></p>
+      <section data-oq-business-checks class="border rounded p-3 my-2" hidden></section>
       <label class="app-ontology-consent"><input type="checkbox" data-oq-reviewed><span th:text="#{ontology.query.reviewConsent}"></span></label><button type="button" class="btn app-btn app-btn-primary" data-oq-execute disabled th:text="#{ontology.query.execute}"></button>
     </section>
     <section class="app-card" data-oq-result-panel hidden>

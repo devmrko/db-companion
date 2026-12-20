@@ -59,5 +59,12 @@
  "semantic.storage":["배포 버전 저장소를 사용할 수 없습니다. 배포 버전 관리에서 상태를 확인하고, 저장소가 없으면 생성 SQL을 확인한 뒤 생성해 주세요.","Deployment storage is unavailable. Check Deployment versions; if storage is missing, review its SQL before creating it.","部署存储不可用。请在部署版本管理中检查；如不存在，请确认 SQL 后创建。","配備保存先が利用できません。配備バージョン管理で確認し、未作成なら SQL を確認して作成してください。"],
  "semantic.confirmSelection":["테스트용 버전을 적용할까요? 선택은 DB 계정별로 유지됩니다. 운영 지정은 바꾸지 않고 기존 검색·SQL 미리보기만 초기화합니다.","Apply and retain this DB account's test selection? Deployment is unchanged; search and SQL previews will be cleared.","保存并应用测试选择？不改变运行版本，将清除搜索及 SQL 预览。","テスト選択を適用・保持しますか？運用指定は変えず、検索・SQLプレビューを初期化します。"],
  "semantic.confirmCreate":["현재 저장된 정의를 변경 불가능한 새 버전으로 보관할까요? 운영 버전은 바꾸지 않습니다.","Save an immutable snapshot? Deployment is unchanged.","保存不可修改的快照？不会更改部署。","変更不可のスナップショットを保存しますか？運用指定は変えません。"],
+ "semantic.chooseReview":["먼저 업무 지식 버전 번호를 지정해 내용을 확인하세요.","Choose a knowledge version by number and review its contents first.","请先按编号选择知识版本并查看内容。","まず業務知識のバージョン番号を指定して内容を確認してください。"],
+ "semantic.compared":["두 버전의 항목을 비교했습니다. 선택한 버전 v{0} / 운영 버전 v{1}","The table compares v{0} with deployed version v{1} by item.","已按项目显示 v{0} 与运行版本 v{1} 的差异。","v{0} と運用版 v{1} の項目ごとの差を表示しました。"],
+ "semantic.viewed":["v{0}의 저장 내용을 표시했습니다.","Showing saved contents of v{0}.","已显示 v{0} 的保存内容。","v{0} の保存内容を表示しました。"],
+ "semantic.alreadyActive":["이미 운영 중인 버전입니다.","This version is already deployed.","此版本已在运行中。","このバージョンはすでに運用中です。"],
+ "semantic.prepareSwitch":["운영 전환 대상은 v{0}입니다. 사유를 입력하고 운영 전환 버튼을 눌러 최종 확인하세요.","Selected v{0}. Enter a reason and use the deployment button to review and confirm.","已选择 v{0}。请输入原因并点击切换按钮进行最终确认。","v{0} を選択しました。理由を入力し、運用切替ボタンで最終確認してください。"],
+ "semantic.reload":["운영 버전이나 저장 내용이 예상과 다릅니다. 다시 조회한 뒤 확인하세요.","The deployment or saved content differs from what was expected. Reload and check again.","部署版本或保存内容与预期不符。请重新加载后确认。","運用版または保存内容が想定と異なります。再読込して確認してください。"],
+ "semantic.missingVersion":["목록에서 v{0}을 찾지 못했습니다. 버전 번호를 확인하세요.","Version v{0} was not found in the list. Check the version number.","列表中未找到 v{0}。请检查版本号。","一覧に v{0} がありません。バージョン番号を確認してください。"],
  "semantic.confirmDeploy":["운영 지정 버전을 바꿀까요? DB 객체·코멘트는 복원하지 않습니다. 이미 고정된 세션은 기본 버전 재적용 또는 재로그인 후 전환됩니다.","Change deployment? DB objects/comments are not restored. Pinned sessions switch only after reapplying default or logging in again.","更改部署？不恢复 DB 对象和注释。固定会话需重新应用默认版本或登录。","運用指定を変更しますか？DB オブジェクト・コメントは復元しません。固定セッションは既定の再適用または再ログイン後に切り替わります。"]
 }

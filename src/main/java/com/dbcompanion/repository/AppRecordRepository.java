@@ -45,6 +45,12 @@ public class AppRecordRepository {
         QueryArchive.id(id);if(!Set.of("SUCCEEDED","FAILED","CHECK_REQUIRED").contains(state))throw new Ontology.Failure(400,"archive.invalid");var value=encode(payload);
         return jdbc.update("UPDATE "+AppRecordSql.table(schema)+" SET STATE=?,PAYLOAD=?,UPDATED_AT=SYSTIMESTAMP WHERE RECORD_ID=? AND STATE='REQUESTED'",s->{s.setString(1,state);s.setCharacterStream(2,new StringReader(value),value.length());s.setString(3,id);})==1;
     }
+    /** Confirm a result was archived without reading its row payload into a problem question. */
+    public boolean hasArchivedResult(String schema,String id){
+        QueryArchive.id(id);
+        return Long.valueOf(1).equals(jdbc.queryForObject("SELECT COUNT(*) FROM "+AppRecordSql.table(schema)
+                +" WHERE RECORD_ID=? AND RECORD_TYPE=? AND STATE='SUCCEEDED'",Long.class,id,SelectAiResultArchive.TYPE));
+    }
     public Detail detail(String schema,String id,String type){
         QueryArchive.id(id);var rows=jdbc.query("SELECT SEQ,RECORD_ID,STATE,ACTOR,RECORDED_AT,UPDATED_AT,PAYLOAD FROM "+AppRecordSql.table(schema)+" WHERE RECORD_ID=? AND RECORD_TYPE=?",(r,n)->{
             var clob=r.getClob(7);try{if(clob==null||clob.length()>QueryArchive.MAX_JSON)throw new Ontology.Failure(409,"mismatch");var payload=json.readTree(clob.getSubString(1,(int)clob.length()));if(!payload.isObject())throw new Ontology.Failure(409,"mismatch");return new Detail(new Item(r.getString(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5),r.getString(6),payload.path("question").asString("")),payload);}finally{if(clob!=null)clob.free();}

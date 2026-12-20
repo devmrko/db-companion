@@ -37,13 +37,13 @@
         <p class="app-empty" th:if="${result.missingTable}" th:text="#{ui.ab671094a6df}">Feedback 저장 테이블이 없거나 조회할 수 없습니다.</p>
         <p class="app-empty" th:if="${!detailMode && profile.isEmpty()}" th:text="${#lists.isEmpty(result.profiles) ? #messages.msg('ui.c897839cebb2') : #messages.msg('ui.ea247f8adebc')}"></p>
         <th:block th:if="${result.page != null}">
-          <div class="table-responsive"><table class="table app-table app-summary-table app-feedback-table">
+          <div class="table-responsive"><table class="table app-table app-summary-table app-feedback-table" th:attr="data-feedback-schema=${selectedSchema},data-feedback-profile=${profile}">
             <caption class="visually-hidden" th:text="#{ui.db23e7ff2405}">프로필 Feedback 목록</caption>
             <colgroup><col class="app-feedback-question"><col class="app-feedback-type"><col></colgroup>
             <thead><tr><th scope="col" th:text="#{ui.32729cc3f7b6}">질문</th><th scope="col" th:text="#{ui.d8ba487317ac}">구분</th><th scope="col" th:text="#{ui.fb26bb95e447}">Feedback 설명</th></tr></thead>
             <tbody><tr th:each="item : ${result.page.items}">
               <td><a class="app-table-description" th:href="@{/ai-feedback(schema=${selectedSchema},profile=${profile},search=${search},type=${type},page=${pageNumber},id=${item.id})}" th:text="${item.question.isBlank() ? #messages.msg('ui.bc63a54b1812') : item.question}" th:title="${item.question}"></a></td>
-              <td th:text="${item.typeLabel}"></td><td><span class="app-table-description" th:text="${item.feedback.isBlank() ? '—' : item.feedback}" th:title="${item.feedback}"></span></td>
+              <td data-feedback-type th:text="${item.typeLabel}"></td><td><span class="app-table-description" th:text="${item.feedback.isBlank() ? '—' : item.feedback}" th:title="${item.feedback}"></span></td>
             </tr><tr th:if="${#lists.isEmpty(result.page.items)}"><td colspan="3" class="app-empty" th:text="#{ui.f34b6fa27317}">조회된 Feedback이 없습니다.</td></tr></tbody>
           </table></div>
           <div class="app-pagination"><span th:text="${#lists.size(result.page.items)} + #{ui.f5fd44f22ad3}"></span><nav th:aria-label="#{ui.ddaa8bae8ada}">

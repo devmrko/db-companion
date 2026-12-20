@@ -1,0 +1,92 @@
+{
+  "aggReview.title": [
+    "실행 전 집계 점검",
+    "Aggregation review before execution",
+    "执行前汇总检查",
+    "実行前の集計確認"
+  ],
+  "aggReview.note": [
+    "SQL과 선택한 근거를 검토한 결과입니다. 실제 데이터와 집계값은 확인하지 않았습니다.",
+    "Based on the SQL and selected evidence. Data and totals have not been verified.",
+    "仅检查 SQL 和所选依据。未验证实际数据与汇总值。",
+    "SQL と選択した根拠に基づく確認です。実データと集計値は未検証です。"
+  ],
+  "aggReview.condition": [
+    "확정 조건",
+    "Confirmed condition",
+    "已确认条件",
+    "確定条件"
+  ],
+  "aggReview.REPEATED_MEASURE": [
+    "중복 위험 · 한 행이 여러 행과 연결되면 같은 값이 반복됩니다. 연결 여부만 필요하면 EXISTS를, 세부 집계가 필요하면 먼저 기준별 집계를 검토하세요.",
+    "Duplication risk · One row may match several rows and repeat the measure. Consider EXISTS for membership or aggregate by key before joining.",
+    "重复风险 · 一行匹配多行时数值会重复。仅检查是否存在时考虑 EXISTS，或先按键汇总。",
+    "重複の恐れ · 1 行が複数行に対応すると値が繰り返されます。存在確認には EXISTS、明細の集計には結合前のキー別集計を検討してください。"
+  ],
+  "aggReview.DISTINCT_VALUES": [
+    "누락 위험 · DISTINCT는 값이 같으면 서로 다른 기록도 하나로 묶습니다. 중복을 판단할 기준 키를 확인하세요.",
+    "Omission risk · DISTINCT merges equal values from separate records. Check the intended identity key.",
+    "遗漏风险 · DISTINCT 会合并不同记录的相同值。请确认去重所依据的键。",
+    "欠落の恐れ · DISTINCT は異なるレコードでも同じ値をまとめます。重複判定のキーを確認してください。"
+  ],
+  "aggReview.COUNT_DISTINCT": [
+    "서로 다른 값의 수입니다. 대상의 고유 키를 세는지 확인하세요.",
+    "Counts distinct values. Check whether the expression is the intended unique key.",
+    "统计不同值。请确认表达式是否为目标唯一键。",
+    "異なる値を数えます。対象の一意キーか確認してください。"
+  ],
+  "aggReview.COUNT_ROWS": [
+    "결과 행을 셉니다. 열을 지정하면 NULL은 제외합니다.",
+    "Counts result rows. A column count skips nulls.",
+    "统计结果行数。指定列时不计 NULL。",
+    "結果行を数えます。列指定の場合は NULL を除外します。"
+  ],
+  "aggReview.EXISTS_FILTER": [
+    "EXISTS는 일치 여부만 확인합니다. 안쪽에 여러 행이 일치해도 그 때문에 바깥 행이 늘지는 않습니다.",
+    "EXISTS checks membership. Multiple inner matches alone do not multiply outer rows.",
+    "EXISTS 仅判断是否存在。内部多行匹配不会因此增加外部行数。",
+    "EXISTS は存在を確認します。内側で複数行が一致しても外側の行は増えません。"
+  ],
+  "aggReview.NO_GRAIN": [
+    "집계 기준 미확인 · 의도한 단위를 확정 조건에 입력해 비교하세요.",
+    "Aggregation level unconfirmed. Specify the intended unit in confirmed conditions.",
+    "汇总粒度未确认。请在确认条件中指定。",
+    "集計単位が未確認です。確定条件に指定してください。"
+  ],
+  "aggReview.NO_EVIDENCE": [
+    "관계 미확인 · 선택된 키와 관계 정보가 없습니다. 조인으로 집계 대상이 반복되는지 확인하세요.",
+    "Relationships unverified. No selected key and relationship evidence. Check whether joins repeat the aggregated data.",
+    "关系未确认。缺少所选键与关系依据。请检查连接是否导致重复汇总。",
+    "関連は未確認です。選択したキーと関連の根拠がありません。結合で集計対象が重複しないか確認してください。"
+  ],
+  "aggReview.NO_RELATION": [
+    "관계 미확인 · 조인 열과 일치하는 승인된 관계나 검증된 외래 키를 확인할 수 없습니다.",
+    "Relationship unverified. No unambiguous approved mapping or validated foreign key matches the join columns.",
+    "关系未确认。无法确认与连接列匹配的已批准关系或已验证的外键。",
+    "関連は未確認です。結合列に対応する承認済み関連または検証済み外部キーを確認できません。"
+  ],
+  "aggReview.NO_KEY": [
+    "고유성 미확인 · 연결 대상의 유효한 고유 키를 확인할 수 없습니다.",
+    "Uniqueness unverified. No validated unique key on the target.",
+    "唯一性未确认。缺少目标的有效唯一键。",
+    "一意性は未確認です。結合先の有効な一意キーがありません。"
+  ],
+  "aggReview.UNKNOWN_COLUMN": [
+    "집계 열 미확인 · 열이 속한 테이블과 별칭을 확인하세요.",
+    "Column unverified. Check the source table and alias.",
+    "汇总列未确认。请检查来源表与别名。",
+    "集計列が未確認です。参照する表と別名を確認してください。"
+  ],
+  "aggReview.MULTIPLE_JOINS": [
+    "전체 중복 여부 미확인 · 여러 조인을 거친 결과의 집계 단위를 확인하세요.",
+    "Overall duplication unverified. Check the aggregation level after all joins.",
+    "重复情况未确认。请检查多次连接后的汇总粒度。",
+    "全体の重複は未確認です。複数結合後の集計単位を確認してください。"
+  ],
+  "aggReview.UNSUPPORTED": [
+    "집계 미확인 · 이 SQL 구조나 참조 범위를 분석할 수 없습니다.",
+    "Aggregation unverified. Unsupported SQL structure or reference scope.",
+    "汇总未确认。无法分析该 SQL 结构或引用范围。",
+    "集計が未確認です。この SQL 構造または参照範囲を解析できません。"
+  ]
+}

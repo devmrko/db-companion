@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {profileLabel,assistantPost,tokenValue,adminRemedy,assistantError} from '../../main/resources/static/js/ai-assistant.mjs';
+import {assistantApi,profileLabel,assistantPost,tokenValue,adminRemedy,assistantError} from '../../main/resources/static/js/ai-assistant.mjs';
+test('redirected login and non-JSON errors preserve an actionable status',async t=>{
+  const fetch=t.mock.method(globalThis,'fetch');
+  for(const [status,redirected] of [[200,true],[401,false],[403,false]]){
+    fetch.mock.mockImplementationOnce(async()=>({status,redirected,headers:new Headers()}));
+    await assert.rejects(assistantApi('/local-test'),{status:redirected?401:status});
+  }
+});
 test('400 conversation diagnostics survive both legacy codes and structured tool errors',()=>{
   const legacy=assistantError({error:'Failed',diagnostic:'CONVERSATION_ARGUMENT'},400);
   assert.deepEqual(legacy.diagnostic,{code:'CONVERSATION_ARGUMENT'});

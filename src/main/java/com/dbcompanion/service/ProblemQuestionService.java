@@ -29,6 +29,55 @@ public class ProblemQuestionService {
         }
     }
     public String status(PoolSession s){return tx(s,read,false,()->records.status(schema(s),s.metadata().info().username()));}
+    public record SavedRevision(String id,String archiveId){}
+
+    /** Keep the two generated statements and the one executed result in a single transaction. */
+    public SavedRevision saveRevision(PoolSession s,String token,String description,String expected,boolean consent){
+        if(!consent)throw new AiAssistant.Failure(400,"resultArchive.consent","조회 결과 보관에 동의해 주세요.");
+        synchronized(s){
+            String schema=schema(s);
+            var inquiry=s.metadata().inquiry();
+            var pair=inquiry.revisionResult(token,schema,Instant.now());
+            var after=pair.after();
+            var profile=after.profile();
+            if(!profile.selection().equals(s.metadata().assistant().selected())||!schema.equals(profile.selection().owner()))
+                throw AiAssistant.stale();
+            String question=after.search().question();
+            var input=ProblemQuestion.create(new ProblemQuestion.Create(question,description,expected,"",ProblemQuestion.Status.RECEIVED));
+            var before=revisionSql(UUID.randomUUID().toString(),profile,question,pair.before());
+            var revised=revisionSql(pair.resultId(),profile,question,after.draft());
+            var rows=pair.rows();
+            var data=new OntologyInquiry.Rows(pair.resultId(),rows.sql(),rows.hash(),rows.actor(),rows.executedAt(),
+                    rows.columns(),rows.rows(),rows.truncated());
+            var execution=new SelectAiTest.ExecutionResult(pair.resultId(),data,null,null,pair.elapsedMillis());
+            SelectAiResultReview.verify(revised,execution);
+            var snapshot=SelectAiResultArchive.capture(schema,revised,execution);
+            var now=Instant.now();
+            var parent=new ProblemQuestion.Parent(1,UUID.randomUUID().toString(),input.question(),input.description(),
+                    input.expected(),"",input.status(),false,now,now);
+            try{
+                var saved=tx(s,write,()->{
+                    saveRecord(schema,parent.id(),ProblemQuestion.TYPE,parent);
+                    saveCapturedAttempt(schema,parent.id(),capture(before,null,null,false),null,"BEFORE");
+                    saveRecord(schema,snapshot.id(),SelectAiResultArchive.TYPE,snapshot);
+                    saveCapturedAttempt(schema,parent.id(),capture(revised,null,null,false),execution,"AFTER");
+                    return new SavedRevision(parent.id(),snapshot.id());
+                });
+                inquiry.discardResult();
+                return saved;
+            }catch(AiAssistant.Failure|Ontology.Failure ex){
+                throw ex;
+            }catch(RuntimeException ex){
+                // The commit outcome may be unknown. Never repeat a write on this result.
+                inquiry.discardResult();
+                throw new AiAssistant.Failure(503,"problemQuestion.saveUnconfirmed","저장 결과를 확인하지 못했습니다. 자동 재전송하지 않습니다.");
+            }
+        }
+    }
+    private static SelectAiTest.Outcome revisionSql(String id,AiAssistant.Profile profile,String question,OntologyInquiry.SqlDraft draft){
+        return new SelectAiTest.Outcome(id,SelectAiTest.Action.SQL,profile,question,Instant.parse(draft.generatedAt()),0,
+                draft.sql(),null,null,null);
+    }
     public List<SetupEvidence.Item> recentMetadata(PoolSession s,String profile){
         if(profile==null||profile.isBlank()||profile.length()>128)throw new IllegalArgumentException("Invalid profile");
         return tx(s,read,()->records.recentProblemMetadata(schema(s),profile));
@@ -53,12 +102,40 @@ public class ProblemQuestionService {
     private ProblemQuestion.Snapshot unavailable(String availability){return new ProblemQuestion.Snapshot("",availability,null);}
     /** Stored diagnostics are defensive copies: provider/metadata values cannot retain credentials or key material. */
     private ProblemQuestion.Snapshot captured(String value,String availability,Instant checkedAt){return new ProblemQuestion.Snapshot(ProblemQuestion.optional(value,ProblemQuestion.MAX_PAYLOAD,"problemQuestion.snapshot"),availability,checkedAt);}
-    public String saveCaptured(PoolSession s,ProblemQuestion.Create request,Capture capture){var value=ProblemQuestion.create(request);return tx(s,write,()->{String schema=schema(s),id=UUID.randomUUID().toString();var parent=new ProblemQuestion.Parent(1,id,value.question(),value.description(),value.expected(),value.expectedSql(),value.status(),false,Instant.now(),Instant.now());saveRecord(schema,id,ProblemQuestion.TYPE,parent);saveCapturedAttempt(schema,id,capture);return id;});}
-    public String saveCapturedAttempt(PoolSession s,String parentId,Instant expectedParentVersion,Capture capture){if(expectedParentVersion==null)throw AiAssistant.stale();return tx(s,write,()->{String schema=schema(s);var parent=records.lockProblem(schema,ProblemQuestion.id(parentId));if(!expectedParentVersion.equals(parent.updatedAt()))throw AiAssistant.stale();return saveCapturedAttempt(schema,parent.id(),capture);});}
-    private String saveCapturedAttempt(String schema,String parentId,Capture capture){var outcome=capture.outcome();var profile=outcome.profile();var options=capture.options();var prompt=capture.prompt();var metadata=capture.metadata();var feedback=capture.feedback();String diagnostic=ProblemQuestion.optional(outcome.error(),8_000,"problemQuestion.error");if(outcome.code()!=null&&!outcome.code().isBlank())diagnostic+=(diagnostic.isBlank()?"":"\n")+"code="+ProblemQuestion.optional(outcome.code(),128,"problemQuestion.code");if(outcome.phase()!=null&&!outcome.phase().isBlank())diagnostic+=(diagnostic.isBlank()?"":"\n")+"phase="+ProblemQuestion.optional(outcome.phase(),128,"problemQuestion.phase");boolean failed=outcome.error()!=null&&!outcome.error().isBlank();String conditions=capturedConditions(outcome);var attempt=new ProblemQuestion.Attempt(1,UUID.randomUUID().toString(),parentId,ProblemQuestion.optional(outcome.question(),ProblemQuestion.MAX_TEXT,"problemQuestion.question"),conditions,ProblemQuestion.optional(outcome.text(),ProblemQuestion.MAX_DESCRIPTION,"problemQuestion.response"),outcome.action()==SelectAiTest.Action.SQL&&!failed?ProblemQuestion.optional(outcome.text(),ProblemQuestion.MAX_DESCRIPTION,"problemQuestion.sql"):"",diagnostic,ProblemQuestion.optional(profile.selection().owner()+"."+profile.selection().name(),512,"problemQuestion.profile"),ProblemQuestion.optional(profile.model(),512,"problemQuestion.model"),"","","","","USER_SELECTED","INDIVIDUAL_SNAPSHOTS",outcome.requestedAt(),outcome.elapsedMillis(),options,prompt,metadata,feedback);if(json.writeValueAsString(attempt).length()>ProblemQuestion.MAX_PAYLOAD)throw new AiAssistant.Failure(413,"problemQuestion.limit","선택한 저장 자료가 보관 한도를 초과합니다.");saveRecord(schema,attempt.id(),ProblemQuestion.ATTEMPT_TYPE,attempt);return parentId;}
-    private String capturedConditions(SelectAiTest.Outcome outcome){
+    public String saveCaptured(PoolSession s,ProblemQuestion.Create request,Capture capture){var value=ProblemQuestion.create(request);return tx(s,write,()->{String schema=schema(s),id=UUID.randomUUID().toString();var parent=new ProblemQuestion.Parent(1,id,value.question(),value.description(),value.expected(),value.expectedSql(),value.status(),false,Instant.now(),Instant.now());saveRecord(schema,id,ProblemQuestion.TYPE,parent);saveCapturedAttempt(schema,id,capture,s.metadata().aiTest().executionResult());return id;});}
+    public String saveCapturedAttempt(PoolSession s,String parentId,Instant expectedParentVersion,Capture capture){if(expectedParentVersion==null)throw AiAssistant.stale();return tx(s,write,()->{String schema=schema(s);var parent=records.lockProblem(schema,ProblemQuestion.id(parentId));if(!expectedParentVersion.equals(parent.updatedAt()))throw AiAssistant.stale();return saveCapturedAttempt(schema,parent.id(),capture,s.metadata().aiTest().executionResult());});}
+    private String saveCapturedAttempt(String schema,String parentId,Capture capture,SelectAiTest.ExecutionResult execution){
+        return saveCapturedAttempt(schema,parentId,capture,execution,null);
+    }
+    private String saveCapturedAttempt(String schema,String parentId,Capture capture,SelectAiTest.ExecutionResult execution,String revisionSide){
+        var outcome=capture.outcome();
+        var profile=outcome.profile();
+        var options=capture.options();
+        var prompt=capture.prompt();
+        var metadata=capture.metadata();
+        var feedback=capture.feedback();String diagnostic=ProblemQuestion.optional(outcome.error(),8_000,"problemQuestion.error");if(outcome.code()!=null&&!outcome.code().isBlank())diagnostic+=(diagnostic.isBlank()?"":"\n")+"code="+ProblemQuestion.optional(outcome.code(),128,"problemQuestion.code");if(outcome.phase()!=null&&!outcome.phase().isBlank())diagnostic+=(diagnostic.isBlank()?"":"\n")+"phase="+ProblemQuestion.optional(outcome.phase(),128,"problemQuestion.phase");boolean failed=outcome.error()!=null&&!outcome.error().isBlank();
+        String conditions=capturedConditions(schema,outcome,execution,revisionSide);
+        var attempt=new ProblemQuestion.Attempt(1,UUID.randomUUID().toString(),parentId,ProblemQuestion.optional(outcome.question(),ProblemQuestion.MAX_TEXT,"problemQuestion.question"),conditions,ProblemQuestion.optional(outcome.text(),ProblemQuestion.MAX_DESCRIPTION,"problemQuestion.response"),outcome.action()==SelectAiTest.Action.SQL&&!failed?ProblemQuestion.optional(outcome.text(),ProblemQuestion.MAX_DESCRIPTION,"problemQuestion.sql"):"",diagnostic,ProblemQuestion.optional(profile.selection().owner()+"."+profile.selection().name(),512,"problemQuestion.profile"),ProblemQuestion.optional(profile.model(),512,"problemQuestion.model"),"","","","","USER_SELECTED","INDIVIDUAL_SNAPSHOTS",outcome.requestedAt(),outcome.elapsedMillis(),options,prompt,metadata,feedback);
+        if(json.writeValueAsString(attempt).length()>ProblemQuestion.MAX_PAYLOAD)throw new AiAssistant.Failure(413,"problemQuestion.limit","선택한 저장 자료가 보관 한도를 초과합니다.");
+        saveRecord(schema,attempt.id(),ProblemQuestion.ATTEMPT_TYPE,attempt);return parentId;
+    }
+    private String capturedConditions(String schema,SelectAiTest.Outcome outcome,SelectAiTest.ExecutionResult execution,String revisionSide){
         var data=new LinkedHashMap<String,Object>();
+        if(revisionSide!=null)data.put("ontologyRevision",revisionSide);
         data.put("profileVersion",SetupProfileVersion.captured(outcome.profile()));
+        // Reference only the server-held execution. The archive has its own consent and lifecycle.
+        if(outcome.action()==SelectAiTest.Action.SQL && outcome.error()==null && outcome.id()!=null
+                && execution!=null && outcome.id().equals(execution.resultId()) && execution.error()==null
+                && execution.data()!=null && schema.equals(execution.data().actor())
+                && schema.equals(outcome.profile().selection().owner())){
+            SelectAiResultReview.verify(outcome,execution);
+            String archiveId=SelectAiResultArchive.capture(schema,outcome,execution).id();
+            if(records.hasArchivedResult(schema,archiveId)){
+                data.put("resultId",outcome.id());
+                data.put("archiveId",archiveId);
+            }
+        }
+        if("AFTER".equals(revisionSide)&&!data.containsKey("archiveId"))throw AiAssistant.stale();
         if(outcome.confirmation()!=null){data.put("confirmationQuestion",outcome.confirmation().question());data.put("confirmationAnswer",outcome.confirmation().answer());data.put("conditions",outcome.confirmation().conditions());}
         if(outcome.glossary()!=null)data.put("businessGlossary",outcome.glossary());
         return data.isEmpty()?"":ProblemQuestion.optional(json.writeValueAsString(data),ProblemQuestion.MAX_DESCRIPTION,"problemQuestion.conditions");

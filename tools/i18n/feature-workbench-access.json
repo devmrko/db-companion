@@ -1,0 +1,222 @@
+{
+  "workbench.accountChanged": ["로그인 계정이 바뀌었습니다. 화면을 새로고침해 주세요.", "The signed-in account changed. Reload this page.", "登录账户已更改。请刷新页面。", "ログインアカウントが変わりました。ページを更新してください。"],
+  "workbench.queryMismatch": ["조회 요청이 바뀌었습니다. 질문과 프로필을 다시 확인해 주세요.", "The query changed. Check the question and profile again.", "查询请求已更改。请重新确认问题和配置。", "照会内容が変わりました。質問とプロファイルを再確認してください。"],
+  "workbench.cancelFailed": ["화면의 승인을 해제했습니다. 서버의 승인 취소를 확인하지 못해 중단했습니다. 다시 로그인해 주세요.", "Approval was cleared locally. Server cancellation could not be confirmed. Sign in again.", "已在本地取消批准。无法确认服务器是否取消，操作已停止。请重新登录。", "画面での承認を解除しました。サーバーでの取消を確認できないため中断しました。再ログインしてください。"],
+  "workbench.choiceMissing": ["이전 선택과 일치하는 번호를 찾지 못했습니다. 목록에서 대상을 다시 선택하세요.", "The number does not match the previous selection. Choose again from the list.", "编号与之前的选择不符。请从列表中重新选择。", "番号が前の選択と一致しません。リストから選び直してください。"],
+  "workbench.ownPrivileges": ["내 세션의 시스템 권한", "My session system privileges", "我的会话系统权限", "自分のセッションのシステム権限"],
+  "workbench.privilegesInvalid": ["현재 계정의 권한 목록을 확인하지 못했습니다. 다시 로그인해 주세요.", "Could not verify privileges for this account. Sign in again.", "无法确认当前账户的权限。请重新登录。", "このアカウントの権限を確認できません。再ログインしてください。"],
+  "workbench.privilegesEmpty": ["현재 세션에서 활성화된 시스템 권한이 없습니다.", "This session has no active system privileges.", "当前会话没有已启用的系统权限。", "現在のセッションで有効なシステム権限はありません。"],
+  "workbench.privilegesScope": ["현재 로그인한 계정의 세션에서 활성화된 시스템 권한입니다. 테이블별 권한과 역할 목록은 포함하지 않습니다.", "These system privileges are active for this login session. Table privileges and role names are excluded.", "仅显示当前登录会话中生效的系统权限，不包括表权限和角色列表。", "現在のログインセッションで有効なシステム権限です。表ごとの権限とロール一覧は含みません。"],
+  "workbench.lookupPrompt": ["무엇을 확인할까요?", "What would you like to check?", "要确认什么？", "何を確認しますか？"],
+  "workbench.lookupData": ["업무 데이터 조회", "Query business data", "查询业务数据", "業務データを照会"],
+  "workbench.noAction": ["요청을 실행하지 않았습니다.", "No action was taken.", "未执行操作。", "操作は実行していません。"],
+  "workbench.profileSteps": ["프로필 설정에서 대상 프로필을 선택하거나 새로 만들기를 누르세요. 입력값과 변경안을 검토한 뒤 적용할 수 있습니다.", "Select or create a profile in profile settings. Review the inputs and changes before applying.", "在配置设置中选择或新建配置。应用前请检查输入和更改。", "プロファイル設定で対象を選択するか、新規作成します。入力内容と変更案を確認してから適用できます。"],
+  "workbench.sourceSteps": ["업무 용어를 등록한 뒤 프로필 설정에서 연결할 시맨틱 소스를 선택하고 변경안을 검토하세요.", "Register a business term, then select a semantic source in profile settings and review the changes.", "注册业务术语后，在配置设置中选择要关联的语义源并确认更改。", "業務用語を登録し、プロファイル設定でセマンティックソースを選択して変更案を確認します。"],
+  "workbench.lookupSteps": ["내 권한은 현재 세션에서 확인합니다. 업무 데이터는 질문과 SQL을 검토한 뒤 조회하고, MCP 결과는 외부 검증 파일로 비교합니다.", "Check privileges for your current session. Review the question and SQL before querying business data. Compare MCP results with an external verification file.", "查看当前会话的权限。查询业务数据前请确认问题和 SQL。使用外部验证文件比较 MCP 结果。", "現在のセッションの権限を確認します。業務データの照会前に質問と SQL を確認します。MCP の結果は外部の検証ファイルで比較します。"],
+  "accessCheck.EXAMPLE": ["합성 예제 · 실측 제외", "Synthetic example · not a live test", "合成示例 · 非实测", "合成例 · 実測対象外"],
+  "accessCheck.EXTERNAL_SUMMARY": ["외부 클라이언트 측정값", "External client observations", "外部客户端测量值", "外部クライアント測定値"],
+  "accessCheck.input": [
+    "예제는 EXAMPLE로 유지합니다. 실제 호출 묶음만 source에 EXTERNAL_SUMMARY를 지정하고 checkedAt에 UTC 측정 시각을 넣으세요. subject는 기대한 사용자 식별자이며 원본 행과 함께 외부에서만 사용합니다.",
+    "Keep EXAMPLE for samples. Only for real calls, set source to EXTERNAL_SUMMARY and checkedAt to the UTC observation time. Keep the expected subject and raw rows in the external client.",
+    "示例保留 EXAMPLE。仅在真实调用时将 source 设为 EXTERNAL_SUMMARY，checkedAt 设为 UTC 测量时间。预期 subject 和原始行仅供外部客户端使用。",
+    "例では EXAMPLE を維持してください。実測時のみ source を EXTERNAL_SUMMARY、checkedAt を UTC 測定時刻に設定し、期待する subject と行データは外部でのみ使用します。"
+  ],
+  "workbench.byNumber": [
+    "이름이나 번호로 선택하세요.",
+    "Choose a name or number.",
+    "请选择名称或编号。",
+    "名前か番号で選択してください。"
+  ],
+  "workbench.targetChanged": [
+    "프로필이 바뀌었습니다. 대상을 다시 선택하세요.",
+    "Profile changed. Select the target again.",
+    "配置已更改。请重新选择。",
+    "プロファイルが変わりました。選び直してください。"
+  ],
+  "workbench.access": [
+    "MCP 접근 결과 비교",
+    "Compare MCP access",
+    "比较 MCP 访问结果",
+    "MCP アクセス結果を比較"
+  ],
+  "workbench.accessHelp": [
+    "외부 클라이언트의 검증 요약 파일을 선택하세요. 인증과 MCP 호출은 외부에서 진행합니다.",
+    "Choose an external test summary. The client handles sign-in and MCP calls.",
+    "选择外部验证摘要。由客户端进行认证和 MCP 调用。",
+    "外部検証の要約を選択してください。認証と MCP 呼び出しはクライアントが行います。"
+  ],
+  "workbench.ready": [
+    "AI 조회 준비 상태",
+    "AI query readiness",
+    "AI 查询准备状态",
+    "AI 検索の準備状況"
+  ],
+  "workbench.noSummary": [
+    "현재 설정을 확인하지 못했습니다. 대시보드에서 다시 확인하세요.",
+    "Settings unavailable. Check the dashboard.",
+    "无法检查设置。请查看仪表板。",
+    "設定を取得できません。ダッシュボードを確認してください。"
+  ],
+  "workbench.noQuery": [
+    "이어갈 조회가 없습니다. 조회 대상과 조건을 함께 입력하세요.",
+    "No previous query. Specify the data and filters.",
+    "无可继续的查询。请指定对象和条件。",
+    "直前の検索がありません。対象と条件を指定してください。"
+  ],
+  "accessCheck.file": [
+    "검증 요약 파일 선택 (JSON, 최대 32KB)",
+    "Choose a summary (JSON, up to 32 KB)",
+    "选择摘要 (JSON，最大 32 KB)",
+    "要約を選択 (JSON、最大 32 KB)"
+  ],
+  "accessCheck.limit": [
+    "Northwind 예제 기준과 파일 내용을 이 브라우저에서만 비교합니다. 파일의 출처와 현재 DB 정책은 별도로 확인하세요. 원본 데이터나 토큰을 넣지 마세요.",
+    "Compares the file locally against the Northwind example. Verify the source and current DB policies separately. No raw rows or tokens.",
+    "在本地对照 Northwind 示例。请另行核实文件来源和当前数据库策略。请勿导入原始行或令牌。",
+    "ブラウザー内で Northwind の例と比較します。出所と現在の DB ポリシーは別途確認してください。行データやトークンは入力しないでください。"
+  ],
+  "accessCheck.examples": [
+    "외부 클라이언트용 변환 예제",
+    "External client examples",
+    "外部客户端示例",
+    "外部クライアントの例"
+  ],
+  "accessCheck.format": [
+    "외부에서 example.json 형식으로 결과를 모으고 아래 예제로 변환하세요. node summarize.mjs < example.json > summary.json 실행 후 summary.json만 선택하세요.",
+    "Collect results following example.json. Run node summarize.mjs < example.json > summary.json externally and select only summary.json.",
+    "按 example.json 整理结果。在外部运行 node summarize.mjs < example.json > summary.json，仅选择 summary.json。",
+    "example.json の形式で集計し、外部で node summarize.mjs < example.json > summary.json を実行して summary.json のみ選択してください。"
+  ],
+  "accessCheck.invalid": [
+    "요약 파일을 읽지 못했습니다. 변환 예제의 형식, 중복 항목, 파일 크기를 확인하세요.",
+    "Invalid summary. Check format, duplicate cases and size.",
+    "摘要无效。请检查格式、重复项和大小。",
+    "形式、重複項目、サイズを確認してください。"
+  ],
+  "accessCheck.observed": [
+    "울산 {0}건 · 창원 {1}건 · 그 외 {2}건 · 금액 숨김 {3}건 · 공개 합계(원) {4}",
+    "Ulsan {0} · Changwon {1} · Other {2} · Masked {3} · Visible KRW {4}",
+    "蔚山 {0} · 昌原 {1} · 其他 {2} · 隐藏 {3} · 可见金额(韩元) {4}",
+    "蔚山 {0} · 昌原 {1} · その他 {2} · 非表示 {3} · 公開合計(ウォン) {4}"
+  ],
+  "accessCheck.summary": [
+    "4개 중 {0}개 일치 · 외부 측정 {1}",
+    "{0} of 4 match · External run {1}",
+    "4 项中 {0} 项匹配 · 外部运行 {1}",
+    "4 件中 {0} 件一致 · 外部測定 {1}"
+  ],
+  "accessCheck.ULS": [
+    "울산 담당자",
+    "Ulsan user",
+    "蔚山用户",
+    "蔚山担当"
+  ],
+  "accessCheck.CHW": [
+    "창원 담당자",
+    "Changwon user",
+    "昌原用户",
+    "昌原担当"
+  ],
+  "accessCheck.BOTH": [
+    "두 지역 담당자",
+    "Both regions",
+    "两个地区",
+    "両地域"
+  ],
+  "accessCheck.ANONYMOUS": [
+    "미인증 요청",
+    "Unauthenticated",
+    "未认证",
+    "未認証"
+  ],
+  "accessCheck.MATCH": [
+    "일치",
+    "Match",
+    "匹配",
+    "一致"
+  ],
+  "accessCheck.MISMATCH": [
+    "불일치",
+    "Mismatch",
+    "不匹配",
+    "不一致"
+  ],
+  "accessCheck.UNVERIFIED": [
+    "미확인",
+    "Unverified",
+    "未验证",
+    "未確認"
+  ],
+  "accessCheck.missing": [
+    "측정 결과 없음",
+    "No result",
+    "无结果",
+    "結果なし"
+  ],
+  "accessCheck.error": [
+    "외부 호출 오류",
+    "External call failed",
+    "外部调用失败",
+    "外部呼び出し失敗"
+  ],
+  "accessCheck.denied": [
+    "접근 거부",
+    "Access denied",
+    "拒绝访问",
+    "アクセス拒否"
+  ],
+  "accessCheck.denial": [
+    "미인증 요청에 응답 반환",
+    "Unexpected anonymous response",
+    "未认证请求返回结果",
+    "未認証で応答あり"
+  ],
+  "accessCheck.identity": [
+    "DB 사용자 불일치 또는 확인 불가",
+    "DB user differs or is unknown",
+    "数据库用户不匹配或未知",
+    "DB ユーザーが不一致または不明"
+  ],
+  "accessCheck.duplicates": [
+    "주문 번호 중복 또는 누락",
+    "Duplicate or missing order ID",
+    "订单编号重复或缺失",
+    "注文番号の重複または欠落"
+  ],
+  "accessCheck.scope": [
+    "지역별 건수 불일치",
+    "Region counts differ",
+    "地区数量不匹配",
+    "地域別件数が不一致"
+  ],
+  "accessCheck.mask": [
+    "금액 마스킹 불일치",
+    "Masking differs",
+    "金额掩码不匹配",
+    "マスキングが不一致"
+  ],
+  "accessCheck.amount": [
+    "공개 금액 불일치",
+    "Visible total differs",
+    "可见总额不匹配",
+    "公開額が不一致"
+  ],
+  "accessCheck.expected": [
+    "기대값",
+    "Expected",
+    "预期",
+    "期待値"
+  ],
+  "accessCheck.actual": [
+    "측정값",
+    "Observed",
+    "实际",
+    "測定値"
+  ],
+  "accessCheck.save": [
+    "비교 보고서 저장",
+    "Save comparison",
+    "保存比较报告",
+    "比較結果を保存"
+  ]
+}

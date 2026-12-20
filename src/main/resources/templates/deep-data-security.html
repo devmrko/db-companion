@@ -21,6 +21,7 @@
     </ol>
     <p class="app-muted" th:text="#{ddsLocal.demoNote}"></p>
   </section>
+  <span id="manage-policy" aria-hidden="true"></span>
   <details id="dds-role-grants" class="app-card app-module-card" data-ddsm th:attr="data-schema=${selectedSchema},data-user=${info.username},data-admin-context=${ddsAdminContext == true}" open>
     <summary th:text="#{ddsManage.title}">DDS 생성·변경</summary>
     <p th:text="#{ddsManage.scope}"></p>

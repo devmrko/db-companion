@@ -109,7 +109,7 @@ On the **Archived SQL** screen, the owner can save a retention period, preview e
 
 Inspect Oracle Scheduler jobs, status, schedules, recent runs, and related source code. Use the screen to understand what is scheduled and investigate recorded execution results.
 
-The management section supports the listed job operations after SQL preview and confirmation. Verify the resulting job state and execution history after applying a change. Other application features can also configure their own collection jobs.
+Supported management controls also create, change, and explicitly run jobs in the permitted ownership scope. Review the proposed SQL and effects before applying them, then inspect the actual run result and history. A request being accepted does not prove the job completed successfully. Other application features separately configure their own collection jobs.
 
 ### ORDS management
 
@@ -127,7 +127,7 @@ Metadata visibility or an enabled status does not prove remote connectivity. Cat
 
 Inspect accessible credential names, owners, status, and non-secret metadata. Use the screen to check the database-side credential configuration associated with integrations.
 
-Supported forms also create credentials and replace or restore their values after review and confirmation. Verify the saved target and status by reading them back. Stored secret values are not displayed.
+Supported creation and change/restore flows configure database credentials without retrieving or displaying their stored secrets. Confirm the selected authentication method and target before applying a change. A credential appearing in the list does not prove that external authentication succeeds.
 
 ### VPD policies
 

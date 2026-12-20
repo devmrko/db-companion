@@ -20,6 +20,17 @@ class BusinessGlossaryTest {
         assertThat(BusinessGlossary.mentions("PAUSE","AU")).isFalse();
         assertThat(BusinessGlossary.mentions("미사업 AU","사업 AU")).isFalse();
     }
+    @Test void groupedMetricKeepsThePopulationTermAndTheFormula(){
+        var keys=List.of(new Key("site",1,"지점",List.of("영업점")),new Key("metric",2,"가용 재고",List.of()),
+                new Key("stock",1,"재고",List.of()));
+        for(String prefix:List.of("지점별","지점별로","영업점마다")){
+            var targets=BusinessGlossary.exactTargets(prefix+" 가용 재고를 보여 줘",keys);
+            assertThat(targets).flatExtracting(Target::termIds).containsExactlyInAnyOrder("metric","site");
+        }
+        assertThat(BusinessGlossary.exactTargets("지점별칭과 거점지점마다",keys)).isEmpty();
+        assertThat(BusinessGlossary.exactTargets("지점별 가용 재고",List.of(keys.getFirst(),keys.get(1),
+                new Key("explicit",3,"지점별 가용 재고",List.of())))).flatExtracting(Target::termIds).containsExactly("explicit");
+    }
     @Test void longerPhraseWinsOnlyForTheSameOccurrence(){
         var keys=List.of(new Key(id,1,"사업 AU",List.of()),new Key("other",1,"AU",List.of()));
         assertThat(BusinessGlossary.exactTargets("사업 AU를 알려줘",keys)).extracting(Target::expression).containsExactly("사업 AU");

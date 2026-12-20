@@ -28,7 +28,7 @@ export function mountFloatingAssistant(doc=document,win=window){
       const source=parsed.querySelector('main[data-setup-workbench]');if(!source)throw new Error(label('loadFailed','도우미를 불러오지 못했습니다.'));
       // Use only the known server-rendered component, never document scripts or another app shell.
       const root=el('div',undefined,'setup-workbench setup-workbench-floating');
-      for(const name of ['schema','allowed','initialProfile','model'])root.dataset[name]=source.dataset[name]||'';
+      for(const name of ['schema','database','catalogSchema','allowed','initialProfile','model'])root.dataset[name]=source.dataset[name]||'';
       for(const node of Array.from(source.childNodes))root.append(doc.importNode(node,true));
       root.querySelectorAll('script').forEach(node=>node.remove());
       const {mountWorkbench}=await import('./setup-workbench.mjs');

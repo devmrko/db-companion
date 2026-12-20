@@ -1,6 +1,7 @@
 import {t} from './i18n.mjs';
 import {profileField,distinctObjectChoices} from './profile-fields.mjs';
 import {helpFor} from './sql-help.mjs';
+import {workbenchVerification} from './workbench-verification.mjs';
 import {jsonTree} from './json-view.mjs';
 import {isConversationQuestion,isCloneRequest,fieldQuestion} from './conversation-turn.mjs';
 const tr=(key,fallback,...args)=>t('creationChat.'+key,fallback,...args);
@@ -56,6 +57,7 @@ export function creationAttributesJson(attributes,original=''){
 /** A bounded conversation shares the existing create service; no implicit model or database writes. */
 export function creationConversation(ui){
   const {schema,api,post,workspace,field,button,ask,say,detail,link,review,el}=ui;
+  const verifier=ui.verifier||workbenchVerification(ui);
   let draft=null,form=null,options=null,rows=[],owner=schema,filter='',stage='name',beforeSourceStage='name',sourceSelect=null;
   const newDraft=()=>({name:'',source:'',description:'',attributes:{provider:'oci',model:'',credential_name:'',region:'',oci_compartment_id:'',comments:true,conversation:false,object_list:[]}});
   const encoded=attributes=>creationAttributesJson(attributes,draft?.source?form.attributes:'');
@@ -131,13 +133,10 @@ export function creationConversation(ui){
     stage='review';
     const visible=draft.source?{schema,name:preview.input.name,status:preview.input.status,attributes:preview.input.attributes}:{schema,name:preview.input.name,status:preview.input.status,...JSON.parse(preview.input.attributes)};
     review(draft.name,draft.source?{source:draft.source,attributes:form.attributes}:tr('new','신규 프로파일'),visible,async()=>{
-      const saved=await post('/ai-create/create',{token:preview.token,confirmed:true,consent:true});
-      const body=workspace(tr('result','프로파일 생성 결과'),'result');detail(body,tr('result','프로파일 생성 결과'),saved);
-      if(saved.verified&&saved.done){draft=null;ui.created(saved.name);say('assistant',tr('created','프로파일 생성값을 재조회해 일치를 확인했습니다. 실제 질문 실행 성공은 별도 확인이 필요합니다.'));
-        link(body,tr('open','프로파일 상세'),'/ai-profiles/detail?'+new URLSearchParams({profile:saved.name}));
-        body.append(button(tr('test','질문으로 확인'),()=>ui.verify(saved.name)));
-        try{detail(body,tr('history','변경 이력'),await api('/ai-profiles/history?'+new URLSearchParams({schema,profile:saved.name,page:'1',scope:'profile'})));}catch(error){body.append(el('p',error.message));}
-      }else{draft=null;say('assistant',tr('uncertain','생성 결과를 확정하지 못했습니다. 상세와 이력을 조회하세요. 자동 재시도하지 않습니다.'));link(body,tr('open','프로파일 상세'),'/ai-profiles/detail?'+new URLSearchParams({profile:saved.name}));}
+      const name=preview.input.name;
+      draft=null;
+      await verifier.run({kind:'create',profile:name,input:preview.input},
+        ()=>post('/ai-create/create',{token:preview.token,confirmed:true,consent:true}));
     },tr('consent','적용 시 표시된 메타데이터가 AI 제공자에게 전송되거나 비용이 발생할 수 있습니다. 내용을 검토하고 동의할 때만 적용하세요.'));
     const help=helpFor('profiles',ui.lang||'ko','create');
     if(help)detail(ui.body(),tr('sqlExample','SQL 예제 · 현재 초안의 실제 값은 위 생성안 참조'),help.sql);

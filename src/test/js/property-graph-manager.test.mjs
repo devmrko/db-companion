@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {propertyGraphManager} from '../../main/resources/static/js/property-graph-manager.mjs';
 import {renderMetadataBrowser} from '../../main/resources/static/js/metadata-graph-browser.mjs';
+import {catalogRequest,readMenu} from '../../main/resources/static/js/workbench-catalog.mjs';
 
 function element(tag){
   return {tag,children:[],listeners:{},dataset:{},textContent:'',disabled:false,
@@ -42,6 +43,25 @@ test('existing graph can be queried in the ontology tab without running creation
     columns.listeners.click();
     assert.ok(descendants(host).some(node=>node.textContent==='ID'));
     assert.ok(descendants(host).some(node=>node.textContent==='Showing 1 of 150'));
+  }finally{globalThis.document=before;}
+});
+
+test('graph menu and explicit chat lookup send identical owner, route and read-only payload',async()=>{
+  const before=globalThis.document;globalThis.document={createElement:element};
+  try{
+    const host=element('section'),calls=[];
+    const post=async(url,params)=>{
+      calls.push([url,params]);
+      return [{name:'META',status:'VALID',nodesStatus:'VALID',edgesStatus:'VALID',metadataCandidate:true}];
+    };
+    await propertyGraphManager(host,{schema:'APP',post:(path,params)=>post('/ontology'+path,params)}).show();
+    const values=await readMenu(catalogRequest('속성 그래프 목록 보여 줘'),{login:'APP',schema:'APP',post});
+    assert.equal(calls.length,2);
+    assert.deepEqual(calls[0],calls[1]);
+    for(const text of ['META','VALID']){
+      assert.ok(descendants(host).some(n=>n.textContent===text));
+      assert.ok(values[0].includes(text));
+    }
   }finally{globalThis.document=before;}
 });
 

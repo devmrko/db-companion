@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 public final class AiAssistant {
     private AiAssistant() {}
     public static final int MAX_SOURCE = 64_000, MAX_RESULT = 2_000_000;
+    public static final String ONTOLOGY_FOLLOW_UP = "ontology-follow-up";
     public record Selection(String owner,String name) {}
     public record Choice(String name,String provider,String model) {}
     public record TokenSettings(String profile,String version,String profileMaxTokens,Integer sessionMaxTokens,Integer defaultMaxTokens) {
@@ -58,6 +59,7 @@ public final class AiAssistant {
         }
         public synchronized Preview prepare(String schema,Profile profile,String reference,String source,boolean packageSource,String language,Instant now,String purpose){
             if(running)throw busy();if(!Objects.equals(selected,profile.selection()))throw stale();
+            if(ONTOLOGY_FOLLOW_UP.equals(purpose)&&draft!=null&&draft.preview().expires().isAfter(now))throw busy();
             var preview=new Preview(UUID.randomUUID().toString(),reference,profile,source,source.codePointCount(0,source.length()),packageSource,now.plusSeconds(600));
             draft=new Draft(preview,schema,language,purpose);return preview;
         }

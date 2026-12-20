@@ -3,10 +3,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {historySetupView,historySetupInstructions} from '../../main/resources/static/js/metadata-history.mjs';
 
-test('known missing privileges have a direct administrator heading and package next step',()=>{
+test('known missing trigger privileges retain the separate package upgrade next step',()=>{
   const view=historySetupView({canManage:false,healthy:true,installed:false,setup:{access:'REQUIRED',nextStep:'AUDIT_UPDATE'}});
   assert.equal(view.hidden,false);assert.equal(view.administrator,true);
   assert.match(view.title,/관리자/);assert.match(view.next,/공통 패키지/);
+});
+test('blocked installation never instructs the user to click its disabled button',()=>{
+  const view=historySetupView({canManage:false,healthy:true,installed:false,setup:{access:'REQUIRED',nextStep:'INSTALL'}});
+  assert.match(view.next,/객체별/);assert.match(view.next,/권한 묶음만으로는/);
+  assert.doesNotMatch(view.next,/트리거 설치·켜기.*누르/);
+  const allowed=historySetupView({canManage:true,setup:{access:'ALLOWED',nextStep:'INSTALL'}});
+  assert.match(allowed.next,/트리거 설치·켜기/);
 });
 test('an authorized administrator is not told to log in again for a code update',()=>{
   const view=historySetupView({canManage:false,healthy:true,setup:{access:'ALLOWED',nextStep:'AUDIT_UPDATE'}});

@@ -259,6 +259,10 @@ class HttpFlowTest {
         assertThat(post("/logout", "").statusCode()).isEqualTo(403);
     }
 
+    @Test void syntheticPreviewCancellationRequiresCsrf() throws Exception {
+        assertThat(post("/db/demo-data/local/cancel","{}").statusCode()).isEqualTo(403);
+    }
+
     @Test void agentCatalogRoutesRequireAuthentication() throws Exception {
         assertThat(get("/ai-agents").statusCode()).isEqualTo(302);
         assertThat(get("/ai-agents/team?schema=APP&team=TEAM").statusCode()).isEqualTo(302);
