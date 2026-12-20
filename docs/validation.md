@@ -1,5 +1,23 @@
 # Release validation
 
+## 0.1.0-alpha.26
+
+The release candidate passed 1,777 Java tests and PMD. The JavaScript suite
+passed 1,023 tests with the optional app lifecycle check excluded.
+In the offline browser checks, the menu and the setup assistant agreed on
+99 synthetic cases, including custom MCP criteria, the original Northwind
+summary and comparisons between saved and current query profile versions.
+
+The MCP comparison reads an external client's summary in the browser. The
+checks covered missing results, mismatched counts, masked columns and HTTP
+denial codes. They do not establish who authenticated or which rows a live
+database returned. The profile comparisons used synthetic results and cannot
+establish a change in model accuracy or performance on a real workload.
+
+Live QC still requires target registration, an execution policy and an
+isolated Oracle database. The checks did not sign in to an Oracle database,
+call a model or exercise the AWS AgentCore to Oracle ADB connection.
+
 ## 0.1.0-alpha.25
 
 The release build passed 1,777 Java tests and PMD. The JavaScript suite passed

@@ -6,13 +6,13 @@
 
 ## 配布版を起動する
 
-[alpha.25 リリース](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.25)から ZIP をダウンロードして展開します。Java 21 以上を用意し、`.env.example` を `.env` にコピーして、`ORACLE_WALLET_PATH` に展開済みの Wallet フォルダーを指定します。同じフォルダーで次のコマンドを実行します。
+[alpha.26 リリース](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.26)から ZIP をダウンロードして展開します。Java 21 以上を用意し、`.env.example` を `.env` にコピーして、`ORACLE_WALLET_PATH` に展開済みの Wallet フォルダーを指定します。同じフォルダーで次のコマンドを実行します。
 
 ```sh
-java -jar db-manage-companion-0.1.0-alpha.25.jar
+java -jar db-manage-companion-0.1.0-alpha.26.jar
 ```
 
-ブラウザーで `http://127.0.0.1:8080/login` を開きます。外部サービスを使う機能の確認範囲は[リリースの検証結果](validation.md#010-alpha25)を参照してください。
+ブラウザーで `http://127.0.0.1:8080/login` を開きます。外部サービスを使う機能の確認範囲は[リリースの検証結果](validation.md#010-alpha26)を参照してください。
 
 ## 1. 接続先を確認
 

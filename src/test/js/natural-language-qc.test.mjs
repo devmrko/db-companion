@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {compare,inventory,summarize} from '../../../scripts/scenario/natural-language-report.mjs';
 import {ontologyPairs} from '../../../scripts/scenario/ontology-query-fixture.mjs';
 
-const cases=['readiness','source-correction','permission-denied','external-summary','practice-prompt','practice-cancel','practice-stale','cancel-consent','connection',
+const cases=['readiness','source-correction','permission-denied','external-summary','custom-access','practice-prompt','practice-cancel','practice-stale','cancel-consent','connection',
   'assistant-model','feedback-summary','agent-teams','memory-stores','workflow-agents',
-  'saved-executions','problem-list','problem-retest','audit-collection',
+  'saved-executions','problem-list','problem-retest','problem-version','audit-collection',
   'credential-list','db-links','external-tables','ords-modules','scheduled-jobs','db-functions',
   'scott-lost','scott-partial','scott-empty','scott-unknown',
   'scott-rephrase','scott-follow-up','scott-review-turns',

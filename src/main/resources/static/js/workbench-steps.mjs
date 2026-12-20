@@ -246,11 +246,11 @@ export function workbenchSteps(ctx){
     host.append(el('p',msg('summary')),picker,decision,control('pause',ctx.cancel));
     say('assistant',msg('summary'));
     let revision=0;
-    mountAccessComparison(picker,doc,report=>{
+    mountAccessComparison(picker,doc,(report,required)=>{
       if(!active(host))return;
       const token=++revision;decision.replaceChildren();
       if(!report)return;
-      const state=externalState(report,plan.since);
+      const state=externalState(report,plan.since,Date.now(),required);
       if(state!=='matched'){decision.append(el('p',msg(state)));return;}
       decision.append(control('sameScope',async()=>{
         if(token!==revision)return;

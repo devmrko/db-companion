@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.26
+
+- Compare user access for any MCP tool with a version 2 summary. Enter expected row counts by scope, masked counts by column, an optional visible sum and denial codes. The Northwind example still uses version 1.
+- Compare an earlier saved version of a query profile with the current version in a batch retest. Review accuracy, generation time, execution time and SQL checks for paired results. Retesting the same version remains the default.
+- See [validation results and remaining checks](docs/validation.md#010-alpha26).
+
 ## 0.1.0-alpha.25
 
 - Guide natural-language setup and follow-up queries through the workbench. Review Select AI and Agent settings before applying them.

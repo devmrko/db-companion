@@ -8,13 +8,13 @@ History installation is not required for your first query.
 
 ## Start the release
 
-Download the ZIP from [the alpha.25 release](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.25) and extract it. With Java 21 or later installed, copy `.env.example` to `.env` and set `ORACLE_WALLET_PATH` to your extracted Wallet directory. Run this command in the same directory.
+Download the ZIP from [the alpha.26 release](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.26) and extract it. With Java 21 or later installed, copy `.env.example` to `.env` and set `ORACLE_WALLET_PATH` to your extracted Wallet directory. Run this command in the same directory.
 
 ```sh
-java -jar db-manage-companion-0.1.0-alpha.25.jar
+java -jar db-manage-companion-0.1.0-alpha.26.jar
 ```
 
-Open `http://127.0.0.1:8080/login`. For features with external dependencies, check the [verified release scope](validation.md#010-alpha25).
+Open `http://127.0.0.1:8080/login`. For features with external dependencies, check the [verified release scope](validation.md#010-alpha26).
 
 ## 1. Confirm your connection
 

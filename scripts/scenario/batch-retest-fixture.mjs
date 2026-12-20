@@ -9,7 +9,7 @@ export function trial(row=rows[0]){
   const {id,question}=row,resultId='old-'+id,archiveId='saved-'+id;
   const conditions=JSON.stringify({profileVersion:{scheme:'AI_PROFILE_SHA256_V1',owner,profile:name,value:version},resultId,archiveId});
   const detail={parent:{id,question,expected:'3'},attempts:[{id:'A'+id,parentId:id,input:question,profile:owner+'.'+name,
-    capturedAt:'2026-01-01T00:00:00Z',sql,snapshotKind:'USER_SELECTED',conditions}]};
+    elapsedMillis:1500,capturedAt:'2026-01-01T00:00:00Z',sql,snapshotKind:'USER_SELECTED',conditions}]};
   function data(searchId,value,day,hash){
     return {searchId,sql,actor:owner,hash,executedAt:'2026-01-0'+day+'T00:01:00Z',columns:['N'],
       rows:[[{value,truncated:false}]],truncated:false};
@@ -23,7 +23,7 @@ export function trial(row=rows[0]){
   return {detail,archive,preview,generate,'execute/preview':read,execute};
 }
 
-export function batchRetestFixture(){
+export function batchRetestFixture(compare=false){
   const events=[];
   let active;
   function respond(path,args,post){
@@ -32,6 +32,14 @@ export function batchRetestFixture(){
       if(path==='/ai-test/problems/detail')return trial(rows.find(r=>r.id===args.id)).detail;
       if(path==='/ai-executions/results/detail'){
         active=trial(rows.find(r=>'saved-'+r.id===args.id));
+        if(compare){
+          const target={...profile,version:'d'.repeat(64)};
+          active.preview.preview.profile=target;
+          active.generate.profile=target;
+          active.archive.elapsedMillis=80;
+          active.execute.elapsedMillis=60;
+          active.generate.elapsedMillis=1200;
+        }
         assert.equal(active.archive.id,args.id);
         return active.archive;
       }
@@ -56,7 +64,7 @@ export const batchExpected={
   events:['Q1 preview','Q1 generate','Q1 execute/preview','Q1 execute','Q2 preview','Q2 generate','Q2 execute/preview','Q2 execute','Q3 preview','Q3 cancel']
 };
 
-export async function observeBatch({page,batch},chat){
+export async function observeBatch({page,batch},chat,compare=false){
   if(chat){
     await page.locator('[data-wb-input]').fill('실패·복구 기록 메뉴는 어디에 있나요?');
     await page.locator('[data-wb-send]').click();
@@ -71,11 +79,17 @@ export async function observeBatch({page,batch},chat){
   const start=panel.locator('[data-batch-start]');
   assert.ok(await start.isDisabled());
   await panel.locator('input[type=checkbox]').check();
+  if(compare){
+    await panel.locator('[data-batch-version]').selectOption(version);
+    assert.ok(await start.isDisabled());
+    await panel.locator('input[type=checkbox]').check();
+  }
   await start.click();
   for(const row of rows.slice(0,2)){
     for(const prefix of ['','execution-']){
       const control=key=>page.locator('[data-test-'+prefix+key+']');
       await control('dialog').waitFor();
+      if(compare&&!prefix)assert.match(await control('preview-meta').textContent(),/aaaaaaaaaaaa → dddddddddddd/);
       assert.equal(await control(prefix?'sql':'prompt').textContent(),prefix?sql:row.question);
       assert.ok(await control('run').isDisabled());
       assert.ok(!await control('consent').isChecked());
@@ -86,5 +100,22 @@ export async function observeBatch({page,batch},chat){
   await page.locator('[data-test-dialog] [data-batch-dialog-stop]').click();
   const summary=panel.locator('[data-batch-summary]').filter({hasText:'남은 질문 0건'});
   await summary.waitFor();
-  return {summary:await summary.textContent(),events:batch.events};
+  const result={summary:await summary.textContent(),events:batch.events};
+  if(compare){
+    const metrics=panel.locator('[data-batch-metrics]');
+    const first=panel.locator('summary').filter({hasText:rows[0].question}).first();
+    await first.click();
+    const controls=panel.locator('[data-review=aggregationError]');
+    await controls.nth(0).selectOption('yes');
+    const cells=()=>metrics.locator('tbody tr').evaluateAll(nodes=>nodes.map(n=>Array.from(n.cells,c=>c.textContent)));
+    assert.deepEqual((await cells())[3].slice(1),['—','—','0']);
+    await controls.nth(1).selectOption('no');
+    result.metrics=await cells();
+  }
+  return result;
 }
+
+export const versionExpected={...batchExpected,metrics:[
+  ['정답률','50%','50%','2'],['평균 SQL 생성 시간','1500 ms','1200 ms','2'],
+  ['평균 SQL 실행 시간','80 ms','60 ms','2'],['집계 오류','1','0','1'],['불필요한 조인','—','—','0']
+]};

@@ -6,13 +6,13 @@
 
 ## 启动发行版
 
-从 [alpha.25 发布页](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.25) 下载并解压 ZIP。准备 Java 21 或更高版本，将 `.env.example` 复制为 `.env`，并将 `ORACLE_WALLET_PATH` 设为已解压的 Wallet 目录。在同一目录中运行以下命令。
+从 [alpha.26 发布页](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.26) 下载并解压 ZIP。准备 Java 21 或更高版本，将 `.env.example` 复制为 `.env`，并将 `ORACLE_WALLET_PATH` 设为已解压的 Wallet 目录。在同一目录中运行以下命令。
 
 ```sh
-java -jar db-manage-companion-0.1.0-alpha.25.jar
+java -jar db-manage-companion-0.1.0-alpha.26.jar
 ```
 
-在浏览器中打开 `http://127.0.0.1:8080/login`。使用依赖外部服务的功能前，请查看[本版验证结果](validation.md#010-alpha25)。
+在浏览器中打开 `http://127.0.0.1:8080/login`。使用依赖外部服务的功能前，请查看[本版验证结果](validation.md#010-alpha26)。
 
 ## 1. 确认连接
 

@@ -1,7 +1,8 @@
 import {t} from './i18n.mjs';
 import {assistantApi} from './ai-assistant.mjs';
 import {recoveryChoices} from './problem-recovery.mjs';
-import {describeAccess} from './access-comparison.mjs';
+import {describeAccess,accessIssue} from './access-comparison.mjs';
+import {mountCriteria} from './access-criteria.mjs';
 import {attemptFacts,compareBusiness,compareClientSummaries,compareRetest} from './business-baseline.mjs';
 
 const msg=key=>t('baseline.'+key,key);
@@ -230,7 +231,14 @@ export function mountBusinessBaseline(root,api=assistantApi){
       node('p',msg('expectation')+' · '+parent.expected),field('expected',baseline),node('p',msg('format'),'app-filter-message'),
       sides,field('dataset',dataset),scope,button('compare',compare),status,output);
     const external=node('details',undefined,'app-disclosure'),client=node('section');
-    external.append(node('summary',msg('external')),node('p',access('limit')),node('p',msg('externalNote')));
+    const scopeNote=node('p',access('limit'));
+    external.append(node('summary',access('externalTitle')),node('p',msg('externalNote')));
+    const criteriaForFiles=mountCriteria(external,node,custom=>{
+      invalidate();
+      scopeNote.textContent=access(custom?'mapping':'limit');
+      for(const file of files)file.value='';
+    });
+    external.append(scopeNote);
     const files=['before','after'].map(k=>{
       const file=node('input',undefined,'form-control');file.type='file';file.accept='.json,application/json';
       external.append(field(k,file));return file;
@@ -241,20 +249,21 @@ export function mountBusinessBaseline(root,api=assistantApi){
     external.append(button('compareFiles',async()=>{
       invalidate();const ticket=reading;
       try{
+        const criteria=criteriaForFiles();
         const inputs=await Promise.all(files.map(async field=>{
           const file=field.files[0];if(!file)return null;
           if(file.size>32768)throw new Error();
           return JSON.parse(await file.text());
         }));
         if(!current()||reading!==ticket)return;
-        const rows=compareClientSummaries(inputs);
+        const rows=compareClientSummaries(inputs,criteria);
         if(!rows.length){client.append(node('p',msg('missing')));return;}
         table(client,[msg('expected'),msg('before'),msg('after')],rows.map(({expected,observations})=>[
-          access(expected.id)+' · '+describeAccess(expected),
-          ...observations.map(o=>[o.example?access('EXAMPLE'):stamp(o.checkedAt),describeAccess(o.actual),
-            msg(o.state),...o.issues.map(access)].join(' · '))
+          (criteria?expected.id:access(expected.id))+' · '+describeAccess(expected,criteria),
+          ...observations.map(o=>[o.example?access('EXAMPLE'):stamp(o.checkedAt),describeAccess(o.actual,criteria),
+            msg(o.state),...o.issues.map(key=>accessIssue(key,criteria))].join(' · '))
         ]));
-      }catch{if(current()&&reading===ticket)client.replaceChildren(node('p',access('invalid')));}
+      }catch{if(current()&&reading===ticket)client.replaceChildren(node('p',access(criteriaForFiles()?'invalidCustom':'invalid')));}
     }),client);
     panel.append(external);
   });

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdir,mkdtemp,writeFile} from 'node:fs/promises';
 import {compare,inventory,localBlockers,summarize} from './natural-language-report.mjs';
 import {openFixture} from './natural-language-fixture.mjs';
-import {observeBatch,batchExpected} from './batch-retest-fixture.mjs';
+import {customAccess,customExpected} from './access-criteria-fixture.mjs';
+import {observeBatch,batchExpected,versionExpected} from './batch-retest-fixture.mjs';
 import {practicePairs} from './practice-data-fixture.mjs';
 import {ontologyPairs} from './ontology-query-fixture.mjs';
 import {releasePairs} from './release-fixture.mjs';
@@ -321,6 +322,7 @@ async function checkNavigation(browser,entries){
 const scenarios=[];
 function pair(id,screen,run,expected){scenarios.push({id,screen,run,expected});}
 pair('problem-retest','/ai-test/problems',observeBatch,batchExpected);
+pair('problem-version','/ai-test/problems',(f,chat)=>observeBatch(f,chat,true),versionExpected);
 practicePairs(pair);
 ontologyPairs(pair);
 releasePairs(pair);
@@ -331,6 +333,7 @@ pair('connection','/',connection,['데이터베이스 · LAB_DB','선택 스키�
 pair('readiness','/',readiness,['QC_PROFILE','PROFILEREADY','GRANTSACTION']);
 pair('source-correction','/ai-profiles/detail',(f,c)=>source(f,c,false),{events:['read','sources'],value:'["NEW"]'});
 pair('permission-denied','/ai-profiles/detail',(f,c)=>source(f,c,true),['denied']);
+pair('custom-access','/db/security',customAccess,customExpected);
 pair('external-summary','/db/security',access,[
   ['울산 담당자 · 일치','창원 담당자 · 일치','두 지역 담당자 · 일치','미인증 요청 · 일치'],
   ['울산 담당자 · 일치','창원 담당자 · 불일치','두 지역 담당자 · 미확인','미인증 요청 · 불일치']
@@ -381,7 +384,8 @@ async function observe(browser,test,chat){
   let fixture;
   try{
     const entry=chat&&/^(ontology|release|scott)-/.test(test.id)?'/':chat&&test.id!=='connection'?natural:test.screen;
-    fixture=await openFixture(browser,entry,{id:test.id,chat,denied:test.id==='permission-denied',admin:test.screen==='/db/accounts'||(!chat&&test.id==='external-summary')});
+    const comparisonPanel=!chat&&['external-summary','custom-access'].includes(test.id);
+    fixture=await openFixture(browser,entry,{id:test.id,chat,denied:test.id==='permission-denied',admin:test.screen==='/db/accounts'||comparisonPanel});
     const value=await test.run(fixture,chat);
     fixture.finish();
     assert.deepEqual(fixture.errors,[]);

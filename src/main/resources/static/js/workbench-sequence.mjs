@@ -82,10 +82,10 @@ export function visiblePolicies(state,schema,tables){
     g.GRANT_NAME&&g.GRANTEE&&g.OBJECT_NAME&&(!tables||tables.includes(g.OBJECT_NAME))&&
     state.roles.some(role=>role.DATA_ROLE===g.GRANTEE));
 }
-export function externalState(report,since,now=Date.now()){
+export function externalState(report,since,now=Date.now(),required=4){
   const time=Date.parse(report?.checkedAt);
   if(report?.source!=='EXTERNAL_SUMMARY'||!Number.isFinite(time)||time<since||time>now||
-     report.comparisons?.length!==4)return 'pending';
+     !Array.isArray(report.comparisons)||!report.comparisons.length||report.comparisons.length!==required)return 'pending';
   if(report.comparisons.some(c=>c.state==='MISMATCH'))return 'mismatch';
   return report.comparisons.every(c=>c.state==='MATCH')?'matched':'pending';
 }

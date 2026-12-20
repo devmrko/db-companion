@@ -264,7 +264,7 @@ function catalog(path,args,admin){
 // A fresh, offline context for each side. No authentication or network passthrough.
 export async function openFixture(browser,screen,{denied=false,admin=false,id='',chat=false}={}){
   const practice=id.startsWith('practice-')?practiceFixture(id):null;
-  const batch=id==='problem-retest'?batchRetestFixture():null;
+  const batch=['problem-retest','problem-version'].includes(id)?batchRetestFixture(id==='problem-version'):null;
   const ontology=id.startsWith('ontology-')?ontologyFixture(id):null;
   const release=id.startsWith('release-')?releaseFixture(id):null;
   const scott=id.startsWith('scott-')?scottFixture(id):null;

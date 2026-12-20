@@ -1,4 +1,5 @@
 import {assistantApi,assistantPost} from './ai-assistant.mjs';
+import {t} from './i18n.mjs';
 import {downloadSource,exportText,renderExport} from './integration-export.mjs';
 import {exampleCaller} from './nl2sql-caller.mjs';
 import {referenceName} from './team-fields.mjs';
@@ -77,6 +78,9 @@ export function mountPresets(root,api=assistantApi){
     renderExport(panel,{el,button:(title,fn)=>button(null,title,fn),input:plan.input,verify});
     const test=el('a',msg('test','조회 프로필 테스트 열기'),'app-inline-link');
     test.href='/ai-test';test.target='_blank';test.rel='noopener';bar.append(test);
+    const compare=el('a',t('baseline.compareLink','프로필 변경 전후 비교'),'app-inline-link');
+    compare.href='/ai-test/problems';compare.target='_blank';compare.rel='noopener';bar.append(compare);
+    note(host,t('baseline.compareGuide','문제 질문을 선택해 일괄 재시험에서 변경 전 버전을 고르세요.',plan.input.profile));
     note(host,msg('testNote','조회 화면에서 같은 프로필을 선택하세요. 팀 동작은 외부 호출 예제로 따로 확인하세요.'));
   }
   function renderPlan(plan){

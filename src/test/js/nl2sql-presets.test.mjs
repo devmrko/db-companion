@@ -188,6 +188,7 @@ test('the rendered profile workflow requires consent, discards a changed preview
   await find('button','검토한 변경 적용').fire('click');
   assert.equal(f.writes.length,2);
   assert.match(elements.status.textContent,/실제 호출 미검증/);
+  assert.equal(find('a','프로필 변경 전후 비교').href,'/ai-test/problems');
   assert.ok(find('button','호출 SQL 내보내기'));
   assert.ok(find('button','Node.js 호출 예제 내보내기'));
 });
@@ -212,9 +213,11 @@ test('team selection resolves the real task and SQL tool profile before preview 
   assert.equal(f.writes.length,7);
   assert.equal(f.data.TASK.enable_human_tool,'true');
   assert.equal(find('pre').textContent,exampleSql(input));
+  assert.equal(find('a','프로필 변경 전후 비교').href,'/ai-test/problems');
   assert.match(elements.status.textContent,/실제 호출 미검증/);
   f.data.TASK.instruction='CHANGED';f.versions.TASK++;
   await find('button','설정 재검증').fire('click');
   assert.equal(find('button','호출 SQL 내보내기'),undefined);
+  assert.equal(find('a','프로필 변경 전후 비교'),undefined);
   assert.equal(f.writes.length,7);
 });

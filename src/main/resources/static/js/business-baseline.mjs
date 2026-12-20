@@ -95,7 +95,7 @@ export function compareBusiness({parent,before,after,expected,scopeConfirmed,dat
 }
 
 // A new execution is checked directly against its generation. It has no archive or saved attempt yet.
-export function compareRetest({parent,before,outcome,execution,expected,scopeConfirmed,dataset}){
+export function compareRetest({parent,before,outcome,execution,expected,scopeConfirmed,dataset,versionPair}){
   const baseline=baselineRows(expected),a=inspectBaseline(parent,before,baseline);
   const selection=outcome?.profile?.selection,confirmation=outcome?.confirmation;
   const attempt={input:outcome?.question,sql:outcome?.text,capturedAt:outcome?.requestedAt,
@@ -110,10 +110,10 @@ export function compareRetest({parent,before,outcome,execution,expected,scopeCon
   else if(!execution?.data||execution.error)b.reason='missing';
   else b=inspectRows(b,attempt,{...execution,schema:selection?.owner,profile:selection?.name},baseline);
   return compareObservations(a,b,baseline,scopeConfirmed,dataset,
-    [outcome,execution].some(value=>value?.example===true||value?.source==='EXAMPLE'),false);
+    [outcome,execution].some(value=>value?.example===true||value?.source==='EXAMPLE'),false,versionPair);
 }
 
-function compareObservations(a,b,baseline,scopeConfirmed,dataset,example,sameAttempt){
+function compareObservations(a,b,baseline,scopeConfirmed,dataset,example,sameAttempt,versionPair){
   let reason='';
   if(example)reason='example';
   else if(!scopeConfirmed||!present(dataset))reason='scope';
@@ -121,7 +121,11 @@ function compareObservations(a,b,baseline,scopeConfirmed,dataset,example,sameAtt
     if(sameAttempt||a.facts.resultId===b.facts.resultId||a.executed>=b.executed||a.generated>=b.generated)reason='time';
     else if(a.actor!==b.actor||a.facts.profile.profile!==b.facts.profile.profile)reason='actor';
     else if(a.facts.filters!==b.facts.filters)reason='filters';
-    else if(a.facts.profile.value!==b.facts.profile.value)reason='version';
+    else if(versionPair){
+      const from=a.facts.profile,to=b.facts.profile;
+      if(from.value===to.value||versionPair.owner!==from.owner||versionPair.profile!==from.profile||
+          from.value!==versionPair.before||to.value!==versionPair.after)reason='version';
+    }else if(a.facts.profile.value!==b.facts.profile.value)reason='version';
   }
   const sides=[a,b].map(v=>reason?{...v,verdict:'UNVERIFIED',reason:v.reason||reason}:v);
   const [first,last]=sides.map(v=>v.verdict);
@@ -131,8 +135,8 @@ function compareObservations(a,b,baseline,scopeConfirmed,dataset,example,sameAtt
 
 // The access-summary contract has no SQL result ID or glossary revision.
 // It is shown as separate client evidence and never promotes a database verdict.
-export function compareClientSummaries(inputs){
-  const reports=inputs.map(input=>input?compareAccess(input):null);
+export function compareClientSummaries(inputs,criteria){
+  const reports=inputs.map(input=>input?compareAccess(input,criteria):null);
   const template=reports.find(Boolean);
   if(!template)return [];
   return template.comparisons.map(({expected},i)=>({
