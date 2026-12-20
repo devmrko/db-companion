@@ -1,6 +1,6 @@
 # DB Companion
 
-**Version: 0.1.0-alpha.26** · Java 21+ · Spring Boot · MIT
+**Version: 0.1.0-alpha.27** · Java 21+ · Spring Boot · MIT
 
 DB Companion helps AI developers and database administrators configure Oracle
 Database for an AI application and check what each user can retrieve. Prepare
@@ -15,6 +15,10 @@ Choose **Custom criteria** in the MCP access comparison.
 Set the route and tool, then enter the expected row counts by scope, masked
 counts by column or denial code for each user alias. Import a version 2
 summary to compare those expectations with the external client's results.
+If your server defines JSON-RPC `-32001` as an authentication denial, select
+**MCP denial (JSON-RPC -32001)** and record `"rpcCode": -32001` in the
+denied result. Use `http` only for HTTP 401 or 403. Mark other failures
+as `ERROR` so they stay unverified.
 The Northwind example and its converters still use version 1.
 See the [inventory example](src/main/resources/static/examples/access/stock-summary.json)
 and [field mapping in Korean](docs/explanation/natural-language-coverage.md#업무별-mcp-접근-결과-비교하기).
@@ -26,7 +30,7 @@ vendor support commitment. Product names identify the systems with which it work
 ## Download and run
 
 Download the executable JAR and `.env.example` from
-[v0.1.0-alpha.26](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.26),
+[v0.1.0-alpha.27](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.27),
 or use the ZIP containing both files and the startup instructions. Running the
 release requires Java 21+; Maven and Node.js are only needed for source builds
 and development checks.
@@ -36,7 +40,7 @@ the individually downloaded asset `default.env.example`) and set
 `ORACLE_WALLET_PATH` to your extracted Wallet directory. Then run:
 
 ```sh
-java -jar db-manage-companion-0.1.0-alpha.26.jar
+java -jar db-manage-companion-0.1.0-alpha.27.jar
 ```
 
 Open `http://127.0.0.1:8080/login`. The server binds to loopback by default.
@@ -177,7 +181,7 @@ No database credentials, Wallet, customer dataset, or private documentation are 
 
 ### Release validation scope
 
-Alpha.26 adds custom MCP access criteria and query profile version comparisons. The [validation notes](docs/validation.md#010-alpha26) separate local checks from work that still needs an isolated Oracle database and a configured model.
+Alpha.27 distinguishes MCP authentication denials from HTTP denials and failed calls. The [validation notes](docs/validation.md#010-alpha27) separate local checks from work that still needs an isolated Oracle database and a configured model.
 
 Earlier scenario counts apply to their original builds. Check your own user identities, data and access policies before relying on a result.
 
@@ -226,7 +230,7 @@ and the app's **DB administrator instructions** (`/db/admin-help`) for feature-s
 
 First-use guide: [English](docs/GETTING-STARTED.md) · [한국어](docs/GETTING-STARTED.ko.md) · [简体中文](docs/GETTING-STARTED.zh-CN.md) · [日本語](docs/GETTING-STARTED.ja.md).
 
-The [changelog](CHANGELOG.md) lists the access checks and retest changes in alpha.26. The optional [semantic-query Agent example](demos/semantic-query-agent/README.md)
+The [changelog](CHANGELOG.md) lists the MCP comparison changes in alpha.27. The optional [semantic-query Agent example](demos/semantic-query-agent/README.md)
 provides APEX result-recovery components; it requires explicit installation and app
 integration. [Reporting and threshold alerts](docs/explanation/reporting-and-alerts.md)
 describes a deployment-neutral integration pattern, not an installed scheduler job.
@@ -336,7 +340,7 @@ An optional runtime integration suite starts and stops isolated app instances on
 ports (never your already running app):
 
 ```sh
-RUNTIME_TEST_JAR=target/db-manage-companion-0.1.0-alpha.26.jar node --test src/test/js/app-runtime.test.mjs
+RUNTIME_TEST_JAR=target/db-manage-companion-0.1.0-alpha.27.jar node --test src/test/js/app-runtime.test.mjs
 ```
 
 Translation sources are public development assets under `tools/i18n`, not private

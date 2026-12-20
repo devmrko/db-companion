@@ -1,5 +1,24 @@
 # Release validation
 
+## 0.1.0-alpha.27
+
+The release build passed 1,777 Java tests and PMD. The JavaScript suite
+passed 1,026 tests. A separate run with the JAR extracted from the release ZIP
+verified the loopback login page, duplicate startup protection, restart and
+shutdown in a temporary directory.
+
+An offline browser check covered the DDS panel and the setup assistant. Both
+distinguished an HTTP 401 from the expected JSON-RPC authentication denial,
+matched code `-32001` when explicitly selected, and left a failed call
+unverified. The downloaded reports contained the expected and observed
+codes. Leaving the last edited input preserved the report, while changing
+a criterion cleared it.
+
+Only these two comparison paths were rechecked in the browser. The tests
+did not authenticate with Oracle, call a model, or invoke a live MCP server.
+The code `-32001` is meaningful here only when the selected server defines
+it as an authentication denial.
+
 ## 0.1.0-alpha.26
 
 The release candidate passed 1,777 Java tests and PMD. The JavaScript suite

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.27
+
+- In custom MCP access comparisons, select JSON-RPC `-32001` when the server defines it as an authentication denial. HTTP 401 and 403 remain separate criteria.
+- Include the expected and observed denial codes in the comparison report. Reject ambiguous summaries that supply both `http` and `rpcCode`. Keep failed calls unverified.
+- Keep the comparison report available when focus leaves the last edited field without a further change.
+- See [validation results and limits](docs/validation.md#010-alpha27).
+
 ## 0.1.0-alpha.26
 
 - Compare user access for any MCP tool with a version 2 summary. Enter expected row counts by scope, masked counts by column, an optional visible sum and denial codes. The Northwind example still uses version 1.

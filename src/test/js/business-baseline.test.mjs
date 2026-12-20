@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {baselineRows,compareRows,compareBusiness,compareRetest,compareClientSummaries,saveProblemPair} from '../../main/resources/static/js/business-baseline.mjs';
 import {mountBusinessBaseline,retestSource} from '../../main/resources/static/js/business-baseline-panel.mjs';
+import {mountCriteria} from '../../main/resources/static/js/access-criteria.mjs';
 
 const parent={id:'p',question:'합계',expected:'3250000'};
 const values=rows=>({columns:rows[0].map((_,i)=>'C'+i),rows:rows.map(row=>row.map(value=>({value,truncated:false}))),truncated:false});
@@ -143,6 +144,32 @@ class Element{
   addEventListener(k,fn){this.events[k]=fn;}
   all(){return [this,...this.children.flatMap(c=>c.all())];}
 }
+test('leaving the last edited field after comparison keeps the report until a value changes',()=>{
+  const host=new Element('root'),make=tag=>Object.assign(new Element(tag),{dataset:{}});
+  let invalidations=0;
+  const read=mountCriteria(host,make,()=>invalidations++);
+  const mode=host.all().find(e=>e.tag==='select');
+  mode.value='custom';mode.events.change();
+  const editor=host.children[1],field=name=>host.all().find(e=>e.dataset?.accessField===name);
+  const columns=field('columns');
+  columns.value='amount';editor.events.input({target:columns});
+  const sum=field('sum');
+  sum.value='amount';editor.events.change({target:sum});
+  const total=field('total');
+  total.value='-5';editor.events.input({target:total});
+  assert.equal(read().cases[0].total,-5);
+  const displayed=invalidations;
+  editor.events.change({target:total});
+  assert.equal(invalidations,displayed);
+  total.value='-6';editor.events.input({target:total});
+  assert.equal(invalidations,displayed+1);
+  assert.equal(read().cases[0].total,-6);
+  columns.value='';editor.events.input({target:columns});
+  assert.equal(read().sumColumn,'');
+  columns.value='amount';editor.events.input({target:columns});
+  sum.value='amount';editor.events.change({target:sum});
+  assert.equal(read().cases[0].total,null);
+});
 test('question panel reads only paired archive IDs on click and discards a late response after switching',async()=>{
   const root=new Element('root'),{before,after}=sample(),calls=[];
   root.ownerDocument={createElement:t=>new Element(t)};

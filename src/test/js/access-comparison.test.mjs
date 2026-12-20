@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {compareAccess} from '../../main/resources/static/js/access-comparison.mjs';
+import {compareAccess,describeAccess} from '../../main/resources/static/js/access-comparison.mjs';
 import {compareClientSummaries} from '../../main/resources/static/js/business-baseline.mjs';
 import {externalState} from '../../main/resources/static/js/workbench-sequence.mjs';
 
@@ -89,6 +89,42 @@ test('version 2 matches exact denial codes and distinguishes failure from denial
   assert.equal(denied().state,'MATCH');
   input.results[0]={id:'BLOCKED',status:'ERROR'};
   assert.equal(denied().state,'UNVERIFIED');
+});
+test('MCP authentication denial is opt-in and distinct from HTTP denial in both comparison views',()=>{
+  const {input,criteria}=payroll();
+  const rpc={id:'BLOCKED',status:'DENIED',rpcCode:-32001};
+  const original=structuredClone(input);
+  input.results[0]=rpc;
+  const result=()=>compareAccess(input,criteria).comparisons[2];
+  for(const http of [0,401,403]){
+    criteria.cases[2].http=http;
+    assert.equal(result().state,'MISMATCH');
+  }
+  criteria.cases[2]={id:'BLOCKED',denied:true,rpcCode:-32001};
+  assert.equal(result().state,'MATCH');
+  assert.match(describeAccess(result().expected,criteria),/JSON-RPC -32001/);
+  assert.match(describeAccess(result().actual,criteria),/JSON-RPC -32001/);
+  const [before,after]=compareClientSummaries([original,input],criteria)[2].observations;
+  assert.deepEqual([before.state,after.state],['MISMATCH','MATCH']);
+  assert.match(describeAccess(before.actual,criteria),/HTTP 403/);
+  input.results[0]={id:'BLOCKED',status:'ERROR'};
+  assert.equal(result().state,'UNVERIFIED');
+});
+test('RPC denial rejects ambiguous evidence, unexpected errors and version 1 input',()=>{
+  const {input,criteria}=payroll();
+  const denied={id:'BLOCKED',status:'DENIED',rpcCode:-32001};
+  for(const patch of [{http:200},{http:403},{rpcCode:-32002},{rpcCode:'-32001'},{message:'private'},{rows:[]}]){
+    input.results[0]={...denied,...patch};
+    assert.throws(()=>compareAccess(input,criteria));
+  }
+  input.results[0]=denied;
+  for(const patch of [{http:0,rpcCode:-32001},{rpcCode:-32002}]){
+    criteria.cases[2]={id:'BLOCKED',denied:true,...patch};
+    assert.throws(()=>compareAccess(input,criteria));
+  }
+  const old=summary();
+  old.results=[{...denied,id:'ANONYMOUS'}];
+  assert.throws(()=>compareAccess(old));
 });
 test('version 2 checks visible signed sums only for the selected column and permits counts alone',()=>{
   const {input,criteria}=payroll();

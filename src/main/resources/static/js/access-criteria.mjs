@@ -46,6 +46,7 @@ export function mountCriteria(host,make,onChange){
       const b=make('button',msg(key),'btn app-btn app-btn-secondary');
       b.type='button';b.addEventListener('click',action);return b;
     };
+    const lastValues=new WeakMap();
     function configure(){
       const previous=sum.value;
       sum.replaceChildren();option(sum,'','noSum');
@@ -53,6 +54,7 @@ export function mountCriteria(host,make,onChange){
         const o=make('option',name);o.value=name;sum.append(o);
       }
       sum.value=names(columns).includes(previous)?previous:'';
+      lastValues.set(sum,sum.value);
       rows.forEach(row=>row.update());
     }
     const add=button('addCase',()=>addRow(false));
@@ -63,7 +65,7 @@ export function mountCriteria(host,make,onChange){
       const id=input(line,'id',msg('caseId'));
       const rule=make('select',undefined,'form-select');
       rule.dataset.accessField='rule';
-      for(const [value,key] of [['allow','allow'],['deny','reject'],['401','reject401'],['403','reject403']])
+      for(const [value,key] of [['allow','allow'],['deny','reject'],['401','reject401'],['403','reject403'],['rpc','rejectRpc']])
         option(rule,value,key);
       rule.value=denied?'deny':'allow';line.append(label(msg('outcome'),rule));
       let counts=new Map(),masked=new Map(),total;
@@ -89,6 +91,7 @@ export function mountCriteria(host,make,onChange){
       rule.addEventListener('change',update);
       const row={update,read(){
         const key=id.value.trim();
+        if(rule.value==='rpc')return {id:key,denied:true,rpcCode:-32001};
         if(rule.value!=='allow')return {id:key,denied:true,http:rule.value==='deny'?0:Number(rule.value)};
         const expected={id:key,counts:readMap(counts),masked:readMap(masked)};
         if(total)expected.total=total.value===''?null:/^-?(0|[1-9]\d*)$/.test(total.value)?Number(total.value):NaN;
@@ -102,14 +105,16 @@ export function mountCriteria(host,make,onChange){
       box.append(line,fields,remove);list.append(box);update();add.disabled=rows.length>=32;
     }
     editor.append(make('p',msg('criteriaHelp'),'app-filter-message'),header,list,add);
-    editor.addEventListener('input',event=>{
+    // A text field can emit change on blur after its input was already used for a report.
+    function edit({target}){
+      if(lastValues.get(target)===target.value)return;
+      lastValues.set(target,target.value);
       invalidate();
-      if(event.target===scopes||event.target===columns)configure();
-    });
-    editor.addEventListener('change',event=>{
-      invalidate();
-      if(event.target===sum)rows.forEach(row=>row.update());
-    });
+      if(target===scopes||target===columns)configure();
+      if(target===sum)rows.forEach(row=>row.update());
+    }
+    editor.addEventListener('input',edit);
+    editor.addEventListener('change',edit);
     configure();addRow(false);addRow(true);
     return ()=>({route:route.value.trim(),tool:tool.value.trim(),scopes:names(scopes),columns:names(columns),
       sumColumn:sum.value,cases:rows.map(row=>row.read())});

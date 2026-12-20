@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 
 export const customExpected=['EAST_ONLY · 일치','GUEST · 일치','AUDIT · 미확인'];
 export async function customAccess({page},chat){
@@ -43,6 +44,24 @@ export async function customAccess({page},chat){
   assert.match(await result.textContent(),/원가 공개 합계 -5/);
   assert.match(await result.textContent(),/예상과 다른 거부 코드/);
   assert.deepEqual(await result.locator('summary').allTextContents(),['EAST_ONLY · 일치','GUEST · 불일치']);
+  await field('rule',1).selectOption('rpc');
+  assert.equal(await result.locator('details,button').count(),0);
+  await choose();await result.locator('details').nth(1).waitFor();
+  assert.match(await result.textContent(),/JSON-RPC -32001.*HTTP 401.*예상과 다른 거부 코드/);
+  summary.results[0]={id:'GUEST',status:'DENIED',rpcCode:-32001};
+  await choose();await result.locator('details').nth(1).waitFor();
+  assert.match(await result.textContent(),/2개 중 2개 일치/);
+  assert.match(await result.textContent(),/JSON-RPC -32001/);
+  const [file]=await Promise.all([page.waitForEvent('download'),
+    result.getByRole('button',{name:'비교 보고서 저장'}).click()]);
+  const report=JSON.parse(await readFile(await file.path(),'utf8'));
+  const guest=report.comparisons.find(item=>item.expected.id==='GUEST');
+  assert.deepEqual(guest.expected,{id:'GUEST',denied:true,rpcCode:-32001});
+  assert.deepEqual(guest.actual,summary.results[0]);
+  assert.equal(guest.state,'MATCH');
+  summary.results[0]={id:'GUEST',status:'ERROR'};
+  await choose();await result.locator('details').nth(1).waitFor();
+  assert.deepEqual(await result.locator('summary').allTextContents(),['EAST_ONLY · 일치','GUEST · 미확인']);
   await mode.selectOption('sample');
   assert.equal(await result.textContent(),'');
   await choose();await result.locator('.app-notice').waitFor();

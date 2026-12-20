@@ -31,11 +31,17 @@ function validCustom(row,{scopes,columns,sumColumn},other=0){
   if(!sumColumn)return !Object.hasOwn(row,'total');
   return row.masked[sumColumn]===size?row.total===null:Number.isSafeInteger(row.total);
 }
+// The AgentCore client reports this application-specific denial inside a successful HTTP exchange.
+function validDenial(item,expected){
+  const prefix=expected?['id','denied']:['id','status'];
+  if(keys(item,[...prefix,'rpcCode']))return item.rpcCode===-32001;
+  return keys(item,[...prefix,'http'])&&([401,403].includes(item.http)||(expected&&item.http===0));
+}
 function validateCriteria(criteria){
   const {route,tool,cases,scopes,columns,sumColumn}=criteria;
   return alias(route)&&alias(tool)&&names(scopes)&&scopes.length>0&&names(columns)&&
     (sumColumn===''||columns.includes(sumColumn))&&Array.isArray(cases)&&cases.length>0&&cases.length<=32&&
-    cases.every(c=>alias(c?.id)&&(c.denied===true?keys(c,['id','denied','http'])&&[0,401,403].includes(c.http):
+    cases.every(c=>alias(c?.id)&&(c.denied===true?validDenial(c,true):
       keys(c,['id','counts','masked',...(sumColumn?['total']:[])])&&validCustom(c,criteria)))&&
     new Set(cases.map(c=>c.id)).size===cases.length;
 }
@@ -43,7 +49,7 @@ const base=['id','status'];
 const fields=['identityMatch','uls','chw','other','masked','total','uniqueOrders'];
 function validate(row,criteria){
   if(row.status==='ERROR')return keys(row,base);
-  if(row.status==='DENIED')return keys(row,[...base,'http'])&&[401,403].includes(row.http);
+  if(row.status==='DENIED')return validDenial(row,false)&&(criteria!==northwind||!Object.hasOwn(row,'rpcCode'));
   if(criteria!==northwind){
     const fields=['counts','other','masked','uniqueKeys','identityMatch',...(criteria.sumColumn?['total']:[])];
     return row.status==='RETURNED'&&keys(row,[...base,...fields])&&typeof row.identityMatch==='boolean'&&
@@ -55,6 +61,7 @@ function validate(row,criteria){
 function differences(expected,row){
   if(expected.denied){
     if(row.status!=='DENIED')return ['denial'];
+    if(expected.rpcCode!==row.rpcCode)return ['httpMismatch'];
     return expected.http&&expected.http!==row.http?['httpMismatch']:[];
   }
   if(row.status==='DENIED')return ['denied'];
@@ -103,6 +110,7 @@ export function compareAccess(input,criteria=northwind){
 }
 export function describeAccess(item,criteria){
   if(!item||item.status==='ERROR')return '—';
+  if(item.rpcCode!==undefined)return message('denied')+' · JSON-RPC '+item.rpcCode;
   if(item.denied||item.status==='DENIED')return message('denied')+(item.http?' · HTTP '+item.http:'');
   if(criteria)return [
     ...criteria.scopes.map(k=>message('scopeCountValue',k,item.counts[k])),
