@@ -157,6 +157,58 @@ function panel(kind,api){
   mountPresets(root,api);
   return {elements,find};
 }
+const question={schema:'APP',team:'SALES',agent:'READER',task:'LOOKUP',questionOnly:true};
+test('question preview never overwrites unreadable instructions or applies a stale assignment',async()=>{
+  const f=fixture();
+  for(const value of ['{query}','질문은 {query}입니다.','{query}\n{query}']){
+    f.data.TASK.instruction=value;
+    assert.deepEqual((await planPreset(question,f.api)).edits,[]);
+  }
+  for(const value of [null,undefined,42]){
+    f.data.TASK.instruction=value;
+    await assert.rejects(planPreset(question,f.api));
+  }
+  f.data.TASK.instruction='고정 작업';
+  assert.ok(!(await planPreset(input,f.api)).edits.some(edit=>edit.value.includes('{query}')));
+  f.history=false;
+  await assert.rejects(planPreset(question,f.api),/이력/);
+  f.history=true;
+  f.data.TASK.instruction='가'.repeat(10922);
+  await assert.rejects(planPreset(question,f.api),/UTF-8/);
+  f.data.TASK.instruction='고정 작업';
+  const plan=await planPreset(question,f.api);
+  const apply=()=>applyPreset(plan,f.api,f.save,()=>{});
+  f.data.TEAM.agents='[{"name":"READER","task":"OTHER"}]';
+  await assert.rejects(apply);
+  f.data.TEAM.agents='[{"name":"READER","task":"LOOKUP"}]';
+  f.data.TASK.instruction='Updated {query}';
+  await assert.rejects(apply);
+  assert.deepEqual(f.writes,[]);
+});
+test('question fix is optional and saves only the reviewed task before choosing a tool',async()=>{
+  const f=fixture(),{elements,find}=panel('TEAM',f.api);
+  f.data.TASK.instruction='Preserve this.\n기존 지시문';
+  elements.target.value='SALES';await elements.target.fire('change');
+  const pair=find('select');pair.value='0';await pair.fire('change');
+  const preview=()=>find('button','질문 전달 문구 추가 미리보기');
+  await preview().fire('click');
+  const value=f.data.TASK.instruction+'\nUser question: {query}';
+  assert.ok(find('pre',value));
+  assert.ok(find('pre',f.data.TASK.instruction));
+  assert.ok(elements.review.walk().some(n=>n.textContent?.includes('DBMS_CLOUD_AI_AGENT.SET_ATTRIBUTE')));
+  assert.equal(find('button','검토한 변경 적용').disabled,true);
+  await find('button','취소').fire('click');
+  assert.equal(elements.review.children.length,0);
+  await preview().fire('click');
+  assert.deepEqual(f.writes,[]);
+  const consent=find('input');consent.checked=true;await consent.fire('change');
+  await find('button','검토한 변경 적용').fire('click');
+  assert.deepEqual(f.writes,[{schema:'APP',kind:'TASK',name:'LOOKUP',attribute:'instruction',value,version:'TASK1'}]);
+  assert.ok(find('p','작업 지시문에 사용자 질문을 받는 {query}가 있습니다.'));
+  assert.equal(preview(),undefined);
+  assert.equal(find('button','호출 SQL 내보내기'),undefined);
+  assert.match(elements.status.textContent,/실제 호출 미검증/);
+});
 test('basic includes aggregation guidance by default and unchecking removes the proposed edit only',async()=>{
   const f=fixture(),{elements,find}=panel('PROFILE',f.api);
   elements.target.value='ORDERS';await elements.target.fire('change');
@@ -191,6 +243,99 @@ test('the rendered profile workflow requires consent, discards a changed preview
   assert.equal(find('a','프로필 변경 전후 비교').href,'/ai-test/problems');
   assert.ok(find('button','호출 SQL 내보내기'));
   assert.ok(find('button','Node.js 호출 예제 내보내기'));
+});
+function splitFixture(){
+  const f=fixture();
+  f.data.TASK.tools='["GET_DATA"]';
+  f.data.AGENT.profile_name='ORDERS';
+  f.data.TOOL.tool_params='{"profile_name":"ORDERS"}';
+  Object.assign(f.data.PROFILE,{status:'ENABLED',semantic_source:'["METRICS"]'});
+  f.reason={status:'ENABLED',semantic_source:'[]',memory_store_name:null};
+  const base=f.api;
+  f.api=async(path,options)=>{
+    const form=await base(path,options);
+    if(form.target?.kind==='AGENT')form.profiles=['REASONER','ORDERS'];
+    if(form.target?.profile==='REASONER')form.value=f.reason[form.target.attribute];
+    return form;
+  };
+  return f;
+}
+test('requesting SHOWSQL is opt-in for Agent tasks and only changes the instruction on a configured tool',async()=>{
+  assert.ok(Object.values(presets).every(flags=>!flags.includes('traceSql')));
+  const f=splitFixture(),request={...input,flags:['traceSql']};
+  await assert.rejects(planPreset({...request,team:''},f.api));
+  const plan=await planPreset(request,f.api);
+  assert.deepEqual(plan.edits.map(edit=>[edit.key.kind,edit.key.attribute]),[['TASK','instruction']]);
+  assert.equal(f.writes.length,0);
+  const text=plan.edits[0].value;
+  assert.ok(text.startsWith(f.data.TASK.instruction+'\n'));
+  assert.match(text,/SHOWSQL once.*same SQL tool.*same natural-language prompt/);
+  assert.match(text,/Never treat the preview as proof/);
+  await applyPreset(plan,f.api,f.save,()=>{});
+  assert.equal(f.data.TASK.instruction,text);
+  assert.equal((await planPreset(request,f.api)).edits.length,0);
+  assert.equal(f.writes.length,1);
+});
+test('split preset checks both profiles and blocks changed links before saving',async()=>{
+  const f=splitFixture(),planInput={...input,flags:[],reasoningProfile:'REASONER'};
+  const preview=(extra={})=>planPreset({...planInput,...extra},f.api);
+  const plan=await preview();
+  assert.deepEqual(plan.edits.map(e=>e.key.kind),['AGENT']);
+  await assert.rejects(preview({reasoningProfile:'ORDERS'}),/다르게/);
+  await assert.rejects(preview({reasoningProfile:'UNKNOWN'}));
+  await assert.rejects(preview({flags:['grain']}));
+  f.reason.memory_store_name='LINKED';
+  await assert.rejects(applyPreset(plan,f.api,f.save,()=>{}),/메모리/);
+  f.reason.memory_store_name=null;f.reason.semantic_source='["METRICS"]';
+  await assert.rejects(preview(),/시맨틱/);
+  f.reason.semantic_source='[]';f.reason.status='DISABLED';
+  await assert.rejects(preview(),/활성/);
+  f.reason.status='ENABLED';
+  for(const value of ['[]','["OFF"]','["METRICS","OFF"]']){
+    f.data.PROFILE.semantic_source=value;
+    await assert.rejects(preview(),/시맨틱/);
+  }
+  f.data.PROFILE.semantic_source='["METRICS"]';
+  f.data.TASK.tools='["OTHER"]';
+  await assert.rejects(preview(),/연결된 SQL/);
+  f.data.TASK.tools='["GET_DATA"]';
+  f.data.TOOL.tool_params='{"profile_name":"OLD"}';
+  await assert.rejects(applyPreset(plan,f.api,f.save,()=>{}));
+  assert.equal(f.writes.length,0);
+  const both=await preview();
+  assert.deepEqual(both.edits.map(e=>e.key.kind),['AGENT','TOOL']);
+  await applyPreset(both,f.api,f.save,()=>{});
+  assert.equal(f.writes.length,2);
+  assert.equal(f.data.AGENT.profile_name,'REASONER');
+  assert.equal(JSON.parse(f.data.TOOL.tool_params).profile_name,'ORDERS');
+});
+test('split selection reviews only the changed assignment and rechecks before export',async()=>{
+  const f=splitFixture(),{elements,find}=panel('TEAM',f.api);
+  elements.target.value='SALES';await elements.target.fire('change');
+  const choose=async(index,value)=>{
+    const field=elements.choices.walk().filter(n=>n.tag==='select')[index];
+    assert.ok(field.children.some(n=>n.value===value));
+    field.value=value;await field.fire('change');
+  };
+  await choose(0,'0');await choose(1,'GET_DATA');await choose(3,'split');
+  const preview=find('button','변경 내용과 SQL 미리보기');
+  await preview.fire('click');
+  assert.equal(find('button','검토한 변경 적용'),undefined);
+  await choose(4,'REASONER');await preview.fire('click');
+  assert.ok(find('summary','AGENT · READER · profile_name'));
+  assert.equal(find('button','검토한 변경 적용').disabled,true);
+  await choose(3,'basic');
+  assert.equal(elements.review.children.length,0);
+  await choose(3,'split');await choose(4,'REASONER');await preview.fire('click');
+  assert.equal(f.writes.length,0);
+  const consent=find('input');consent.checked=true;await consent.fire('change');
+  await find('button','검토한 변경 적용').fire('click');
+  assert.deepEqual(f.writes.map(w=>w.attribute),['profile_name']);
+  assert.ok(find('strong','REASONER'));
+  assert.ok(find('button','호출 SQL 내보내기'));
+  f.versions.PROFILE++;
+  await find('button','설정 재검증').fire('click');
+  assert.equal(find('button','호출 SQL 내보내기'),undefined);
 });
 test('team selection resolves the real task and SQL tool profile before preview and explicit save',async()=>{
   const f=fixture(),{elements,find}=panel('TEAM',f.api);

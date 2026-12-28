@@ -5,6 +5,90 @@
     "NL2SQL 调用设置",
     "NL2SQL 呼び出し設定"
   ],
+  "nlPreset.questionFound": [
+    "작업 지시문에 사용자 질문을 받는 {query}가 있습니다.",
+    "The task instruction contains {query} for the user’s question.",
+    "任务指令中包含接收用户问题的 {query}。",
+    "タスクの指示にユーザーの質問を受け取る {query} があります。"
+  ],
+  "nlPreset.questionMissing": [
+    "작업 지시문에 {query}가 없습니다. 사용자 질문을 받아야 하는 작업이면 추가하세요. 고정 작업은 그대로 두셔도 됩니다.",
+    "The task instruction has no {query}. Add it if the task needs the user’s question. Fixed tasks can stay as they are.",
+    "任务指令中没有 {query}。如果任务需要接收用户问题，请添加此占位符。固定任务可以保持不变。",
+    "タスクの指示に {query} がありません。ユーザーの質問を受け取る場合は追加してください。固定タスクはそのままで構いません。"
+  ],
+  "nlPreset.questionPreview": [
+    "질문 전달 문구 추가 미리보기",
+    "Preview adding the question placeholder",
+    "预览添加问题占位符后的指令",
+    "質問のプレースホルダーを追加した指示をプレビュー"
+  ],
+  "nlPreset.questionImpact": [
+    "이 작업의 지시문만 변경합니다. 같은 작업을 사용하는 다른 팀에도 적용됩니다.",
+    "Only this task’s instruction will change. The change also applies to other teams using this task.",
+    "仅修改此任务的指令。使用同一任务的其他团队也会受到影响。",
+    "このタスクの指示のみを変更します。同じタスクを使用する他のチームにも適用されます。"
+  ],
+  "nlPreset.split": [
+    "추론·조회 프로필 분리",
+    "Separate reasoning and SQL profiles",
+    "分开设置推理和查询配置文件",
+    "推論と照会のプロファイルを分ける"
+  ],
+  "nlPreset.distinct": [
+    "추론 프로필과 조회 프로필을 서로 다르게 선택하세요.",
+    "Choose different profiles for reasoning and SQL.",
+    "请为推理和查询选择不同的配置文件。",
+    "推論と照会には別々のプロファイルを選択してください。"
+  ],
+  "nlPreset.enabled": [
+    "사용 가능한 활성 프로필을 선택하세요.",
+    "Choose enabled profiles.",
+    "请选择已启用的配置文件。",
+    "有効なプロファイルを選択してください。"
+  ],
+  "nlPreset.cleanReasoning": [
+    "시맨틱 소스와 메모리 저장소가 연결되지 않은 추론 프로필을 선택하세요.",
+    "Choose a reasoning profile with no semantic sources or memory store attached.",
+    "请选择未连接语义源和记忆存储的推理配置文件。",
+    "セマンティック・ソースとメモリ・ストアが未接続の推論プロファイルを選択してください。"
+  ],
+  "nlPreset.linkedSource": [
+    "조회 프로필에 시맨틱 소스를 연결하고 모두 활성화하세요.",
+    "Attach semantic sources to the SQL profile and enable all of them.",
+    "请为查询配置文件连接语义源并全部启用。",
+    "照会プロファイルにセマンティック・ソースを接続し、すべて有効にしてください。"
+  ],
+  "nlPreset.attached": [
+    "이 작업에 이미 연결된 SQL 도구를 선택하세요.",
+    "Select a SQL tool already attached to this task.",
+    "请选择已连接到此任务的 SQL 工具。",
+    "このタスクに接続済みの SQL ツールを選択してください。"
+  ],
+  "nlPreset.splitImpact": [
+    "이 Agent나 SQL 도구를 공유하는 다른 팀에도 적용됩니다. 순서대로 저장하며 중간에 실패하면 앞서 저장한 값은 남습니다.",
+    "Other teams sharing this agent or SQL tool are affected. Changes are saved in sequence. A failure leaves earlier changes in place.",
+    "其他共用此代理或 SQL 工具的团队也会受到影响。更改按顺序保存，失败时保留之前已保存的值。",
+    "このエージェントや SQL ツールを共有する他のチームにも適用されます。順番に保存し、失敗した場合も保存済みの変更は残ります。"
+  ],
+  "nlPreset.splitGuide": [
+    "위에서 시맨틱 소스가 연결된 조회 프로필을 고르세요. 추론에는 시맨틱 소스와 메모리 저장소가 없는 별도 프로필을 사용합니다. 기존 프로필의 설정과 작업 지시문은 유지합니다.",
+    "Select a SQL profile with a semantic source above. For reasoning, choose a separate profile without semantic sources or a memory store. Profile settings and task instructions stay unchanged.",
+    "请在上方选择已连接语义源的查询配置文件。推理使用未连接语义源和记忆存储的独立配置文件。现有配置和任务指令保持不变。",
+    "上でセマンティック・ソースを接続した照会プロファイルを選択してください。推論にはソースとメモリ・ストアが未接続の別のプロファイルを使用します。プロファイル設定とタスクの指示は変更しません。"
+  ],
+  "nlPreset.currentReasoning": [
+    "현재 추론 프로필",
+    "Current reasoning profile",
+    "当前推理配置文件",
+    "現在の推論プロファイル"
+  ],
+  "nlPreset.reasoning": [
+    "Agent 추론 프로필",
+    "Agent reasoning profile",
+    "代理推理配置文件",
+    "エージェントの推論プロファイル"
+  ],
   "nlPreset.changed": [
     "대상 또는 값이 바뀌었습니다. 다시 미리보기 하세요.",
     "The target or value changed. Preview again.",
@@ -112,6 +196,18 @@
     "Clarify ambiguous questions",
     "澄清含糊的问题",
     "曖昧な質問を確認"
+  ],
+  "nlPreset.traceSql": [
+    "RUNSQL 전에 생성 SQL 요청 (SHOWSQL)",
+    "Request generated SQL before RUNSQL (SHOWSQL)",
+    "在 RUNSQL 前请求生成的 SQL (SHOWSQL)",
+    "RUNSQL の前に生成 SQL を要求 (SHOWSQL)"
+  ],
+  "nlPreset.traceHelp": [
+    "이 작업을 쓰는 모든 팀에 적용됩니다. Agent가 같은 질문으로 SHOWSQL을 먼저 요청하도록 안내합니다. 모델 비용과 시간이 늘 수 있습니다. 미리보기와 실제 실행 SQL은 다를 수 있습니다.",
+    "This instruction asks the agent to request SHOWSQL first with the same question for all teams using this task. It can add model costs and latency. The preview may differ from the executed SQL.",
+    "该指令适用于使用此任务的所有团队，要求代理先用同一问题请求 SHOWSQL。模型费用和耗时可能增加。预览可能与实际执行的 SQL 不同。",
+    "このタスクを使う全チームで、同じ質問で先に SHOWSQL を要求するよう指示します。モデルの費用と時間が増える場合があります。プレビューは実行 SQL と異なる場合があります。"
   ],
   "nlPreset.steps": [
     "복잡한 질문을 나누어 처리하도록 작업 지침 추가",

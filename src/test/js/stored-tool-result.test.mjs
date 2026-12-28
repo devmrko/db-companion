@@ -1,6 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {storedToolRows} from '../../main/resources/static/js/stored-tool-result.mjs';
+import {baselineRows,compareRows} from '../../main/resources/static/js/business-baseline.mjs';
+test('only complete successful stored tables can be compared to local expected values',()=>{
+ const stored=result=>storedToolRows(JSON.stringify({status:'success',result}));
+ const value=stored('[{"N":0}]');
+ assert.equal(value.comparable,true);
+ assert.equal(compareRows(baselineRows('10'),value),'MISMATCH');
+ assert.equal(compareRows(baselineRows('0'),value),'MATCH');
+ const rows=stored('[{"N":9007199254740993,"B":null},{"N":0,"B":1}]');
+ assert.equal(rows.comparable,true);
+ assert.equal(compareRows(baselineRows('0\t1\n9007199254740993\t\\N'),rows),'MATCH');
+ assert.equal(compareRows(baselineRows('0\t1\n9007199254740992\t\\N'),rows),'MISMATCH');
+ for(const source of ['[{"N":0}]','{"status":"error","result":[{"N":0}]}',
+  '{"status":"error","status":"success","result":[{"N":0}]}',
+  '{"status":"success","truncated":true,"result":[{"N":0}]}',
+  '{"status":"success","result":{"status":"error","result":[{"N":0}]}}']){
+  assert.equal(storedToolRows(source).comparable,false);
+ }
+ for(const result of [[],[{}],[{A:1},{B:2}],Array.from({length:201},()=>({N:0}))]){
+  assert.equal(stored(result).comparable,false);
+ }
+});
 test('stored native result preserves exact large numbers, nulls and literal HTML',()=>{
  const value=storedToolRows('{"status":"success","result":"[{\\"COUNT\\":9007199254740993,\\"OPTIONAL\\":null,\\"TEXT\\":\\"<b>x</b>\\"}]"}');
  assert.deepEqual(value.columns,['COUNT','OPTIONAL','TEXT']);

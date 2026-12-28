@@ -14,6 +14,7 @@ const picker=await fs.readFile(resources+'templates/fragments/nl2sql-presets.htm
 const team=picker.replace(/data-nl-presets th:attr="[^"]*"/,'data-nl-presets open data-schema="LAB" data-kind="TEAM"')
   .replace(/<option th:each[^>]*>/,'<option value="LAB_TEAM">LAB_TEAM')
   .replace('th:src="@{/js/nl2sql-presets.mjs}"','src="/js/nl2sql-presets.mjs"');
+const questionOnly=process.argv.includes('--task-question');
 const errors=[],requests=[];
 let version=1;
 const browser=await chromium.launch({headless:true,executablePath:process.env.LAYOUT_BROWSER});
@@ -33,7 +34,7 @@ try{
       return route.fulfill({json:{profiles:[{id:'7',name:q.name,status:'ENABLED',modified:String(version),description:'PRIVATE_MARKER'}],
         attributes:[{name:'prompt',value:'PRIVATE_MARKER'}]}});
     const settings={agents:'[{"name":"READER","task":"LOOKUP"}]',tools:'["GET_DATA"]',profile_name:'REASONER',
-      tool_params:'{"profile_name":"LAB_PROFILE"}',constraints:'true'};
+      instruction:'Use the available data.',tool_params:'{"profile_name":"LAB_PROFILE"}',constraints:'true'};
     if(/^\/ai-agents\/(team|object)\/attribute$/.test(p)&&q.schema==='LAB'&&Object.hasOwn(settings,q.attribute))
       return route.fulfill({json:{target:q,value:settings[q.attribute],version:String(version),maxBytes:32767,
         historyInstalled:true,toolType:'SQL',profiles:['LAB_PROFILE'],tools:['GET_DATA']}});
@@ -67,23 +68,41 @@ try{
     await page.locator(mode==='profile'?'[data-wb-status]':'[data-nl-status]').filter({hasText:/바뀌/}).waitFor();
     page.off('download',reject);
   }
-  await page.goto(base+'/profile');
-  await page.locator('[data-wb-input]').fill('현재 프로필로 Python 연동 예제 내보내 줘');
-  await page.locator('[data-wb-send]').click();
-  const panel=page.locator('[data-wb-body]');
-  assert.equal(await panel.locator('select').inputValue(),'python');
-  await downloads('profile',panel);
+  if(!questionOnly){
+    await page.goto(base+'/profile');
+    await page.locator('[data-wb-input]').fill('현재 프로필로 Python 연동 예제 내보내 줘');
+    await page.locator('[data-wb-send]').click();
+    const panel=page.locator('[data-wb-body]');
+    assert.equal(await panel.locator('select').inputValue(),'python');
+    await downloads('profile',panel);
+  }
   await page.goto(base+'/team');
   await page.locator('[data-nl-target]').selectOption('LAB_TEAM');
   const choices=page.locator('[data-nl-choices] select');
   await choices.nth(0).selectOption('0');
-  await choices.nth(1).selectOption('GET_DATA');
-  await choices.nth(2).selectOption('LAB_PROFILE');
-  await choices.nth(3).selectOption('custom');
-  await page.getByText('변경 내용과 SQL 미리보기',{exact:true}).click();
-  const section=page.locator('[data-nl-review] details').filter({hasText:'연동 예제 내보내기'});
-  await section.locator('summary').click();
-  await downloads('team',section.locator('.app-disclosure-body'));
+  await page.getByText(/지시문에 \{query\}가 없습니다/).waitFor();
+  if(questionOnly){
+    await page.getByRole('button',{name:'질문 전달 문구 추가 미리보기'}).click();
+    const review=page.locator('[data-nl-review]');
+    await review.getByText(/DBMS_CLOUD_AI_AGENT.SET_ATTRIBUTE/).waitFor();
+    assert.deepEqual((await review.locator('pre').allTextContents()).slice(0,2),
+      ['Use the available data.','Use the available data.\nUser question: {query}']);
+    const apply=review.getByRole('button',{name:'검토한 변경 적용'});
+    assert.ok(await apply.isDisabled());
+    await review.getByRole('checkbox').check();
+    assert.ok(await apply.isEnabled());
+    await review.getByRole('button',{name:'취소'}).click();
+    assert.equal(await review.textContent(),'');
+  }else{
+    await choices.nth(1).selectOption('GET_DATA');
+    await choices.nth(2).selectOption('LAB_PROFILE');
+    await choices.nth(3).selectOption('custom');
+    await page.getByText('변경 내용과 SQL 미리보기',{exact:true}).click();
+    const section=page.locator('[data-nl-review] details').filter({hasText:'연동 예제 내보내기'});
+    await section.locator('summary').click();
+    await downloads('team',section.locator('.app-disclosure-body'));
+  }
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({fixture:'synthetic',downloads:counts,staleBlocked:2,reads:requests.length}));
+  console.log(JSON.stringify({fixture:'synthetic',reads:requests.length,...(questionOnly?
+    {questionPreview:true,consent:true,cancelled:true}:{downloads:counts,staleBlocked:2})}));
 }finally{await browser.close();}

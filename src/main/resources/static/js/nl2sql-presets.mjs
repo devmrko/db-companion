@@ -4,8 +4,9 @@ import {downloadSource,exportText,renderExport} from './integration-export.mjs';
 import {exampleCaller} from './nl2sql-caller.mjs';
 import {referenceName} from './team-fields.mjs';
 import {structuredParameters,toolNames} from './object-fields.mjs';
-import {msg,presets,target,readForm,assignments,enabledSources,planPreset,applyPreset,sqlPreview,exampleSql,kindOf} from './nl2sql-plan.mjs';
+import {msg,presets,target,readForm,assignments,hasQuestion,enabledSources,planPreset,applyPreset,sqlPreview,exampleSql,kindOf} from './nl2sql-plan.mjs';
 
+const traceHelp=()=>msg('traceHelp','이 작업을 쓰는 모든 팀에 적용됩니다. Agent가 같은 질문으로 SHOWSQL을 먼저 요청하도록 안내합니다. 모델 비용과 시간이 늘 수 있습니다. 미리보기와 실제 실행 SQL은 다를 수 있습니다.');
 const labels={
   basic:msg('basic','기본 NL2SQL'),knowledge:msg('knowledge','업무 지식 기반 NL2SQL'),
   advanced:msg('advanced','고급 NL2SQL'),restricted:msg('restricted','보안 강화 NL2SQL'),custom:msg('custom','사용자 정의'),
@@ -13,6 +14,7 @@ const labels={
   terms:msg('terms','등록된 업무 용어와 정의 우선 사용'),grounding:msg('grounding','확인된 객체와 관계만 사용'),
   grain:msg('grain','집계 단위와 중복·누락 위험 확인'),restrict:msg('restrict','기존 객체 목록으로 SQL 생성 범위 제한'),
   clarify:msg('clarify','모호한 질문 되묻기'),steps:msg('steps','복잡한 질문을 나누어 처리하도록 작업 지침 추가'),
+  traceSql:msg('traceSql','RUNSQL 전에 생성 SQL 요청 (SHOWSQL)'),
   memory:msg('memory','조회 프로필의 대화 저장 사용')
 };
 const nameOf=key=>[kindOf(key),key.name||key.profile,key.attribute].join(' · ');
@@ -20,7 +22,7 @@ export function mountPresets(root,api=assistantApi){
   const doc=root.ownerDocument,get=name=>root.querySelector('[data-nl-'+name+']');
   const fields=get('fields'),main=get('target'),choices=get('choices'),review=get('review'),status=get('status');
   const schema=root.dataset.schema,teamMode=root.dataset.kind==='TEAM';
-  let ticket=null;
+  let ticket=null,questionHost,currentReasoning;
   const el=(tag,label,css)=>{const node=doc.createElement(tag);if(label!=null)node.textContent=label;if(css)node.className=css;return node;};
   const note=(host,value)=>host.append(el('p',value,'app-muted'));
   const invalidate=()=>{ticket=null;review.replaceChildren();status.textContent='';};
@@ -49,10 +51,31 @@ export function mountPresets(root,api=assistantApi){
   const options=names=>[['',msg('select','선택하세요')],...names.map(n=>[n,n])];
   const form=(kind,name,attr)=>readForm(api,target(schema,kind,name,attr));
   const save=(url,value)=>api(url,assistantPost(get('csrf'),value));
+  function showQuestion({team,agent,task},value){
+    questionHost.replaceChildren();
+    if(hasQuestion(value)){
+      note(questionHost,msg('questionFound','작업 지시문에 사용자 질문을 받는 {query}가 있습니다.'));
+      return;
+    }
+    questionHost.append(el('p',msg('questionMissing','작업 지시문에 {query}가 없습니다. 사용자 질문을 받아야 하는 작업이면 추가하세요. 고정 작업은 그대로 두셔도 됩니다.'),'alert alert-warning'));
+    button(questionHost,msg('questionPreview','질문 전달 문구 추가 미리보기'),async()=>{
+      invalidate();
+      renderPlan(await planPreset({schema,team,agent,task,questionOnly:true},api));
+    });
+  }
+  function refreshQuestion(plan){
+    if(plan.input.team)showQuestion(plan.input,plan.checks.find(c=>c.key.attribute==='instruction').value);
+    if(plan.input.reasoningProfile&&currentReasoning){
+      const actual=plan.checks.find(c=>c.key.kind==='AGENT'&&c.key.attribute==='profile_name');
+      currentReasoning.textContent=actual.value;
+    }
+  }
   function verifyPanel(plan){
-    const host=el('div');review.replaceChildren(host);
+    review.replaceChildren();
     const pending=msg('unverified','설정 재조회 일치 · 실제 호출 미검증');
     status.textContent=pending;
+    if(plan.input.questionOnly)return;
+    const host=el('div');review.append(host);
     const sample=exampleSql(plan.input);
     note(host,teamMode?msg('resume','외부 앱에서 사용자별로 고유한 conversation_id를 사용하세요. WAITING_FOR_HUMAN이면 같은 ID로 답변을 전달하세요. 팀 호출은 SQL 실행과 비용이 발생할 수 있습니다.'):msg('show','외부 앱에서 질문을 바인딩해 SQL을 생성합니다. 모델 호출 비용이 발생합니다. 실행은 별도로 승인하세요.'));
     host.append(el('pre',sample,'app-preview-value'));
@@ -85,14 +108,18 @@ export function mountPresets(root,api=assistantApi){
   }
   function renderPlan(plan){
     invalidate();
-    const {profile,team,agent,task,tool}=plan.input;
+    const {profile,team,agent,task,tool,questionOnly}=plan.input;
+    refreshQuestion(plan);
     if(!plan.edits.length){verifyPanel(plan);return;}
     ticket=plan;
-    review.append(el('h3',schema+' · '+profile));
-    if(team)note(review,[team,agent+' ('+plan.reasoning+')',task,tool,profile].join(' → '));
+    review.append(el('h3',schema+' · '+(questionOnly?task:profile)));
+    if(plan.input.flags?.includes('traceSql'))note(review,traceHelp());
+    if(questionOnly)note(review,[team,agent,task].join(' → '));
+    else if(team)note(review,[team,agent+' ('+plan.reasoning+')',task,tool,profile].join(' → '));
     const rows=new Map();
     for(const edit of plan.edits){
       const panel=el('details',null,'app-disclosure'),summary=el('summary',nameOf(edit.key));
+      if(questionOnly)panel.open=true;
       const state=el('span',msg('waiting','대기'),'app-muted');summary.append(el('span',' · '),state);
       rows.set(nameOf(edit.key),state);panel.append(summary);
       const body=el('div',null,'app-disclosure-body');
@@ -101,7 +128,9 @@ export function mountPresets(root,api=assistantApi){
       }
       panel.append(body);review.append(panel);
     }
-    note(review,msg('impact','같은 프로필·도구를 쓰는 다른 호출에도 영향을 줍니다. 순서대로 저장하며 실패해도 앞서 저장된 값은 남습니다. 이전 값은 해당 객체의 변경 이력에서 확인하세요.'));
+    if(questionOnly)note(review,msg('questionImpact','이 작업의 지시문만 변경합니다. 같은 작업을 사용하는 다른 팀에도 적용됩니다.'));
+    else if(plan.input.reasoningProfile)note(review,msg('splitImpact','이 Agent나 SQL 도구를 공유하는 다른 팀에도 적용됩니다. 순서대로 저장하며 중간에 실패하면 앞서 저장한 값은 남습니다.'));
+    else note(review,msg('impact','같은 프로필·도구를 쓰는 다른 호출에도 영향을 줍니다. 순서대로 저장하며 실패해도 앞서 저장된 값은 남습니다. 이전 값은 해당 객체의 변경 이력에서 확인하세요.'));
     const consent=checkbox(review,msg('accept','선택한 대상과 변경 내용을 검토했고 DB에 적용하는 데 동의합니다.'));
     const apply=button(review,msg('apply','검토한 변경 적용'),async()=>{
       if(ticket!==plan||!consent.checked){invalidate();return;}
@@ -112,6 +141,7 @@ export function mountPresets(root,api=assistantApi){
         const end=await applyPreset(plan,api,save,(edit,step)=>{
           const row=rows.get(nameOf(edit.key));row.textContent=state[step];active=step==='saving'?row:null;
         });
+        refreshQuestion(end);
         verifyPanel(end);
       }catch(error){
         if(active)active.textContent=msg('uncertain','저장 결과 미확인');
@@ -123,13 +153,19 @@ export function mountPresets(root,api=assistantApi){
   }
   function configure(host,selection,profiles,initial){
     const profile=teamMode?select(host,msg('profile','SQL 도구의 조회 프로필'),options(profiles),initial):main;
-    const preset=select(host,msg('preset','프리셋'),Object.keys(presets).map(k=>[k,labels[k]]),'basic');
+    const modes=Object.keys(presets).map(k=>[k,labels[k]]);
+    if(teamMode)modes.push(['split',msg('split','추론·조회 프로필 분리')]);
+    const preset=select(host,msg('preset','프리셋'),modes,'basic');
+    const standard=el('div'),splitHost=el('div');
+    host.append(standard,splitHost);
+    let reasoning;
     const boxes=new Map();
-    for(const k of ['relations','source','terms','grounding','grain','restrict',...(teamMode?['clarify','steps']:[]),'memory']){
-      const box=checkbox(host,labels[k]);boxes.set(k,box);
+    for(const k of ['relations','source','terms','grounding','grain','restrict',...(teamMode?['clarify','steps','traceSql']:[]),'memory']){
+      const box=checkbox(standard,labels[k]);boxes.set(k,box);
+      if(k==='traceSql')note(standard,traceHelp());
       box.addEventListener('change',()=>{preset.value='custom';invalidate();if(k==='source')loadSources();});
     }
-    const sourceHost=el('div');host.append(sourceHost);
+    const sourceHost=el('div');standard.append(sourceHost);
     let source;
     function loadSources(){
       sourceHost.replaceChildren();source=null;
@@ -142,15 +178,31 @@ export function mountPresets(root,api=assistantApi){
     }
     const reset=()=>{
       invalidate();
-      for(const [key,box] of boxes)box.checked=presets[preset.value].includes(key);
+      const split=preset.value==='split';
+      standard.hidden=split;splitHost.replaceChildren();reasoning=null;
+      for(const [key,box] of boxes)box.checked=!split&&presets[preset.value].includes(key);
+      if(split){
+        sourceHost.replaceChildren();source=null;
+        return run(async()=>{
+          const current=await form('AGENT',selection.agent,'profile_name');
+          note(splitHost,msg('splitGuide','위에서 시맨틱 소스가 연결된 조회 프로필을 고르세요. 추론에는 시맨틱 소스와 메모리 저장소가 없는 별도 프로필을 사용합니다. 기존 프로필의 설정과 작업 지시문은 유지합니다.'));
+          currentReasoning=el('strong',current.value);
+          const line=el('p',msg('currentReasoning','현재 추론 프로필')+' · ');
+          line.append(currentReasoning);splitHost.append(line);
+          reasoning=select(splitHost,msg('reasoning','Agent 추론 프로필'),options(current.profiles));
+          reasoning.addEventListener('change',invalidate);
+          status.textContent='';
+        });
+      }
       return loadSources();
     };
     preset.addEventListener('change',reset);profile.addEventListener('change',invalidate);reset();
-    note(host,msg('scope','체크한 항목만 추가하거나 켭니다. 기존 설정은 자동으로 끄지 않습니다. 지침과 객체 목록은 접근 권한이나 실행 승인을 강제하지 않습니다.'));
-    note(host,teamMode?msg('app','재질문에는 답변을 돌려주는 앱이 필요합니다. 단계별 처리 지침은 별도 Task를 만들지 않습니다.'):msg('direct','재질문과 실행 전 승인은 호출 앱에서 처리하세요. Agent 설정은 에이전트 목록에서 시작합니다.'));
+    note(standard,msg('scope','체크한 항목만 추가하거나 켭니다. 기존 설정은 자동으로 끄지 않습니다. 지침과 객체 목록은 접근 권한이나 실행 승인을 강제하지 않습니다.'));
+    note(standard,teamMode?msg('app','재질문에는 답변을 돌려주는 앱이 필요합니다. 단계별 처리 지침은 별도 Task를 만들지 않습니다.'):msg('direct','재질문과 실행 전 승인은 호출 앱에서 처리하세요. Agent 설정은 에이전트 목록에서 시작합니다.'));
     button(host,msg('preview','변경 내용과 SQL 미리보기'),async()=>{
       invalidate();
       const input={...selection,schema,profile:profile.value,source:source?.value||'',flags:[...boxes].filter(([,b])=>b.checked).map(([k])=>k)};
+      if(preset.value==='split')input.reasoningProfile=reasoning?.value||'';
       renderPlan(await planPreset(input,api));
     });
   }
@@ -163,7 +215,10 @@ export function mountPresets(root,api=assistantApi){
     const next=el('div');choices.append(next);
     pair.addEventListener('change',()=>run(async()=>{
       invalidate();next.replaceChildren();if(!pair.value)return;
-      const {agent,task}=rows[Number(pair.value)],list=await form('TASK',task,'tools');
+      const {agent,task}=rows[Number(pair.value)];
+      questionHost=el('div');next.append(questionHost);
+      showQuestion({team,agent,task},(await form('TASK',task,'instruction')).value);
+      const list=await form('TASK',task,'tools');
       const attached=toolNames(list.value).map(referenceName);
       note(next,msg('tools','현재 작업에 연결된 도구')+' · '+(attached.join(', ')||'—'));
       const tool=select(next,'SQL Tool',options(list.tools));

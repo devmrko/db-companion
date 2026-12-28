@@ -30,6 +30,10 @@ export const presets={
 export function assignments(form){
   return teamAssignments(form.value).map(row=>({agent:referenceName(row.name),task:referenceName(row.task)}));
 }
+export function hasQuestion(value){
+  if(typeof value!=='string')throw changed();
+  return /(?:^|[^{])\{query\}(?!\})/.test(value);
+}
 function append(value,lines){
   const existing=value||'';
   const add=lines.filter(line=>!existing.split('\n').includes(line));
@@ -39,6 +43,7 @@ const jsonFields=['semantic_source','tools','tool_params'];
 function matches(attribute,a,b){
   if(a===b)return true;
   if(!a||!b)return false;
+  if(attribute==='profile_name')return referenceName(a)===referenceName(b);
   if(jsonFields.includes(attribute)){
     const stable=v=>JSON.stringify(JSON.parse(v),(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a.localeCompare(b))):x);
     return stable(a)===stable(b);
@@ -51,12 +56,31 @@ export async function enabledSources(api,schema){
   if(!result.supported||!result.editable)throw new Error(msg('unsupported','현재 계정에서 시맨틱 소스를 연결할 수 없습니다.'));
   return result.sources.filter(s=>s.status==='ENABLED').map(s=>s.name);
 }
+async function checkSplit(inspect,api,schema,reasoning,profile){
+  if(!reasoning||reasoning===profile)throw new Error(msg('distinct','추론 프로필과 조회 프로필을 서로 다르게 선택하세요.'));
+  for(const name of [reasoning,profile]){
+    if((await inspect('PROFILE',name,'status')).value!=='ENABLED')throw new Error(msg('enabled','사용 가능한 활성 프로필을 선택하세요.'));
+  }
+  const sources=async name=>{
+    const list=JSON.parse((await inspect('PROFILE',name,'semantic_source')).value);
+    if(!Array.isArray(list))throw changed();
+    return list;
+  };
+  const memory=(await inspect('PROFILE',reasoning,'memory_store_name')).value;
+  if(memory===undefined)throw changed();
+  if(memory||(await sources(reasoning)).length)throw new Error(msg('cleanReasoning','시맨틱 소스와 메모리 저장소가 연결되지 않은 추론 프로필을 선택하세요.'));
+  const linked=await sources(profile);
+  const enabled=await enabledSources(api,schema);
+  if(!linked.length||!linked.every(name=>enabled.includes(name)))throw new Error(msg('linkedSource','조회 프로필에 시맨틱 소스를 연결하고 모두 활성화하세요.'));
+}
 export async function planPreset(input,api){
-  const {schema,profile,team,agent,task,tool,source,flags}=input;
+  const {schema,profile,team,agent,task,tool,source,flags=[],questionOnly}=input;
   const edits=[],checks=[];
   const wants=k=>flags.includes(k);
-  if(!profile||!schema||!flags.length&&!team)throw need();
-  if(!team&&(wants('steps')||wants('clarify')))throw need();
+  const split=input.reasoningProfile!==undefined;
+  if(split&&(!team||questionOnly||flags.length))throw need();
+  if(!schema||(questionOnly?(!team||!agent||!task):(!profile||!flags.length&&!team)))throw need();
+  if(!team&&(wants('steps')||wants('clarify')||wants('traceSql')))throw need();
   async function inspect(kind,name,attribute){
     const key=target(schema,kind,name,attribute);
     const form=await readForm(api,key);
@@ -70,6 +94,17 @@ export async function planPreset(input,api){
     if(matches(attribute,form.value,value))return;
     if(kind&&!form.historyInstalled)throw new Error(msg('history','객체 이력 저장소를 먼저 준비하세요.'));
     edits.push({key:form.target,before:form.value,value,version:form.version});
+  }
+  let instruction;
+  if(team){
+    const group=await inspect('TEAM',team,'agents');
+    if(!assignments(group).some(a=>a.agent===agent&&a.task===task))throw changed();
+    instruction=await inspect('TASK',task,'instruction');
+    const missing=!hasQuestion(instruction.value);
+    if(questionOnly){
+      if(missing)set(instruction,append(instruction.value,['User question: {query}']));
+      return {input,checks,edits};
+    }
   }
   const attr=name=>inspect('PROFILE',profile,name);
   if(wants('relations'))set(await attr('constraints'),'true');
@@ -96,9 +131,15 @@ export async function planPreset(input,api){
   if(wants('memory'))set(await attr('conversation'),'true');
   let reasoning='';
   if(team){
-    const group=await inspect('TEAM',team,'agents');
-    if(!assignments(group).some(a=>a.agent===agent&&a.task===task))throw changed();
-    reasoning=(await inspect('AGENT',agent,'profile_name')).value;
+    const agentProfile=await inspect('AGENT',agent,'profile_name');
+    reasoning=agentProfile.value;
+    if(split){
+      const selected=input.reasoningProfile;
+      if(!selected||!agentProfile.profiles.includes(selected))throw need();
+      await checkSplit(inspect,api,schema,selected,profile);
+      reasoning=referenceValue(selected);
+      set(agentProfile,reasoning);
+    }
     const sql=await inspect('TOOL',tool,'tool_params');
     if(sql.toolType?.toUpperCase()!=='SQL'||!sql.profiles.includes(profile))throw new Error(msg('sqlOnly','기존 SQL 도구와 해당 도구에서 사용할 수 있는 프로필을 선택하세요.'));
     const params=structuredParameters(sql.value);
@@ -107,7 +148,10 @@ export async function planPreset(input,api){
     const tools=await inspect('TASK',task,'tools');
     const names=toolNames(tools.value);
     if(!tools.tools.includes(tool))throw changed();
-    if(!names.map(referenceName).includes(tool))names.push(referenceValue(tool));
+    if(!names.map(referenceName).includes(tool)){
+      if(split)throw new Error(msg('attached','이 작업에 이미 연결된 SQL 도구를 선택하세요.'));
+      names.push(referenceValue(tool));
+    }
     set(tools,JSON.stringify(names));
     const instructions=[];
     if(wants('clarify')){
@@ -116,9 +160,12 @@ export async function planPreset(input,api){
       instructions.push('Wait for the answer before calling a SQL tool. Keep any constraints already specified. If the user corrects a filter, rebuild the question and check the relevant definitions again.');
     }
     if(wants('steps'))instructions.push('Break complex questions into smaller steps, resolve dependencies and verify each intermediate result before combining them.');
+    if(wants('traceSql')){
+      instructions.push('Before an authorized RUNSQL request, first request SHOWSQL once from the same SQL tool with the same natural-language prompt and filters. Do not add a RUNSQL call for tracing.');
+      instructions.push('Keep the SHOWSQL response separate from the RUNSQL result. Never treat the preview as proof of the SQL executed. If the preview is unavailable, report that limitation without inventing SQL.');
+    }
     if(instructions.length){
-      const form=await inspect('TASK',task,'instruction');
-      set(form,append(form.value,instructions));
+      set(instruction,append(instruction.value,instructions));
     }
   }
   return {input,checks,edits,reasoning};
