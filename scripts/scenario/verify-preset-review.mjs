@@ -1,0 +1,201 @@
+// Synthetic responses only. Recovery intercepts reviewed POSTs in memory and drops a response.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const {chromium} = await import(process.env.LAYOUT_PLAYWRIGHT_MODULE || 'playwright');
+const [kind, variant] = process.argv.slice(2);
+assert.ok(['PROFILE', 'TEAM'].includes(kind) && ['cancel', 'failure', 'recovery'].includes(variant));
+const team = kind === 'TEAM';
+const target = team ? 'LAB_TEAM' : 'LAB_PROFILE';
+const base = 'https://preset.invalid';
+const resources = 'src/main/resources/';
+const parent = await readFile(resources + 'templates/' + (team ? 'ai-agents' : 'ai-profiles') + '.html', 'utf8');
+assert.ok(parent.includes("fragments/nl2sql-presets :: picker('" + kind + "'"));
+const html = (await readFile(resources + 'templates/fragments/nl2sql-presets.html', 'utf8'))
+  .replace('data-nl-presets th:attr="data-schema=${selectedSchema},data-kind=${kind}"',
+    'data-nl-presets open data-schema="LAB" data-kind="' + kind + '"')
+  .replace(/<option th:each="item[^>]+>/, '<option value="' + target + '">' + target)
+  .replace('th:src="@{/js/nl2sql-presets.mjs}"', 'src="/js/nl2sql-presets.mjs"');
+const originals = {
+  LAB_PROFILE: {constraints:'false', additional_instructions:'Keep dates.', semantic_source:'["EXISTING"]'},
+  LAB_TEAM: {agents:'[{"name":"READER","task":"LOOKUP"}]'},
+  READER: {profile_name:'REASONER'},
+  LOOKUP: {instruction:'Answer {query}', tools:'["GET_DATA"]', enable_human_tool:'false'},
+  GET_DATA: {tool_params:'{"profile_name":"LAB_PROFILE"}'},
+};
+const names = {TASK:'LOOKUP', TOOL:'GET_DATA', AGENT:'READER'};
+const errors = [];
+let objects = structuredClone(originals), interruption;
+let revision = 1, reads = 0;
+const browser = await chromium.launch({headless:true, chromiumSandbox:true, executablePath:process.env.LAYOUT_BROWSER});
+try {
+  const page = await browser.newPage({serviceWorkers:'block'});
+  page.setDefaultTimeout(5000);
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('download', () => errors.push('Unexpected download'));
+  await page.route('**/*', async route => {
+    const request = route.request(), url = new URL(request.url()), path = url.pathname;
+    const q = Object.fromEntries(url.searchParams);
+    if (interruption && request.method() === 'POST' && url.origin === base && !url.search) {
+      const body = request.postDataJSON();
+      const step = interruption.requests++;
+      const task = team && step === 3;
+      const name = task ? 'LOOKUP' : 'LAB_PROFILE';
+      const endpoint = task ? '/ai-agents/object/attribute' : '/ai-profiles/attribute';
+      const attribute = ['constraints','semantic_source','additional_instructions','enable_human_tool'][step];
+      const approved = interruption.plan[step];
+      if (interruption.lost || path !== endpoint || body.schema !== 'LAB' || body.attribute !== attribute ||
+          !approved || body.value !== approved[1] || body.version !== String(task ? 1 : revision) ||
+          (task ? body.name !== name || body.kind !== 'TASK' : body.profile !== name)) {
+        errors.push('Unreviewed or repeated save');
+        return route.abort();
+      }
+      const drop = team ? task : step === 0;
+      if (!drop || interruption.outcome !== 'not-saved') {
+        objects[name][attribute] = body.value;
+        if (!task) revision++;
+      }
+      if (drop) {
+        interruption.lost = true;
+        return route.abort('connectionreset');
+      }
+      return route.fulfill({json:{verified:true}});
+    }
+    if (request.method() === 'GET' && url.origin === base) {
+      if (path === '/') return route.fulfill({contentType:'text/html; charset=utf-8', body:html});
+      if (path === '/favicon.ico') return route.fulfill({status:204});
+      if (/^\/js\/[a-z0-9-]+\.mjs$/.test(path)) {
+        return route.fulfill({path:resources + 'static' + path, contentType:'text/javascript'});
+      }
+      if (q.schema === 'LAB') {
+        if (team && path === '/ai-profiles/semantic') {
+          return route.fulfill({json:{supported:true, editable:true,
+            sources:[{name:'METRICS',status:'ENABLED'}, {name:'OFF',status:'DISABLED'}]}});
+        }
+        let name;
+        if (path === '/ai-profiles/attribute' && q.profile === 'LAB_PROFILE') name = q.profile;
+        if (team && path === '/ai-agents/team/attribute' && q.team === 'LAB_TEAM') name = q.team;
+        if (team && path === '/ai-agents/object/attribute' && names[q.kind] === q.name) name = q.name;
+        if (name && Object.hasOwn(objects[name], q.attribute)) {
+          reads++;
+          if (interruption?.lost && interruption.outcome === 'unavailable') {
+            return route.fulfill({status:503,json:{error:'Synthetic read unavailable'}});
+          }
+          return route.fulfill({json:{target:q, value:objects[name][q.attribute],
+            version:String(name === 'LAB_PROFILE' ? revision : name === 'LOOKUP' && interruption?.lost &&
+              interruption.outcome === 'saved' ? 2 : 1), maxBytes:32767,
+            historyInstalled:true, toolType:'SQL', profiles:['LAB_PROFILE'], tools:['GET_DATA']}});
+        }
+      }
+    }
+    errors.push(request.method() + ' ' + path);
+    return route.abort();
+  });
+  const choices = page.locator('[data-nl-choices] select');
+  const review = page.locator('[data-nl-review]');
+  const consent = review.getByRole('checkbox');
+  const apply = review.getByRole('button',{name:'검토한 변경 적용'});
+  async function selectTarget() {
+    await page.goto(base);
+    await page.locator('[data-nl-target]').selectOption(target);
+    if (team) {
+      await choices.nth(0).selectOption('0');
+      await choices.nth(1).selectOption('GET_DATA');
+      await choices.nth(2).selectOption('LAB_PROFILE');
+      await choices.nth(3).selectOption('advanced');
+      await choices.nth(4).selectOption('METRICS');
+      assert.equal(await choices.nth(4).locator('option[value="OFF"]').count(), 0);
+    } else {
+      assert.equal(await choices.first().inputValue(), 'basic');
+    }
+  }
+  const show = page.getByRole('button',{name:'변경 내용과 SQL 미리보기'});
+  async function preview(remaining) {
+    const before = reads;
+    await show.click();
+    await consent.waitFor();
+    assert.ok(reads > before);
+    assert.ok(await apply.isDisabled());
+    assert.ok(!await consent.isChecked());
+    const entries = await review.locator('details').evaluateAll(rows =>
+      rows.map(row => Array.from(row.querySelectorAll('pre'), n => n.textContent)));
+    if (remaining) {
+      assert.deepEqual(entries, remaining);
+      return entries;
+    }
+    assert.deepEqual(entries[0].slice(0,2), ['false','true']);
+    assert.match(entries[0][2], /DBMS_CLOUD_AI\.SET_ATTRIBUTE/);
+    assert.ok(entries.some(([old,next]) => old === 'Keep dates.' && next.startsWith(old + '\n')));
+    if (team) {
+      assert.ok(entries.some(([old,next]) => old === '["EXISTING"]' && next === '["EXISTING","METRICS"]'));
+      assert.ok(entries.some(([old,next,sql]) => old === 'Answer {query}' && next.startsWith(old + '\n')
+        && sql.includes('DBMS_CLOUD_AI_AGENT.SET_ATTRIBUTE')));
+    }
+    return entries;
+  }
+  async function checkInterruption(outcome) {
+    objects = structuredClone(originals);
+    revision = 1;
+    interruption = null;
+    await selectTarget();
+    const plan = await preview();
+    assert.equal(plan.length, team ? 5 : 2);
+    const lostAt = team ? 3 : 0;
+    const status = page.locator('[data-nl-status]');
+    await consent.check();
+    interruption = {outcome, plan, lost:false, requests:0};
+    await apply.click();
+    await status.filter({hasText:'중단했습니다'}).waitFor();
+    assert.ok(interruption.lost);
+    assert.equal(await review.getByText('저장 결과 미확인',{exact:true}).count(), 1);
+    assert.equal(await review.getByText('재조회 일치',{exact:true}).count(), lostAt);
+    assert.ok(await apply.isDisabled() && await consent.isDisabled());
+    assert.ok(!await consent.isChecked());
+    assert.equal(await page.locator('[data-nl-target]').inputValue(), target);
+    if (outcome === 'unavailable') {
+      await show.click();
+      await status.filter({hasText:'Synthetic read unavailable'}).waitFor();
+      assert.equal(await review.textContent(), '');
+      assert.equal(await apply.count(), 0);
+    } else {
+      await preview(plan.slice(lostAt + Number(outcome === 'saved')));
+    }
+    assert.equal(interruption.requests, lostAt + 1);
+    assert.deepEqual(errors, []);
+    interruption = null;
+  }
+  async function checkReview() {
+    await selectTarget();
+    const initial = await preview();
+    await consent.check();
+    assert.ok(await apply.isEnabled());
+    await review.getByRole('button',{name:'취소'}).click();
+    assert.equal(await review.textContent(), '');
+    assert.equal(await page.locator('[data-nl-target]').inputValue(), target);
+    assert.deepEqual(await preview(), initial);
+    if (variant === 'cancel') {
+      await selectTarget();
+      assert.deepEqual(await preview(), initial);
+      return;
+    }
+    // Another session changed the profile after review. The UI must stop before writing.
+    revision++;
+    objects.LAB_PROFILE.constraints = 'true';
+    const before = reads;
+    await consent.check();
+    await apply.click();
+    await page.locator('[data-nl-status]').filter({hasText:/중단.*바뀌/}).waitFor();
+    assert.ok(reads > before);
+    assert.ok(await apply.isDisabled());
+    assert.ok(!await consent.isChecked());
+    assert.equal(await review.getByText('재조회 일치',{exact:true}).count(), 0);
+  }
+  const outcomes = ['not-saved','saved','unavailable'];
+  if (variant === 'recovery') {
+    for (const outcome of outcomes) await checkInterruption(outcome);
+  } else await checkReview();
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({passed:true, fixture:'synthetic', kind, variant, reads, databaseWrites:0,
+    outcomes:variant === 'recovery' ? outcomes : []}));
+} finally {
+  await browser.close();
+}

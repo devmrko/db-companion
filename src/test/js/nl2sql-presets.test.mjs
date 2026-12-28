@@ -119,6 +119,40 @@ test('stop on a concurrent sibling edit, unverified save, or readback mismatch',
     assert.equal(f.writes.length,1);
   }
 });
+for (const [kind, selection, count] of [
+  ['PROFILE', {schema:'APP', profile:'ORDERS', flags:presets.basic}, 2],
+  ['TEAM', input, 7],
+]) {
+  for (const persisted of [false, true]) {
+    test(kind + ' stops after a lost response ' + (persisted ? 'after' : 'before') + ' persistence at every edit', async () => {
+      for (let at = 0; at < count; at++) {
+        const f = fixture();
+        const plan = await planPreset(selection, f.api);
+        assert.equal(plan.edits.length, count);
+        const attempts = [], verified = [];
+        const save = async (url, body) => {
+          const index = attempts.push(body.attribute) - 1;
+          if (index !== at) return f.save(url, body);
+          if (persisted) await f.save(url, body);
+          throw new TypeError('Synthetic connection lost');
+        };
+        const progress = (edit, state) => {
+          if (state === 'verified') verified.push(edit.key.attribute);
+        };
+        await assert.rejects(applyPreset(plan, f.api, save, progress), /Synthetic connection lost/);
+        const attrs = plan.edits.map(e => e.key.attribute);
+        assert.deepEqual(attempts, attrs.slice(0, at + 1));
+        assert.deepEqual(verified, attrs.slice(0, at));
+        const confirmed = at + Number(persisted);
+        const fresh = await planPreset(selection, f.api);
+        const changes = edits => edits.map(({key,before,value}) => ({key,before,value}));
+        assert.deepEqual(changes(fresh.edits), changes(plan.edits.slice(confirmed)));
+        assert.equal(f.writes.length, confirmed);
+      }
+    });
+  }
+}
+
 test('user-selected principles remain independent and share one versioned profile edit',async()=>{
   for(const [key,expected] of [['grain',/Before aggregating/],['terms',/supplied business glossary/],['grounding',/Use only objects/]]){
     const f=fixture(),plan=await planPreset({schema:'APP',profile:'ORDERS',flags:[key]},f.api);
