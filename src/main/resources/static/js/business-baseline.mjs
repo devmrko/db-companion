@@ -41,7 +41,7 @@ function queryFacts(attempt,meta){
   const isQuery=/^(?:SELECT|WITH)\b/i.test(normalizeSql(attempt?.sql).replace(/^(?:(?:--[^\n]*\n|\/\*[\s\S]*?\*\/)\s*)+/,''));
   const generation=!generated?'unknown':attempt.availability==='FAILED'?'failed':isQuery?'generated':
     attempt.error?.replace(/^phase=.*$/gm,'').trim()?'failed':'unknown';
-  const versionValid=profile?.scheme==='AI_PROFILE_SHA256_V1'&&fingerprint.test(profile.value)&&present(profile.owner)&&present(profile.profile)
+  const versionValid=profile?.scheme==='AI_PROFILE_SHA256_V1'&&typeof profile.value==='string'&&fingerprint.test(profile.value)&&present(profile.owner)&&present(profile.profile)
     &&attempt?.profile===profile.owner+'.'+profile.profile;
   const validGlossary=!glossary||(glossary.owner===profile?.owner&&glossary.profile===profile?.profile&&glossary.question===attempt?.input
     &&Array.isArray(glossary.selected)&&terms.every(v=>present(v?.id)&&present(v.term)&&Number.isSafeInteger(v.revision)&&v.revision>0));
@@ -88,10 +88,25 @@ function inspectRows(base,attempt,{schema,profile,resultId,data},expected){
   return {...base,verdict:result};
 }
 
-export function compareBusiness({parent,before,after,expected,scopeConfirmed,dataset,example=false}){
+export function compareBusiness({parent,before,after,expected,scopeConfirmed,dataset,example=false,compareVersions=false}){
   const baseline=baselineRows(expected);
   const a=inspectBaseline(parent,before,baseline),b=inspectBaseline(parent,after,baseline);
-  return compareObservations(a,b,baseline,scopeConfirmed,dataset,example,before.attempt?.id===after.attempt?.id);
+  const sameAttempt=before.attempt?.id===after.attempt?.id;
+  if(compareVersions!==true)return compareObservations(a,b,baseline,scopeConfirmed,dataset,example,sameAttempt);
+  // A retained version identifies the profile settings, not the version of an external catalog.
+  const from=a.facts.profile,to=b.facts.profile;
+  const pair={owner:from?.owner,profile:from?.profile,before:from?.value,after:to?.value};
+  const result=compareObservations(a,b,baseline,scopeConfirmed,dataset,example,sameAttempt,pair);
+  if(result.reason==='version'&&from?.value===to?.value&&from?.owner===to?.owner)
+    return {...result,reason:'distinctVersions',sides:result.sides.map(s=>({...s,reason:'distinctVersions'}))};
+  if(result.change==='UNVERIFIED')return result;
+  let reason='';
+  if(!present(before.attempt.id)||!present(after.attempt.id)||before.archive.id===after.archive.id)reason='link';
+  else if([a,b].some(({facts})=>facts.terms.length||facts.revisionSide)||
+      before.archive.conversationId||after.archive.conversationId)reason='contextChanged';
+  else if(!present(before.attempt.model)||before.attempt.model!==after.attempt.model)reason='modelChanged';
+  if(reason)return {...result,change:'UNVERIFIED',reason,sides:result.sides.map(s=>({...s,verdict:'UNVERIFIED',reason}))};
+  return {...result,versionPair:pair};
 }
 
 // A new execution is checked directly against its generation. It has no archive or saved attempt yet.
@@ -123,7 +138,7 @@ function compareObservations(a,b,baseline,scopeConfirmed,dataset,example,sameAtt
     else if(a.facts.filters!==b.facts.filters)reason='filters';
     else if(versionPair){
       const from=a.facts.profile,to=b.facts.profile;
-      if(from.value===to.value||versionPair.owner!==from.owner||versionPair.profile!==from.profile||
+      if(from.value===to.value||from.owner!==to.owner||versionPair.owner!==from.owner||versionPair.profile!==from.profile||
           from.value!==versionPair.before||to.value!==versionPair.after)reason='version';
     }else if(a.facts.profile.value!==b.facts.profile.value)reason='version';
   }

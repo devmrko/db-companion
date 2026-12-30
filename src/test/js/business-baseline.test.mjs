@@ -21,6 +21,50 @@ function side(n,amount){
   return {attempt,archive};
 }
 const sample=()=>({parent,before:side(1,'3350000'),after:side(2,'3250000'),dataset:'v1',scopeConfirmed:true,expected:parent.expected});
+function versionTrial(){
+  const input={...sample(),compareVersions:true};
+  for(const [index,{attempt}] of [input.before,input.after].entries()){
+    const meta=JSON.parse(attempt.conditions);
+    delete meta.businessGlossary;
+    meta.profileVersion.value=(index?'d':'a').repeat(64);
+    attempt.conditions=JSON.stringify(meta);
+    attempt.model='fixture';
+  }
+  return input;
+}
+test('archived results require explicit version comparison and preserve the original baseline',()=>{
+  const input=versionTrial();
+  for(const compareVersions of [undefined,false,'true'])assert.equal(compareBusiness({...input,compareVersions}).reason,'version');
+  const result=compareBusiness(input);
+  assert.equal(result.change,'improved');
+  assert.deepEqual(result.versionPair,{owner:'APP',profile:'P',before:'a'.repeat(64),after:'d'.repeat(64)});
+  assert.equal(compareBusiness({...input,expected:'3350000'}).change,'regressed');
+  assert.equal(compareBusiness({...input,expected:'1'}).change,'same');
+});
+test('archive comparisons reject unlike models, context, ambiguous links, different filters and incomplete rows',()=>{
+  function meta(side,edit){
+    const value=JSON.parse(side.attempt.conditions);edit(value);side.attempt.conditions=JSON.stringify(value);
+  }
+  for(const [reason,edit] of [
+    ['modelChanged',v=>v.before.attempt.model='another'],['modelChanged',v=>delete v.after.attempt.model],
+    ['contextChanged',v=>v.before.archive.conversationId='previous'],
+    ['contextChanged',v=>meta(v.after,m=>m.ontologyRevision='AFTER')],
+    ['contextChanged',v=>meta(v.before,m=>m.businessGlossary=JSON.parse(sample().before.attempt.conditions).businessGlossary)],
+    ['filters',v=>meta(v.after,m=>m.conditions[0].value='other')],
+    ['distinctVersions',v=>meta(v.after,m=>m.profileVersion.value='a'.repeat(64))],
+    ['version',v=>meta(v.before,m=>m.profileVersion.value=['a'.repeat(64)])],
+    ['actor',v=>v.after.archive.data.actor='OTHER'],
+    ['link',v=>{v.after.archive.id=v.before.archive.id;meta(v.after,m=>m.archiveId=v.before.archive.id);}],
+    ['time',v=>[v.before,v.after]=[v.after,v.before]],['example',v=>v.after.archive.example=true],
+    ['clipped',v=>v.after.archive.data.truncated=true],['scope',v=>v.scopeConfirmed=false]
+  ]){
+    const input=versionTrial();edit(input);
+    const result=compareBusiness(input);
+    assert.equal(result.change,'UNVERIFIED',reason);
+    assert.ok(result.sides.some(s=>s.reason===reason),reason);
+    assert.equal(result.versionPair,undefined);
+  }
+});
 test('retesting requires an unambiguous generated attempt with a linked execution of the saved question',()=>{
   const {attempt}=sample().before;
   const read=attempts=>retestSource({parent,attempts},attempt.id);
@@ -219,6 +263,34 @@ test('leaving the last edited field after comparison keeps the report until a va
   sum.value='amount';editor.events.change({target:sum});
   assert.equal(read().cases[0].total,null);
 });
+test('changing archive modes withdraws consent and discards pending rows without reading the other archive',async()=>{
+  const root=new Element('root'),{before,after}=versionTrial(),requests=[];
+  root.ownerDocument={createElement:t=>new Element(t)};
+  root.querySelector=()=>({after:panel=>root.append(panel)});
+  mountBusinessBaseline(root,async url=>{
+    requests.push(url);
+    return url.endsWith('archive-1')?before.archive:after.archive;
+  });
+  root.events['problem-detail']({detail:{parent,attempts:[before.attempt,after.attempt]}});
+  const controls=tag=>root.all().filter(e=>e.tag===tag);
+  const compare=controls('button')[0].events.click;
+  controls('select').slice(0,2).forEach((s,i)=>{s.value='id'+(i+1);s.events.change();});
+  const [mode,dataset,confirm]=controls('input');
+  dataset.value='orders-v1';confirm.checked=true;
+  mode.checked=true;mode.events.change();assert.equal(confirm.checked,false);
+  await compare();assert.equal(requests.length,0);
+  confirm.checked=true;
+  const pending=compare();
+  mode.checked=false;mode.events.change();await pending;
+  assert.equal(requests.length,1);assert.equal(controls('table').length,0);
+  mode.checked=true;mode.events.change();confirm.checked=true;
+  await compare();
+  assert.ok(root.all().some(e=>e.textContent?.includes('improved')));
+  assert.deepEqual(controls('pre').filter(e=>e.textContent?.includes('SELECT')).map(e=>e.textContent),[before.attempt.sql,after.attempt.sql]);
+  assert.deepEqual(requests.map(v=>v.split('=')[1]),['archive-1','archive-1','archive-2']);
+  mode.checked=false;mode.events.change();
+  assert.equal(controls('table').length,0);
+});
 test('question panel reads only paired archive IDs on click and discards a late response after switching',async()=>{
   const root=new Element('root'),{before,after}=sample(),calls=[];
   root.ownerDocument={createElement:t=>new Element(t)};
@@ -230,7 +302,7 @@ test('question panel reads only paired archive IDs on click and discards a late 
   select({parent,attempts:[before.attempt,after.attempt]});
   const controls=tag=>root.all().filter(e=>e.tag===tag);
   controls('select').forEach((s,i)=>{s.value='id'+(i+1);s.events.change();});
-  const [dataset,confirm]=controls('input');
+  const [,dataset,confirm]=controls('input');
   dataset.value='v1';confirm.checked=true;
   const compare=controls('button')[0].events.click;
   assert.deepEqual(calls,[]);

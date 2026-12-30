@@ -1,6 +1,19 @@
 {
   "bindings":[
     {
+      "id":"archive-versions-fixture",
+      "case_ids":["ai-problems-03-ready"],
+      "kind":"command",
+      "evidence_scope":"fixture",
+      "command":["node","scripts/scenario/verify-archive-versions.mjs"],
+      "needs_db":false,
+      "db_writes":false,
+      "paid_ai":false,
+      "external_writes":false,
+      "timeout_seconds":60,
+      "runtime":"playwright-node"
+    },
+    {
       "id":"catalog-oci-fixture",
       "case_ids":["external-sources-03-ready"],
       "kind":"command",

@@ -208,12 +208,17 @@ export function mountBusinessBaseline(root,api=assistantApi){
     baseline.rows=3;baseline.maxLength=32000;
     baseline.value=/\t|^-?\d+(?:\.\d+)?$/.test(parent.expected)?parent.expected:'';
     const dataset=node('input',undefined,'form-control');dataset.maxLength=160;
+    const versions=node('input');versions.type='checkbox';
+    versions.setAttribute('data-archive-versions','');
+    const mode=node('label',undefined,'workbench-check');mode.append(versions,node('span',msg('archiveVersions')));
+    const hint=node('p',msg('archiveHint'),'app-filter-message');hint.hidden=true;
     const confirm=node('input');confirm.type='checkbox';
     const scope=node('label',undefined,'workbench-check');scope.append(confirm,node('span',msg('confirm')));
     const sides=node('div',undefined,'workbench-form');
     let request=0;
     function reset(){request++;output.replaceChildren();status.textContent='';}
     function changed(){reset();confirm.checked=false;}
+    versions.addEventListener('change',()=>{hint.hidden=!versions.checked;changed();});
     baseline.addEventListener('input',changed);dataset.addEventListener('input',changed);confirm.addEventListener('change',reset);
     function side(title){
       const box=node('section'),select=node('select',undefined,'form-select'),info=node('p',undefined,'app-filter-message');
@@ -222,9 +227,13 @@ export function mountBusinessBaseline(root,api=assistantApi){
       select.append(option(msg('choose'),''));
       for(const attempt of attempts){
         const facts=attemptFacts(attempt);
-        select.append(option([stamp(attempt.capturedAt),attempt.profile,msg(facts.generation),attempt.id.slice(0,8)].join(' · '),attempt.id));
+        select.append(option([stamp(attempt.capturedAt),attempt.profile,facts.valid&&facts.profile.value.slice(0,12),
+          msg(facts.generation),attempt.id.slice(0,8)].filter(Boolean).join(' · '),attempt.id));
       }
-      const selected=()=>attempts.find(a=>a.id===select.value);
+      const selected=()=>{
+        const matches=attempts.filter(a=>a.id===select.value);
+        return matches.length===1?matches[0]:null;
+      };
       select.addEventListener('change',()=>{
         changed();
         const item=selected(),facts=attemptFacts(item);
@@ -232,7 +241,7 @@ export function mountBusinessBaseline(root,api=assistantApi){
         link.hidden=!facts.archiveId;
         if(facts.archiveId)link.href='/ai-executions/results?id='+encodeURIComponent(facts.archiveId);
         else link.removeAttribute('href');
-        info.textContent=item?[item.profile,facts.profile?.value?.slice?.(0,12),...terms,
+        info.textContent=item?[item.profile,item.model,facts.profile?.value?.slice?.(0,12),...terms,
           ...facts.conditions.map(c=>[c?.topic,c?.value].filter(Boolean).join(' = ')),facts.answer,
           facts.source==='BATCH_USER_SELECTED'?msg('batch'):!facts.archiveId?msg('link'):''].filter(Boolean).join(' · '):'';
       });
@@ -243,6 +252,9 @@ export function mountBusinessBaseline(root,api=assistantApi){
     const before=side('before'),after=side('after');
     async function compare(){
       reset();const ticket=request,inputs=[before(),after()];
+      const compareVersions=versions.checked===true;
+      if(compareVersions&&(!confirm.checked||!dataset.value.trim())){status.textContent=msg('scope');return;}
+      if(compareVersions&&inputs.some(side=>!side.archiveId)){status.textContent=msg('link');return;}
       status.textContent=msg('loading');
       try{
         for(const side of inputs){
@@ -252,13 +264,21 @@ export function mountBusinessBaseline(root,api=assistantApi){
           if(!current()||ticket!==request)return;
         }
         const result=compareBusiness({parent,before:inputs[0],after:inputs[1],expected:baseline.value,
-          dataset:dataset.value,scopeConfirmed:confirm.checked});
+          dataset:dataset.value,scopeConfirmed:confirm.checked,compareVersions});
         status.textContent='';display(output,result);
+        if(compareVersions){
+          const row=(label,read)=>[label,...inputs.map(({attempt})=>node('pre',read(attempt)||'—','app-preview-value'))];
+          table(output,[msg('metric'),msg('before'),msg('after')],[
+            row(msg('archiveVersion'),attempt=>attemptFacts(attempt).profile?.value),
+            row(msg('archiveModel'),attempt=>attempt.model),
+            row('SQL',attempt=>attempt.sql)
+          ]);
+        }
       }catch{if(current()&&ticket===request)status.textContent=msg('unavailable');}
     }
     panel.append(node('summary',msg('title')),node('p',parent.question),node('p',msg('intro'),'app-filter-message'),
       node('p',msg('expectation')+' · '+parent.expected),field('expected',baseline),node('p',msg('format'),'app-filter-message'),
-      sides,field('dataset',dataset),scope,button('compare',compare),status,output);
+      sides,mode,hint,field('dataset',dataset),scope,button('compare',compare),status,output);
     const external=node('details',undefined,'app-disclosure'),client=node('section');
     const scopeNote=node('p',access('limit'));
     external.append(node('summary',access('externalTitle')),node('p',msg('externalNote')));
