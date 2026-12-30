@@ -13,6 +13,19 @@
       <button type="button" data-external-tab="acl" aria-pressed="false">Network ACL</button>
       <button type="button" data-external-tab="catalogs" aria-pressed="false" th:text="#{catalog.title}"></button>
     </div>
+    <section class="app-card mb-3" data-external-oci hidden aria-labelledby="oci-data-catalog-title">
+      <h2 class="app-object-title" id="oci-data-catalog-title">OCI Data Catalog</h2>
+      <p class="app-muted" th:text="#{ociCatalog.help}"></p>
+      <div class="app-dds-toolbar">
+        <label for="oci-data-region" th:text="#{ociCatalog.scope}"></label>
+        <select id="oci-data-region" data-external-oci-region class="form-select app-select app-acl-mode">
+          <option value="local" th:text="#{ociCatalog.local}"></option>
+          <option value="global" th:text="#{ociCatalog.global}"></option>
+        </select>
+        <button type="button" class="btn app-btn app-btn-secondary" data-external-oci-load th:text="#{ociCatalog.load}"></button>
+      </div>
+      <div data-external-oci-result role="status" aria-live="polite"></div>
+    </section>
     <div class="app-card">
       <div class="app-dds-toolbar">
         <strong data-external-scope th:text="${selectedSchema}" th:attr="data-login=${info.username}"></strong>

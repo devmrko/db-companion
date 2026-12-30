@@ -7,6 +7,11 @@ import java.util.function.Supplier;
 public final class MountedCatalogs {
     private MountedCatalogs() {}
     public record Entry(String name,String type,String enabled) {}
+    public record DataCatalog(String name,String region,Boolean registered) {}
+    public record DataCatalogList(List<DataCatalog> items,String source,String status,String error) {
+        public DataCatalogList { items=List.copyOf(items); }
+    }
+    public record DataCatalogOverview(DataCatalogList accessible,DataCatalogList connections) {}
     public record Api(String status,List<String> methods,String source,String error) {
         public Api { methods=List.copyOf(methods); }
     }

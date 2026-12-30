@@ -60,13 +60,15 @@ public final class SemanticContext {
         AiCreation.name(input.name()); AiCreation.text(input.description(), 4000);
         AiCreation.text(input.attributes(), 32767);
         var node = parse(input.attributes());
-        if (!node.isObject() || !Set.of("custom", "mcp").contains(java.util.Objects.toString(input.type(), "")))
+        if (!node.isObject() || !Set.of("custom", "mcp", "catalog").contains(java.util.Objects.toString(input.type(), "")))
             throw error(400, "invalid");
         var scope = node.path("scope").asString();
         if (!Set.of("global", "object", "all").contains(scope)) throw error(400, "invalid");
-        var allowed = input.type().equals("custom")
-                ? Set.of("scope", "object_callback_func", "global_callback_func", "params")
-                : Set.of("scope", "source_endpoint", "credential_name", "global_tool", "object_tool");
+        var allowed = switch(input.type()){
+            case "custom" -> Set.of("scope", "object_callback_func", "global_callback_func", "params");
+            case "catalog" -> Set.of("scope", "source_endpoint", "credential_name", "provider", "data_source_name");
+            default -> Set.of("scope", "source_endpoint", "credential_name", "global_tool", "object_tool");
+        };
         if (node.properties().stream().anyMatch(e -> !allowed.contains(e.getKey()))) throw error(400, "invalid");
         if (input.type().equals("custom")) {
             for (String part : Set.of("object", "global")) {
@@ -85,21 +87,36 @@ public final class SemanticContext {
                 if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getRawUserInfo() != null
                         || uri.getRawFragment() != null || uri.getRawQuery() != null) throw error(400, "invalid");
             } catch (IllegalArgumentException ex) { throw error(400, "invalid"); }
-            for (String part : Set.of("object", "global")) {
-                if (!scope.equals(part) && !scope.equals("all") && !node.has(part + "_tool")) continue;
-                var tool = node.path(part + "_tool"); required(tool, "name");
-                if (!tool.path("arguments").isObject() || !tool.path("response_mapping").isObject()) throw error(400, "invalid");
-                var mapping = tool.get("response_mapping");
-                for (String key : Set.of("items", "term", "definition")) required(mapping, key);
-                if (part.equals("object")) {
-                    required(mapping, "object"); required(mapping, "object_pattern");
-                    String pattern = mapping.get("object_pattern").stringValue();
-                    if (!pattern.contains("${owner}") || !pattern.contains("${name}")) throw error(400, "invalid");
-                }
-            }
+            if(input.type().equals("catalog"))validateCatalog(node,scope);
+            else validateMcp(node,scope);
         }
         noSecrets(node);
         return node;
+    }
+    private static void validateCatalog(JsonNode node,String scope){
+        required(node,"provider");
+        if(!Set.of("alation","informatica").contains(node.get("provider").stringValue())
+            ||!node.get("credential_name").stringValue().matches("[a-zA-Z][a-zA-Z0-9_$#]{0,127}")
+            ||node.get("source_endpoint").stringValue().length()>4000)throw error(400,"catalogInvalid");
+        if(!scope.equals("global")||node.has("data_source_name")){
+            required(node,"data_source_name");
+            if(node.get("data_source_name").stringValue().chars().anyMatch(Character::isISOControl))
+                throw error(400,"catalogInvalid");
+        }
+    }
+    private static void validateMcp(JsonNode node,String scope){
+        for (String part : Set.of("object", "global")) {
+            if (!scope.equals(part) && !scope.equals("all") && !node.has(part + "_tool")) continue;
+            var tool = node.path(part + "_tool"); required(tool, "name");
+            if (!tool.path("arguments").isObject() || !tool.path("response_mapping").isObject()) throw error(400, "invalid");
+            var mapping = tool.get("response_mapping");
+            for (String key : Set.of("items", "term", "definition")) required(mapping, key);
+            if (part.equals("object")) {
+                required(mapping, "object"); required(mapping, "object_pattern");
+                String pattern = mapping.get("object_pattern").stringValue();
+                if (!pattern.contains("${owner}") || !pattern.contains("${name}")) throw error(400, "invalid");
+            }
+        }
     }
     private static void required(JsonNode node, String key) {
         if (!node.path(key).isString() || node.path(key).asString().isBlank()) throw error(400, "invalid");

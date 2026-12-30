@@ -26,6 +26,9 @@ public class MountedCatalogsService {
     public Catalog list(PoolSession session,boolean refresh){
         synchronized(session){return session.metadata().externalSources().mounted().list(refresh,()->query(session,repository::list));}
     }
+    public DataCatalogOverview dataCatalogs(PoolSession session,boolean global){
+        synchronized(session){return query(session,()->repository.dataCatalogs(global));}
+    }
     public Detail detail(PoolSession session,String name){
         if(name==null||name.isBlank()||name.length()>128||name.indexOf('\0')>=0)throw new IllegalArgumentException("Invalid catalog name");
         synchronized(session){

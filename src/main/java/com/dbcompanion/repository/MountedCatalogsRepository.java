@@ -37,6 +37,37 @@ public class MountedCatalogsRepository {
         return targets.isEmpty()?new Target("SYS",name):targets.getFirst();
     }
     public Target catalogApiTarget(){return target("DBMS_CATALOG");}
+    // OCIDs stay inside the repository. Equal display names need not identify the same catalog.
+    private record DataCatalogRow(String id,String name,String region) {}
+    private record DataCatalogRead(String view,List<DataCatalogRow> rows,String status,String error) {
+        DataCatalogList display(Set<String> registered){
+            var items=rows.stream().map(r->new DataCatalog(r.name(),r.region(),
+                registered==null||r.id()==null||r.id().isBlank()?null:registered.contains(r.id()))).toList();
+            return new DataCatalogList(items,view,status,error);
+        }
+    }
+    public DataCatalogOverview dataCatalogs(boolean global){
+        var accessible=readCatalogs(global?"ALL_DCAT_GLOBAL_ACCESSIBLE_CATALOGS":"ALL_DCAT_LOCAL_ACCESSIBLE_CATALOGS");
+        var connections=readCatalogs("ALL_DCAT_CONNECTIONS");
+        Set<String> ids=new HashSet<>();
+        boolean complete="AVAILABLE".equals(connections.status());
+        for(var row:connections.rows()){
+            if(row.id()==null||row.id().isBlank())complete=false;
+            else ids.add(row.id());
+        }
+        return new DataCatalogOverview(accessible.display(complete?ids:null),connections.display(null));
+    }
+    private DataCatalogRead readCatalogs(String view){
+        try{
+            String fields="ALL_DCAT_CONNECTIONS".equals(view)?"INSTANCE_ID, NAME, REGION":"CATALOG_ID, CATALOG_NAME, CATALOG_REGION";
+            var rows=jdbc.query("SELECT "+fields+" FROM "+target(view).sql()+" ORDER BY 3, 2, 1 FETCH FIRST 5001 ROWS ONLY",
+                (r,n)->new DataCatalogRow(r.getString(1),r.getString(2),r.getString(3)));
+            if(rows.size()>5000)throw new LimitExceeded();
+            return new DataCatalogRead(view,rows,"AVAILABLE","");
+        }catch(RuntimeException ex){
+            return new DataCatalogRead(view,List.of(),status(ex),ExternalSourcesRepository.error(ex));
+        }
+    }
     private Shape shape(Target target){
         var columns=jdbc.query("SELECT * FROM "+target.sql()+" WHERE 1=0",(ResultSetExtractor<AgentViewColumns>)r->{
             var metadata=r.getMetaData();var names=new ArrayList<String>();

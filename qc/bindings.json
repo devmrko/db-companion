@@ -1,6 +1,32 @@
 {
   "bindings":[
     {
+      "id":"catalog-oci-fixture",
+      "case_ids":["external-sources-03-ready"],
+      "kind":"command",
+      "evidence_scope":"fixture",
+      "command":["node","scripts/scenario/verify-data-catalog.mjs","OCI"],
+      "needs_db":false,
+      "db_writes":false,
+      "paid_ai":false,
+      "external_writes":false,
+      "timeout_seconds":60,
+      "runtime":"playwright-node"
+    },
+    {
+      "id":"catalog-semantic-fixture",
+      "case_ids":["fragments-semantic-context-03-ready"],
+      "kind":"command",
+      "evidence_scope":"fixture",
+      "command":["node","scripts/scenario/verify-data-catalog.mjs","SEMANTIC"],
+      "needs_db":false,
+      "db_writes":false,
+      "paid_ai":false,
+      "external_writes":false,
+      "timeout_seconds":60,
+      "runtime":"playwright-node"
+    },
+    {
       "id":"saved-conditions-preview-failure-fixture",
       "case_ids":["ai-test-01-failure"],
       "kind":"command",

@@ -51,6 +51,10 @@ public class ExternalSourcesController {
     public ResponseEntity<?> catalogs(@RequestParam(defaultValue="false") boolean refresh,HttpServletRequest request){
         return read(request,()->catalogs.list(session(request),refresh));
     }
+    @GetMapping("/db/external-sources/catalogs/oci") @ResponseBody
+    public ResponseEntity<?> dataCatalogs(@RequestParam(defaultValue="false") boolean global,HttpServletRequest request){
+        return read(request,()->catalogs.dataCatalogs(session(request),global));
+    }
     @GetMapping("/db/external-sources/catalogs/detail") @ResponseBody
     public ResponseEntity<?> catalogDetail(@RequestParam String name,HttpServletRequest request){
         return read(request,()->catalogs.detail(session(request),name));

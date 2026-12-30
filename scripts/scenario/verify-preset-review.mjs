@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {checkSetupTab} from './source-setup-tab.mjs';
+import {startFixtureDiagnostics} from './fixture-diagnostics.mjs';
 const {chromium} = await import(process.env.LAYOUT_PLAYWRIGHT_MODULE || 'playwright');
 const [kind, variant] = process.argv.slice(2);
 const checkPrerequisite = ['permission_missing','unprepared'].includes(variant);
@@ -30,8 +31,15 @@ let objects = structuredClone(originals), interruption;
 let revision = 1, reads = 0;
 let prerequisite = checkPrerequisite ? variant : null, sourceReads = 0;
 const browser = await chromium.launch({headless:true, chromiumSandbox:true, executablePath:process.env.LAYOUT_BROWSER});
+let diagnostics;
 try {
   const page = await browser.newPage({serviceWorkers:'block'});
+  diagnostics=await startFixtureDiagnostics(page,{
+    directory:process.env.QC_IMPROVEMENTS==='1'?process.env.QC_FIXTURE_DIAGNOSTICS_DIR:undefined,
+    name:'preset-'+kind+'-'+variant,origin:base,
+    selectors:{target:'[data-nl-target]',options:'[data-nl-choices] select',changes:'[data-nl-review] details',
+      consent:'[data-nl-review] input[type=checkbox]',status:'[data-nl-status]'}
+  });
   page.setDefaultTimeout(5000);
   page.on('pageerror', e => errors.push(e.message));
   page.on('download', () => errors.push('Unexpected download'));
@@ -116,6 +124,7 @@ try {
   const consent = review.getByRole('checkbox');
   const apply = review.getByRole('button',{name:'검토한 변경 적용'});
   async function selectTarget() {
+    diagnostics?.stage('select profile or team');
     await page.goto(base);
     await page.locator('[data-nl-target]').selectOption(target);
     if (team) {
@@ -132,6 +141,7 @@ try {
   }
   const show = page.getByRole('button',{name:'변경 내용과 SQL 미리보기'});
   async function preview(remaining) {
+    diagnostics?.stage('review changes and SQL');
     const before = reads;
     await show.click();
     await consent.waitFor();
@@ -176,6 +186,7 @@ try {
     assert.equal(message.includes('Synthetic access denied'), denied);
     assert.equal(message.includes('활성 소스가 없습니다'), !denied);
     const help = host.getByRole('link');
+    diagnostics?.stage('check prerequisite tab and return');
     await checkSetupTab(page,help,denied);
     assert.equal(sourceReads,1);
     // Only the synthetic dependency changes. Never install or grant access in this test.
@@ -207,6 +218,7 @@ try {
     const status = page.locator('[data-nl-status]');
     await consent.check();
     interruption = {outcome, plan, lost:false, requests:0};
+    diagnostics?.stage('simulate response loss '+outcome);
     await apply.click();
     await status.filter({hasText:'중단했습니다'}).waitFor();
     assert.ok(interruption.lost);
@@ -276,6 +288,7 @@ try {
       assert.ok((await rows.nth(i).textContent()).includes('PROFILE · LAB_PROFILE · '+name));
       assert.ok((await rows.nth(i).textContent()).includes('DBMS_CLOUD_AI.SET_ATTRIBUTE'));
     }
+    diagnostics?.stage('apply reviewed metadata and verify persisted settings');
     await consent.check();await apply.click();
     const verify=review.getByRole('button',{name:'설정 재검증'});
     await verify.waitFor();await verify.click();
@@ -294,8 +307,12 @@ try {
     for (const outcome of outcomes) await checkInterruption(outcome);
   } else await checkReview();
   assert.deepEqual(errors, []);
+  await diagnostics?.finish(false);
   console.log(JSON.stringify({passed:true, fixture:'synthetic', kind, variant, reads, databaseWrites:0,
     outcomes:variant === 'recovery' ? outcomes : []}));
+} catch(error) {
+  await diagnostics?.finish(true).catch(reportError=>console.error('Fixture diagnostics failed:',reportError.name));
+  throw error;
 } finally {
   await browser.close();
 }

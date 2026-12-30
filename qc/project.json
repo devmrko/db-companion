@@ -11,6 +11,7 @@
   "requirement_cases":{
     "configuration.glossary":["business-glossary-01-ready","fragments-semantic-context-01-ready"],
     "configuration.mcp":["fragments-semantic-context-02-ready"],
+    "configuration.catalog":["external-sources-03-ready","fragments-semantic-context-03-ready"],
     "configuration.external":["ai-test-01-ready","vector-search-02-ready"],
     "configuration.execution":["ai-test-01-ready"],
     "history.objectHistory":["fragments-metadata-history-01-ready","fragments-table-row-history-01-ready"]

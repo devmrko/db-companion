@@ -1,6 +1,22 @@
 import {t} from './i18n.mjs';
 import {sourceDetails,callbackLink} from './semantic-picker.mjs';
 import {callbackSignatureReady,managedCallbackReady,setupLink} from './semantic-setup.mjs';
+export function catalogConfiguration({provider,scope,endpoint,credential,dataset}){
+  if(!['alation','informatica'].includes(provider)||!['global','object','all'].includes(scope))return null;
+  const source_endpoint=endpoint.trim(),credential_name=credential.trim();
+  if(!/^[a-zA-Z][a-zA-Z0-9_$#]{0,127}$/.test(credential_name)||source_endpoint.length>4000||
+      !/^https:\/\/[^/]/i.test(source_endpoint)||/[\s\\?#]/.test(source_endpoint))return null;
+  try{
+    const url=new URL(source_endpoint);
+    if(url.username||url.password||source_endpoint.split('/')[2].includes('@'))return null;
+  }catch{return null;}
+  const config={scope,provider,source_endpoint,credential_name};
+  if(scope!=='global'){
+    if(!dataset?.trim()||/[\u0000-\u001f\u007f]/.test(dataset))return null;
+    config.data_source_name=dataset.trim();
+  }
+  return config;
+}
 export function sourceTemplate(type,schema='APP') {
   return JSON.stringify(type==='mcp'?{scope:'global',source_endpoint:'https://example.com/mcp',credential_name:'MCP_CREDENTIAL',global_tool:{name:'search_business_glossary',arguments:{},response_mapping:{items:'$.results[*]',term:'$.term',definition:'$.definition'}}}
     :{scope:'global',global_callback_func:`${schema}.DBC_GLOSSARY_CONTEXT`},null,2);
@@ -13,7 +29,12 @@ export function mountSemantic(root) {
   const get=n=>root.querySelector(`[data-sem-${n}]`),label=k=>t('semanticContext.'+k,k);
   let busy=false,locked=false,ready=false,historyReady=false,callbackReady=false,callbackRevision=0,callbackTimer;
   const message=text=>{get('message').textContent=text;};
-  const controls=()=>{for(const n of get('enabled').querySelectorAll('input,select,textarea,button'))n.disabled=busy||!ready;get('refresh').disabled=busy;get('save').disabled=busy||locked||!ready||!historyReady||(get('type').value==='custom'&&!callbackReady);};
+  const controls=()=>{
+    for(const n of get('enabled').querySelectorAll('input,select,textarea,button'))n.disabled=busy||!ready;
+    get('callback').disabled=busy||!ready||get('type').value!=='custom';
+    get('refresh').disabled=busy;
+    get('save').disabled=busy||locked||!ready||!historyReady||(get('type').value==='custom'&&!callbackReady);
+  };
   get('setup-link').href=setupLink(window.location.href,window.location.origin);
   async function readFunctions(path) {
     const response=await fetch(path,{credentials:'same-origin',cache:'no-store'});
@@ -67,19 +88,36 @@ export function mountSemantic(root) {
   }
   get('name').placeholder='DBC_GLOSSARY_SOURCE';
   get('callback').value=`${root.dataset.schema}.DBC_GLOSSARY_CONTEXT`;
+  const catalogJson=()=>{
+    const config=catalogConfiguration({provider:get('provider').value,scope:get('scope').value,
+      endpoint:get('endpoint').value,credential:get('credential').value,dataset:get('dataset').value});
+    return config?JSON.stringify(config,null,2):'';
+  };
   const configure=()=>{
     const custom=get('type').value==='custom';get('custom').hidden=!custom;get('callback').required=custom;
-    get('attributes').readOnly=custom;get('json').open=!custom;
-    get('attributes').value=custom?JSON.stringify({scope:'global',global_callback_func:get('callback').value.trim()},null,2):sourceTemplate('mcp',root.dataset.schema);
+    const catalog=get('type').value==='catalog';
+    get('catalog').hidden=get('catalog').disabled=!catalog;
+    get('dataset-row').hidden=get('scope').value==='global';
+    get('dataset').required=catalog&&!get('dataset-row').hidden;
+    get('config-note').hidden=catalog;
+    get('attributes').readOnly=custom||catalog;get('json').open=!custom;
+    get('attributes').value=catalog?catalogJson():custom?JSON.stringify({scope:'global',global_callback_func:get('callback').value.trim()},null,2):sourceTemplate('mcp',root.dataset.schema);
+    get('endpoint').setCustomValidity(catalog&&get('endpoint').value&&get('credential').value&&
+      !get('attributes').value&&(get('dataset-row').hidden||get('dataset').value)?label('catalogInvalid'):'');
     get('function-link').href=callbackLink(get('callback').value.trim(),root.dataset.schema);get('confirm').checked=false;
     callbackReady=false;++callbackRevision;clearTimeout(callbackTimer);controls();
     callbackTimer=setTimeout(checkCallback,250);
   };
   configure();get('callback').addEventListener('input',configure);get('type').addEventListener('change',configure);
+  get('catalog').addEventListener('input',configure);
+  get('form').addEventListener('input',event=>{
+    if(event.target!==get('confirm'))get('confirm').checked=false;
+  });
   get('refresh').addEventListener('click',refresh);
   get('form').addEventListener('submit',async event=>{
     event.preventDefault();if(busy||locked||!ready||!historyReady||(get('type').value==='custom'&&!callbackReady)||!get('confirm').checked)return;
     const body={schema:root.dataset.schema,name:get('name').value,type:get('type').value,attributes:get('attributes').value,description:get('description').value,confirmed:true};
+    if(body.type==='catalog'&&(!body.attributes||body.attributes!==catalogJson())){configure();message(label('catalogInvalid'));return;}
     try{const parsed=JSON.parse(body.attributes);if(!parsed||Array.isArray(parsed)||typeof parsed!=='object')throw new Error();}catch{message(label('invalid'));return;}
     busy=true;controls();message(label('running'));
     try{const s=await api({method:'POST',headers:{'Content-Type':'application/json',[get('csrf').dataset.csrfHeader]:get('csrf').value},body:JSON.stringify(body)});locked=true;message(s.message);if(get('created-link')){get('created-link').hidden=!s.verified;get('created-link').dataset.profileSuggestedValue=body.name;}document.dispatchEvent(new CustomEvent('semantic-history-changed'));}

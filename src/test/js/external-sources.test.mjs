@@ -1,8 +1,38 @@
 import test from 'node:test';
+import {mountDataCatalog} from '../../main/resources/static/js/external-sources.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {entryKey,externalPage,requestGate,resultMessage,aclEntries,portRange,schemaAclEntries,externalState,externalReturn,aclLabel,catalogEntries,catalogEnabled,catalogApiMessage} from '../../main/resources/static/js/external-sources.mjs';
 
+test('OCI lookup is explicit, cancels stale region requests and clears data when leaving the tab',async()=>{
+  class Node{
+    children=[];events={};
+    append(...children){this.children.push(...children);}
+    replaceChildren(...children){this.children=children;}
+    addEventListener(name,fn){this.events[name]=fn;}
+    values(){return [this.textContent,...this.children.flatMap(row=>row.values())];}
+  }
+  const previous=globalThis.document;
+  try{
+    globalThis.document={createElement:()=>new Node()};
+    const fields={},get=k=>fields[k]??=new Node(),requests=[];
+    const visible=mountDataCatalog(get,(url,args,signal)=>new Promise(resolve=>requests.push({url,args,signal,resolve})));
+    const region=get('oci-region'),load=get('oci-load'),output=get('oci-result');
+    visible(true);assert.equal(requests.length,0);
+    const first=load.events.click();
+    assert.equal(requests[0].url,'/catalogs/oci');assert.equal(requests[0].args.global,false);
+    region.value='global';region.events.change();assert.ok(requests[0].signal.aborted);
+    const second=load.events.click();assert.equal(requests[1].args.global,true);
+    const data=name=>({accessible:{source:'ACCESSIBLE',status:'AVAILABLE',items:[{name,region:'west',registered:null}]},
+      connections:{source:'CONNECTIONS',status:'ACCESS_REQUIRED',error:'ORA-00942',items:[]}});
+    requests[1].resolve(data('CURRENT'));await second;
+    requests[0].resolve(data('OLD'));await first;
+    const values=output.values().join(' ');
+    assert.match(values,/CURRENT/);assert.match(values,/\bunknown\b/);assert.match(values,/ORA-00942/);
+    assert.doesNotMatch(values,/OLD|\bno\b/);
+    visible(false);assert.ok(get('oci').hidden);assert.equal(output.children.length,0);
+  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+});
 test('ten-row pages with bounds and case-insensitive contains across metadata',()=>{
   const items=Array.from({length:23},(_,i)=>({owner:i===22?'PUBLIC':'APP',name:`LINK_${i}`,description:'Remote_USER'}));
   assert.equal(externalPage(items,'',1).items.length,10);assert.equal(externalPage(items,'',2).from,11);

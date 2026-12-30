@@ -16,7 +16,28 @@
       <form data-sem-form class="app-editor-form">
         <input type="hidden" data-sem-csrf th:value="${_csrf.token}" th:attr="data-csrf-header=${_csrf.headerName}">
         <label for="sem-name" th:text="#{semanticContext.name}"></label><input id="sem-name" data-sem-name class="form-control" required pattern="[A-Z][A-Z0-9_$#]{0,124}" maxlength="125">
-        <label for="sem-type" th:text="#{semanticContext.type}"></label><select id="sem-type" data-sem-type class="form-select"><option value="custom">Custom PL/SQL callback</option><option value="mcp">MCP</option></select>
+        <label for="sem-type" th:text="#{semanticContext.type}"></label><select id="sem-type" data-sem-type class="form-select"><option value="custom">Custom PL/SQL callback</option><option value="mcp">MCP</option><option value="catalog">Data Catalog</option></select>
+        <fieldset data-sem-catalog hidden disabled>
+          <legend>Data Catalog</legend>
+          <p class="app-muted" th:text="#{semanticContext.catalogHelp}"></p>
+          <label for="sem-provider" th:text="#{semanticContext.catalogProvider}"></label>
+          <select id="sem-provider" data-sem-provider class="form-select" required><option value="alation">Alation</option><option value="informatica">Informatica</option></select>
+          <label for="sem-scope" th:text="#{semanticContext.catalogScope}"></label>
+          <select id="sem-scope" data-sem-scope class="form-select" required>
+            <option value="global" th:text="#{semanticContext.catalogGlobal}">global</option>
+            <option value="object" th:text="#{semanticContext.catalogObject}">object</option>
+            <option value="all" th:text="#{semanticContext.catalogAll}">all</option>
+          </select>
+          <div data-sem-dataset-row hidden>
+            <label for="sem-dataset" th:text="#{semanticContext.catalogDataset}"></label>
+            <input id="sem-dataset" data-sem-dataset class="form-control" maxlength="4000">
+          </div>
+          <label for="sem-endpoint" th:text="#{semanticContext.catalogEndpoint}"></label>
+          <input id="sem-endpoint" data-sem-endpoint type="url" required class="form-control" maxlength="4000" autocomplete="off" placeholder="https://catalog.example.com">
+          <label for="sem-credential" th:text="#{semanticContext.catalogCredential}"></label>
+          <input id="sem-credential" data-sem-credential required class="form-control" pattern="[a-zA-Z][a-zA-Z0-9_$#]{0,127}" maxlength="128" autocomplete="off" placeholder="CATALOG_CRED">
+          <p class="app-muted" th:text="#{semanticContext.catalogWarning}"></p>
+        </fieldset>
         <div data-sem-custom>
           <p th:text="#{semanticContext.setupHelp}"></p>
           <label for="sem-callback" th:text="#{semanticContext.callback}"></label>
@@ -29,7 +50,7 @@
         <label for="sem-description" th:text="#{ui.8c3f651d3083}"></label><input id="sem-description" data-sem-description class="form-control" maxlength="1000">
         <details data-sem-json><summary th:text="#{semanticContext.attributes}"></summary>
         <label for="sem-attributes" th:text="#{semanticContext.attributes}"></label><textarea id="sem-attributes" data-sem-attributes class="form-control" rows="12" spellcheck="false" required></textarea>
-        <p th:text="#{semanticContext.configNote}"></p>
+        <p data-sem-config-note th:text="#{semanticContext.configNote}"></p>
         </details>
         <label><input type="checkbox" data-sem-confirm required> <span th:text="#{semanticContext.confirm}"></span></label>
         <button type="submit" class="btn app-btn app-btn-primary" data-sem-save th:text="#{semanticContext.create}"></button>
