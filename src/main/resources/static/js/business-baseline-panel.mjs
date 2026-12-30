@@ -74,7 +74,28 @@ export function retestCandidate(parent,attempt){
   return {parent,attempt,facts};
 }
 
-export function mountRetest(root,get,params,api=assistantApi){
+// Rehydrate only the part of a saved confirmation that this form can round-trip.
+// Unknown keys must not silently become different user-approved filters.
+export function savedConditions(attempt){
+  let saved;
+  try{saved=JSON.parse(attempt.conditions);}catch{return null;}
+  const {confirmationQuestion:question,confirmationAnswer:answer,conditions}=saved??{};
+  const valid=(s,max)=>typeof s==='string'&&s.length<=max&&s===s.trim()&&!s.includes('\0');
+  if(!valid(question,1000)||!valid(answer,4000)||!!question!==!!answer||
+      !Array.isArray(conditions)||conditions.length>4||(!question&&!conditions.length))return null;
+  const fixed={},free=[];
+  for(const item of conditions){
+    const {key,value}=item??{};
+    if(!value||!valid(value,1000)||/[\r\n]/.test(value))return null;
+    if(key==='free-'+(free.length+1))free.push(value);
+    else if(['period','aggregation','scope','ordering'].includes(key)&&!Object.hasOwn(fixed,key))fixed[key]=value;
+    else return null;
+  }
+  const lines=free.join('\n');
+  return lines.length<=4000?{question,answer,fixed,free:lines}:null;
+}
+
+export function mountRetest(root,get,params,api=assistantApi,openConditions){
   const id=params.get('problem'),attemptId=params.get('attempt');
   if(!id&&!attemptId)return null;
   const {node,field,button,display}=panelTools(root.ownerDocument);
@@ -85,10 +106,17 @@ export function mountRetest(root,get,params,api=assistantApi){
   back.href='/ai-test/problems?'+new URLSearchParams({id});
   header.append(node('h3',msg('retest')),status,back);
   get('profile').after(header);
-  let source=null,refreshPanel=null;
+  let source=null,refreshPanel=null,stored=null;
+  const reuse=button('reuseConditions',()=>{
+    if(!reuse.disabled&&stored&&matches()&&!get('condition-open').disabled)openConditions(stored);
+  });
+  reuse.hidden=true;
+  header.append(reuse);
   const matches=()=>!!source&&get('question').value===source.parent.question&&
     get('profile').value===source.facts.profile.profile;
   function sync(busy){
+    reuse.hidden=!stored||!matches();
+    reuse.disabled=busy||reuse.hidden||get('condition-open').disabled;
     if(source){
       const setup=[source.attempt.profile,stamp(source.attempt.capturedAt),msg('retestHelp')];
       if(!matches())setup.push(msg('retestChanged'));
@@ -98,7 +126,7 @@ export function mountRetest(root,get,params,api=assistantApi){
     refreshPanel?.(busy);
   }
   async function load(owner){
-    source=null;refreshPanel=null;
+    source=null;stored=null;refreshPanel=null;reuse.hidden=true;
     try{
       if(!id||!attemptId)throw Error(msg('link'));
       const detail=await api('/ai-test/problems/detail?'+new URLSearchParams({id}));
@@ -106,6 +134,7 @@ export function mountRetest(root,get,params,api=assistantApi){
       if(!selected||selected.parent.id!==id)throw Error(msg('link'));
       if(selected.facts.profile.owner!==owner)throw Error(msg('actor'));
       source=selected;
+      if(openConditions)stored=savedConditions(selected.attempt);
       get('question').value=source.parent.question;
     }catch(error){
       get('question').value='';status.className='app-alert';status.textContent=error.message;

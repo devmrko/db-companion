@@ -53,7 +53,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
     mountBatchRetest(root,get,params.getAll('retest'),post);
     return;
   }
-  const retest=mountRetest(root,get,params);
+  const retest=mountRetest(root,get,params,assistantApi,openConditions);
   const message=(value,error=false)=>{get('message').textContent=value;get('message').className=error?'app-alert is-error':'app-filter-message';};
   const resultReview=mountResultReview(root,{post,latest:()=>latest,selected:()=>selected,isBusy:()=>busy||remoteRunning,
     setBusy:value=>{busy=value;controls();},uncertain:()=>{remoteRunning=true;},message});
@@ -72,9 +72,9 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
     readiness.textContent=preparationBlockers(selected,get('question').value,pending,glossary.ready(),evidence.ready()).join('\n');
     readiness.hidden=!readiness.textContent;
     for(const name of ['sql','chat','showprompt'])get(name).disabled=!canPrepare(selected,get('question').value,pending)||!evidence.ready()||!glossary.ready();
-    retest?.sync(pending);
     if(retest&&!retest.matches())get('sql').disabled=true;
     get('condition-open').disabled=!canPrepare(selected,get('question').value,pending)||!evidence.ready()||!glossary.ready();
+    retest?.sync(pending);
     for(const node of root.querySelectorAll('[data-test-condition-question],[data-test-condition-answer],[data-test-condition-free],[data-test-condition-choice],[data-test-condition-value]'))node.disabled=pending||(node.dataset.testConditionValue!==undefined&&!root.querySelector(`[data-test-condition-choice][value="${node.dataset.testConditionValue}"]`)?.checked);
     contextToggle.disabled=pending;
     get('condition-review').disabled=pending;get('condition-close').disabled=pending;
@@ -281,26 +281,31 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
   const closeCondition=()=>{if(!busy)conditionDialog.close();};
   const conditionChanged=()=>{conditionError('');controls();};
   contextToggle.addEventListener('change',()=>{resetContext();conditionChanged();});
-  get('condition-open').addEventListener('click',()=>{
+  let reusing=false;
+  function openConditions(saved){
     if(!canPrepare(selected,get('question').value,busy||remoteRunning)||!evidence.ready()||!glossary.ready())return;
+    if(saved&&(!retest?.matches()||get('profile').value!==selected))return;
+    reusing=!!saved;
     conditionOriginal=get('question').value;
     get('condition-original').textContent=conditionOriginal;
-    get('condition-question').value='';
-    get('condition-answer').value='';
-    get('condition-free').value='';
+    get('condition-question').value=saved?.question??'';
+    get('condition-answer').value=saved?.answer??'';
+    get('condition-free').value=saved?.free??'';
     conditionError('');
-    for(const item of root.querySelectorAll('[data-test-condition-choice]'))item.checked=false;
-    for(const item of root.querySelectorAll('[data-test-condition-value]'))item.value='';
+    for(const item of root.querySelectorAll('[data-test-condition-choice]'))item.checked=!!saved?.fixed[item.value];
+    for(const item of root.querySelectorAll('[data-test-condition-value]'))item.value=saved?.fixed[item.dataset.testConditionValue]??'';
     resetContext();
     contextToggle.checked=false;
     conditionDialog.showModal();
     controls();
-  });
+  }
+  get('condition-open').addEventListener('click',()=>openConditions());
 
   for(const item of root.querySelectorAll('[data-test-condition-choice],[data-test-condition-question],[data-test-condition-answer],[data-test-condition-free],[data-test-condition-value]'))item.addEventListener('input',conditionChanged);for(const item of root.querySelectorAll('[data-test-condition-choice]'))item.addEventListener('change',conditionChanged);
   get('condition-close').addEventListener('click',closeCondition);conditionDialog.addEventListener('cancel',event=>{event.preventDefault();closeCondition();});
   get('condition-review').addEventListener('click',async()=>{
     if(busy||remoteRunning)return;
+    const sameRetest=()=>!reusing||(retest?.matches()&&get('profile').value===selected);
     const labels={period:t('aitest.condition.period','기간 또는 기준 날짜'),aggregation:t('aitest.condition.aggregation','집계 단위 또는 기준'),scope:t('aitest.condition.scope','대상 범위 또는 제외 조건'),ordering:t('aitest.condition.ordering','업무상 비교 또는 정렬 기준')};
     const readConditions=()=>{
       const fixed=[...root.querySelectorAll('[data-test-condition-choice]:checked')].map(item=>({
@@ -311,7 +316,7 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
       return {fixed,conditions:[...fixed,...free]};
     };
     const {fixed,conditions}=readConditions();
-    if(conditionOriginal!==get('question').value){conditionError(t('aitest.condition.changed','원 질문이 변경되었습니다. 조건 확인을 다시 열어 주세요.'));return;}
+    if(!sameRetest()||conditionOriginal!==get('question').value){conditionError(t('aitest.condition.stale','질문·프로필 또는 조건이 변경되었습니다. 조건 확인을 다시 열어 주세요.'));return;}
     if(conditions.length>4||fixed.some(item=>!item.value)){conditionError(t('aitest.condition.actualValue','선택한 각 항목의 실제 값을 입력하고 조건은 최대 4개로 제한해 주세요.'));return;}
     if((get('condition-question').value.trim()==='')!== (get('condition-answer').value.trim()==='')){conditionError(t('aitest.condition.pair','확인 질문과 사용자 답변은 함께 입력해 주세요.'));return;}
     const checkContext=contextToggle.checked;
@@ -330,7 +335,8 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
       const value=await post(answer?'condition/preview':'preview',{action:'SQL',question:questionAtRequest,...answer,...context});
       const currentFingerprint=JSON.stringify({question:get('condition-question').value,answer:get('condition-answer').value,conditions:readConditions().conditions});
       if(checkContext!==contextToggle.checked||(checkContext&&!matchesContext(value,scope,questionAtRequest,search,chosen,answer))||questionAtRequest!==get('question').value
-        ||profileAtRequest!==selected||conditionOriginal!==questionAtRequest||formFingerprint!==currentFingerprint){
+        ||profileAtRequest!==selected||conditionOriginal!==questionAtRequest||formFingerprint!==currentFingerprint||!sameRetest()
+        ||(reusing&&(value.preview?.profile?.selection?.owner!==testOwner||value.preview?.profile?.selection?.name!==selected))){
         prepared=null;
         try{await post('cancel',{token:value.preview.token});}catch(ignore){}
         conditionError(t('aitest.condition.stale','질문·프로필 또는 조건이 변경되었습니다. 조건 확인을 다시 열어 주세요.'));

@@ -1,5 +1,7 @@
 import {assistantApi,assistantPost} from './ai-assistant.mjs';
 import {t} from './i18n.mjs';
+import {showSourceSetup} from './semantic-source-setup.mjs';
+import {metadataLabels,metadataNotice,metadataSummary} from './nl2sql-plan.mjs';
 import {downloadSource,exportText,renderExport} from './integration-export.mjs';
 import {exampleCaller} from './nl2sql-caller.mjs';
 import {referenceName} from './team-fields.mjs';
@@ -8,6 +10,7 @@ import {msg,presets,target,readForm,assignments,hasQuestion,enabledSources,planP
 
 const traceHelp=()=>msg('traceHelp','이 작업을 쓰는 모든 팀에 적용됩니다. Agent가 같은 질문으로 SHOWSQL을 먼저 요청하도록 안내합니다. 모델 비용과 시간이 늘 수 있습니다. 미리보기와 실제 실행 SQL은 다를 수 있습니다.');
 const labels={
+  ...metadataLabels,
   basic:msg('basic','기본 NL2SQL'),knowledge:msg('knowledge','업무 지식 기반 NL2SQL'),
   advanced:msg('advanced','고급 NL2SQL'),restricted:msg('restricted','보안 강화 NL2SQL'),custom:msg('custom','사용자 정의'),
   relations:msg('relations','키 관계 정보 포함'),source:msg('source','업무 용어 소스 연결'),
@@ -76,6 +79,7 @@ export function mountPresets(root,api=assistantApi){
     status.textContent=pending;
     if(plan.input.questionOnly)return;
     const host=el('div');review.append(host);
+    if(metadataSummary(plan))host.append(el('pre',plan.input.profile+'\n'+metadataSummary(plan),'app-preview-value'));
     const sample=exampleSql(plan.input);
     note(host,teamMode?msg('resume','외부 앱에서 사용자별로 고유한 conversation_id를 사용하세요. WAITING_FOR_HUMAN이면 같은 ID로 답변을 전달하세요. 팀 호출은 SQL 실행과 비용이 발생할 수 있습니다.'):msg('show','외부 앱에서 질문을 바인딩해 SQL을 생성합니다. 모델 호출 비용이 발생합니다. 실행은 별도로 승인하세요.'));
     host.append(el('pre',sample,'app-preview-value'));
@@ -113,6 +117,11 @@ export function mountPresets(root,api=assistantApi){
     if(!plan.edits.length){verifyPanel(plan);return;}
     ticket=plan;
     review.append(el('h3',schema+' · '+(questionOnly?task:profile)));
+    const metadata=metadataSummary(plan);
+    if(metadata){
+      note(review,metadataNotice());
+      review.append(el('pre',metadata,'app-preview-value'));
+    }
     if(plan.input.flags?.includes('traceSql'))note(review,traceHelp());
     if(questionOnly)note(review,[team,agent,task].join(' → '));
     else if(team)note(review,[team,agent+' ('+plan.reasoning+')',task,tool,profile].join(' → '));
@@ -160,21 +169,37 @@ export function mountPresets(root,api=assistantApi){
     host.append(standard,splitHost);
     let reasoning;
     const boxes=new Map();
-    for(const k of ['relations','source','terms','grounding','grain','restrict',...(teamMode?['clarify','steps','traceSql']:[]),'memory']){
+    for(const k of ['relations',...Object.keys(metadataLabels),'source','terms','grounding','grain','restrict',...(teamMode?['clarify','steps','traceSql']:[]),'memory']){
       const box=checkbox(standard,labels[k]);boxes.set(k,box);
+      if(k==='annotations')note(standard,metadataNotice());
       if(k==='traceSql')note(standard,traceHelp());
-      box.addEventListener('change',()=>{preset.value='custom';invalidate();if(k==='source')loadSources();});
+      box.addEventListener('change',()=>{preset.value='custom';invalidate();if(k==='source')return loadSources();});
     }
     const sourceHost=el('div');standard.append(sourceHost);
-    let source;
-    function loadSources(){
-      sourceHost.replaceChildren();source=null;
-      if(boxes.get('source').checked)return run(async()=>{
-        const names=await enabledSources(api,schema);
+    let source,setup;
+    function updateSource(){
+      preview.disabled=boxes.get('source').checked&&!source?.value;
+      setup?.selectProfile(profile.value);
+    }
+    async function inspectSources(){
+      invalidate();
+      sourceHost.replaceChildren();source=null;setup=null;
+      let names,error;
+      try{names=await enabledSources(api,schema);}
+      catch(ex){error=ex;}
+      if(names?.length){
         source=select(sourceHost,msg('sourceName','활성 시맨틱 소스'),options(names));
-        source.addEventListener('change',invalidate);status.textContent='';
-        if(!names.length)note(sourceHost,msg('none','사용 가능한 활성 소스가 없습니다.'));
-      });
+        source.addEventListener('change',()=>{invalidate();updateSource();});
+      }else{
+        const current=showSourceSetup(sourceHost,{el,profile:profile.value,error,
+          retry:label=>button(null,label,()=>{if(setup===current&&host.isConnected!==false)return inspectSources();})});
+        setup=current;
+      }
+      updateSource();
+    }
+    function loadSources(){
+      if(boxes.get('source').checked)return run(inspectSources);
+      sourceHost.replaceChildren();source=null;setup=null;updateSource();
     }
     const reset=()=>{
       invalidate();
@@ -182,7 +207,7 @@ export function mountPresets(root,api=assistantApi){
       standard.hidden=split;splitHost.replaceChildren();reasoning=null;
       for(const [key,box] of boxes)box.checked=!split&&presets[preset.value].includes(key);
       if(split){
-        sourceHost.replaceChildren();source=null;
+        loadSources();
         return run(async()=>{
           const current=await form('AGENT',selection.agent,'profile_name');
           note(splitHost,msg('splitGuide','위에서 시맨틱 소스가 연결된 조회 프로필을 고르세요. 추론에는 시맨틱 소스와 메모리 저장소가 없는 별도 프로필을 사용합니다. 기존 프로필의 설정과 작업 지시문은 유지합니다.'));
@@ -196,15 +221,17 @@ export function mountPresets(root,api=assistantApi){
       }
       return loadSources();
     };
-    preset.addEventListener('change',reset);profile.addEventListener('change',invalidate);reset();
+    preset.addEventListener('change',reset);
+    if(teamMode)profile.addEventListener('change',()=>{invalidate();updateSource();});
     note(standard,msg('scope','체크한 항목만 추가하거나 켭니다. 기존 설정은 자동으로 끄지 않습니다. 지침과 객체 목록은 접근 권한이나 실행 승인을 강제하지 않습니다.'));
     note(standard,teamMode?msg('app','재질문에는 답변을 돌려주는 앱이 필요합니다. 단계별 처리 지침은 별도 Task를 만들지 않습니다.'):msg('direct','재질문과 실행 전 승인은 호출 앱에서 처리하세요. Agent 설정은 에이전트 목록에서 시작합니다.'));
-    button(host,msg('preview','변경 내용과 SQL 미리보기'),async()=>{
+    const preview=button(host,msg('preview','변경 내용과 SQL 미리보기'),async()=>{
       invalidate();
       const input={...selection,schema,profile:profile.value,source:source?.value||'',flags:[...boxes].filter(([,b])=>b.checked).map(([k])=>k)};
       if(preset.value==='split')input.reasoningProfile=reasoning?.value||'';
       renderPlan(await planPreset(input,api));
     });
+    reset();
   }
   main.addEventListener('change',()=>run(async()=>{
     invalidate();choices.replaceChildren();

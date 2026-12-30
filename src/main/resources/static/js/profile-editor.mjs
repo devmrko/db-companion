@@ -27,13 +27,14 @@ function mount(dialog) {
   const find=name=>dialog.querySelector(`[data-pe-${name}]`);
   const fields=find('fields'), value=find('value'), save=find('save'), close=find('close'), message=find('message');
   let state=null, original=null, savedVersion=null, initial='', pending=null, generation=0, saving=false, locked=false, reload=false, control=value, cleanup=()=>{};
-  let returnToMemory=false;
+  let returnToMemory=false,checkingSource=false;
   const show=(text,error=false)=>{message.textContent=text; message.hidden=!text; message.className=error?'app-alert is-error':'app-alert';};
   const currentValue=()=>control.type==='checkbox'?String(control.checked):control.value;
   const dirty=()=>state && currentValue()!==initial;
-  const count=()=>{find('bytes').textContent=profileBytes(currentValue()); save.disabled=!state||saving||locked||(!dirty()&&state.target.attribute!=='embedding_model');};
+  const count=()=>{find('bytes').textContent=profileBytes(currentValue()); save.disabled=!state||saving||locked||checkingSource||(!dirty()&&state.target.attribute!=='embedding_model');};
   const element=(tag,text,className)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(className)node.className=className;return node;};
   function prepare(data) {
+    checkingSource=false;
     cleanup();cleanup=()=>{};find('raw').append(value);find('raw').querySelector('details')?.remove();find('control').replaceChildren();
     const attr=data.target.attribute,spec=profileField(attr),host=find('control');
     const help=dialog.querySelector('[data-sql-help-for="profiles"]');
@@ -77,7 +78,20 @@ function mount(dialog) {
       }).catch(error=>{if(active)show(error.message,true);});
       select.addEventListener('change',count);
     }else if(attr==='semantic_source') {
-      cleanup=semanticPicker(host,value,data,read,count);
+      cleanup=semanticPicker(host,value,data,read,count,async signal=>{
+        checkingSource=true;count();
+        const current=state;
+        const url=new URL(dialog.dataset.url,location.origin);
+        for(const [key,item] of Object.entries(current.target))url.searchParams.set(key,item);
+        const latest=await read(url,{signal});
+        if(signal.aborted)return;
+        if(!current.version||latest.version!==current.version||latest.value!==current.value||
+            Object.entries(current.target).some(([key,item])=>latest.target?.[key]!==item)){
+          locked=true;count();
+          throw new Error(t('profileRestore.stale','저장 이후 값이 바뀌었습니다. 창을 닫고 최신 값과 이력을 확인하세요.'));
+        }
+        checkingSource=false;count();
+      });
       const details=element('details'),summary=element('summary',t('ui.7e7265068560','JSON 직접 편집'));details.append(summary);
       find('raw').append(details);details.append(value);
     }else if(type==='boolean') {
@@ -139,7 +153,7 @@ function mount(dialog) {
   }));
   value.addEventListener('input',count);
   find('form').addEventListener('submit',async event=>{
-    event.preventDefault(); if(!state||saving||locked||save.disabled)return;
+    event.preventDefault(); if(!state||saving||locked||checkingSource||save.disabled)return;
     const submitted=currentValue(), invalid=validateProfileValue(state.target.attribute,submitted,state.maxBytes);
     if(invalid){show(invalid,true);return;}
     const csrf=find('csrf'); saving=true; close.disabled=true; fields.disabled=true; count(); show(t('ui.88daaeedfe4c', "저장 중…"));

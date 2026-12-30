@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {baselineRows,compareRows,compareBusiness,compareRetest,compareClientSummaries,saveProblemPair} from '../../main/resources/static/js/business-baseline.mjs';
-import {mountBusinessBaseline,retestSource} from '../../main/resources/static/js/business-baseline-panel.mjs';
+import {mountBusinessBaseline,mountRetest,retestSource,savedConditions} from '../../main/resources/static/js/business-baseline-panel.mjs';
 import {mountCriteria} from '../../main/resources/static/js/access-criteria.mjs';
+import {conditionFixture} from './condition-fixture.mjs';
 
 const parent={id:'p',question:'합계',expected:'3250000'};
 const values=rows=>({columns:rows[0].map((_,i)=>'C'+i),rows:rows.map(row=>row.map(value=>({value,truncated:false}))),truncated:false});
@@ -144,6 +145,54 @@ class Element{
   addEventListener(k,fn){this.events[k]=fn;}
   all(){return [this,...this.children.flatMap(c=>c.all())];}
 }
+test('reused conditions reject a mismatched profile before preview and retire stale returned tickets',async()=>{
+  const f=conditionFixture();
+  f.context.reusing=true;f.context.retest={matches:()=>true};
+  f.node('profile').value='OTHER';
+  await f.click();assert.deepEqual(f.calls,[]);
+  f.node('profile').value='P';f.context.testOwner='OTHER';
+  await f.click();
+  assert.deepEqual(f.calls.map(r=>r.path),['condition/preview','cancel']);
+  assert.equal(f.shown(),0);assert.equal(f.context.prepared,null);
+});
+test('saved confirmations must round trip without dropping conditions or inventing answers',()=>{
+  const read=(conditions,confirmationQuestion='',confirmationAnswer='')=>
+    savedConditions({conditions:JSON.stringify({conditions,confirmationQuestion,confirmationAnswer})});
+  const fixed={key:'aggregation',value:'invoice'},free={key:'free-1',value:'exclude refunds'};
+  assert.deepEqual(read([fixed,free,{key:'free-2',value:'KST'}]),{
+    question:'',answer:'',fixed:{aggregation:'invoice'},free:'exclude refunds\nKST'
+  });
+  assert.deepEqual(read([],'date?','paid'),{question:'date?',answer:'paid',fixed:{},free:''});
+  for(const rows of [[],[fixed,fixed],[{...fixed,key:'unknown'}],[{...free,key:'free-3'}],[null],
+    [{...fixed,value:'x\ny'}],[{...free,value:'x'.repeat(1001)}],[{...fixed,value:''}]]){
+    assert.equal(read(rows),null);
+  }
+  assert.equal(read([fixed],'date?',''),null);
+  assert.equal(savedConditions({conditions:'legacy note'}),null);
+});
+test('only explicit reuse on the same owner, saved question and profile restores confirmed filters',async()=>{
+  const {attempt}=side(1,'12');
+  attempt.conditions=JSON.stringify({...JSON.parse(attempt.conditions),confirmationQuestion:'date?',confirmationAnswer:'paid',
+    conditions:[{key:'period',value:'January'}]});
+  const fields={profile:new Element('select'),question:new Element('textarea'),'condition-open':new Element('button')};
+  let header;fields.profile.after=node=>{header=node;};
+  const root={ownerDocument:{createElement:tag=>new Element(tag)}},opened=[];
+  const panel=mountRetest(root,key=>fields[key],new URLSearchParams({problem:'p',attempt:attempt.id}),
+    async()=>({parent,attempts:[attempt]}),data=>opened.push(data));
+  const button=header.all().find(n=>n.tag==='button');
+  await panel.load('APP');panel.sync(false);
+  assert.equal(button.hidden,true);
+  fields.profile.value='P';panel.sync(false);
+  assert.equal(button.hidden,false);assert.equal(opened.length,0);
+  panel.sync(true);button.events.click();assert.equal(opened.length,0);
+  panel.sync(false);button.events.click();
+  assert.deepEqual(opened,[{question:'date?',answer:'paid',fixed:{period:'January'},free:''}]);
+  fields.question.value='changed';button.events.click();panel.sync(false);assert.equal(button.hidden,true);
+  fields.question.value=parent.question;fields.profile.value='OTHER';button.events.click();panel.sync(false);
+  assert.equal(button.hidden,true);
+  fields.profile.value='P';await panel.load('OTHER');panel.sync(false);
+  assert.equal(button.hidden,true);button.events.click();assert.equal(opened.length,1);
+});
 test('leaving the last edited field after comparison keeps the report until a value changes',()=>{
   const host=new Element('root'),make=tag=>Object.assign(new Element(tag),{dataset:{}});
   let invalidations=0;

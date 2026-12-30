@@ -513,3 +513,10 @@ export function glossaryLookup(raw,inGlossary=false){
   if(!match||/말고|하지|등록|생성|삭제|수정|추가|변경|해\s*줘/.test(match[1]))return null;
   return match[1];
 }
+// Only explicit requests about the active profile can enter this local review.
+export function metadataRequest(question){
+  const q=question.trim().toLowerCase().replace(/\s+/g,'');
+  const match=/^(?:(?:이|현재|선택한)?프로필(?:에|에서)?|selectai에서)?((?:테이블|컬럼|열)설명|업무주석|annotations|comments)(?:(?:과|와|및|,)(테이블설명|컬럼설명|열설명|업무주석|annotations|comments))?(?:을|를|도)?(?:참고해서sql을생성하도록설정|포함하도록설정|사용하도록설정|포함|사용|활성화|켜)(?:해)?(?:줘|주세요)?[.!]?$/.exec(q);
+  if(!match)return null;
+  return [...new Set(match.slice(1).filter(Boolean).map(v=>/^(업무주석|annotations)$/.test(v)?'annotations':'comments'))];
+}

@@ -1,4 +1,5 @@
 import {t} from './i18n.mjs';
+import {sourceUrl,checkedSources,showSourceSetup} from './semantic-source-setup.mjs';
 export function callbackLink(name,schema) {
   return '/db/functions?'+new URLSearchParams({schema,name});
 }
@@ -12,26 +13,73 @@ export function sourceDetails(host,source,schema) {
   }
   host.append(info);
 }
-export function semanticPicker(host,value,data,read,count) {
-  const controller=new AbortController();
-  const status=document.createElement('p');host.append(status);
-  status.textContent=t('ui.8bf609c884ca','불러오는 중…');
-  read('/ai-profiles/semantic?'+new URLSearchParams({schema:data.target.schema}),{signal:controller.signal}).then(result=>{
-    const selected=()=>{try{return JSON.parse(value.value);}catch{return [];}};
-    if(data.suggestedValue&&result.sources.some(source=>source.name===data.suggestedValue&&source.status==='ENABLED')){
+export function semanticPicker(host,value,data,read,count,revalidate) {
+  const {schema,profile}=data.target;
+  const el=(tag,text,css)=>{
+    const node=document.createElement(tag);if(text)node.textContent=text;if(css)node.className=css;return node;
+  };
+  const selected=()=>{
+    try {const names=JSON.parse(value.value||'[]');return Array.isArray(names)?names:null;}
+    catch{return null;}
+  };
+  let active;
+  async function load(returning){
+    active?.abort();
+    active=new AbortController();
+    const {signal}=active;
+    const status=el('p',t('ui.8bf609c884ca','불러오는 중…'));
+    host.replaceChildren(status);
+    const initial=value.value;
+    let sources,problem;
+    try{
+      if(returning)await revalidate(signal);
+      if(signal.aborted)return;
+      sources=checkedSources(await read(sourceUrl(schema),{signal}));
+    }catch(error){
+      if(error.name==='AbortError'||signal.aborted)return;
+      problem=error;
+    }
+    if(signal.aborted)return;
+    host.replaceChildren();
+    if(!sources?.some(s=>s.status==='ENABLED')){
+      showSourceSetup(host,{el,profile,error:problem,retry:label=>{
+        const button=el('button',label,'btn app-btn app-btn-secondary');button.type='button';
+        button.addEventListener('click',()=>load(true),{signal});
+        return button;
+      }});
+    }
+    if(!sources?.length)return;
+    // A refresh must not replace a draft or reapply a suggestion the user removed.
+    if(!returning&&initial===value.value&&selected()&&data.suggestedValue&&
+        sources.some(source=>source.name===data.suggestedValue&&source.status==='ENABLED')){
       value.value=JSON.stringify([...new Set([...selected(),data.suggestedValue])]);count();
     }
-    const boxes=[];
     status.textContent=t('semanticContext.pickerHelp','소스를 선택하면 연결된 Function이 함께 표시됩니다. 모두 해제하면 프로필 연결을 제거합니다.');
-    for(const source of result.sources){
-      const row=document.createElement('div');row.className='border rounded p-2 mb-2';
-      const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.value=source.name;
-      box.checked=selected().includes(source.name);box.disabled=source.status!=='ENABLED'&&!box.checked;
-      label.append(box,` ${source.name} · ${source.status}`);row.append(label);sourceDetails(row,source,data.target.schema);host.append(row);boxes.push(box);
-      box.addEventListener('change',()=>{const names=new Set(selected());if(box.checked)names.add(box.value);else names.delete(box.value);value.value=JSON.stringify([...names]);count();});
+    host.append(status);
+    const boxes=[];
+    const sync=()=>{
+      const names=selected();
+      for(const {box,source} of boxes){
+        box.checked=!!names?.includes(source.name);
+        box.disabled=!names||source.status!=='ENABLED'&&!box.checked;
+      }
+    };
+    for(const source of sources){
+      const row=el('div',null,'border rounded p-2 mb-2');
+      const label=el('label'),box=el('input');box.type='checkbox';box.value=source.name;
+      label.append(box,` ${source.name} · ${source.status}`);row.append(label);sourceDetails(row,source,schema);host.append(row);
+      boxes.push({box,source});
+      box.addEventListener('change',()=>{
+        const current=selected();
+        if(!current||box.disabled)return sync();
+        const names=new Set(current);
+        if(box.checked)names.add(box.value);else names.delete(box.value);
+        value.value=JSON.stringify([...names]);sync();count();
+      },{signal});
     }
-    const sync=()=>boxes.forEach(box=>{box.checked=selected().includes(box.value);});
-    value.addEventListener('input',sync,{signal:controller.signal});
-  }).catch(error=>{if(error.name!=='AbortError')status.textContent=error.message;});
-  return ()=>controller.abort();
+    sync();
+    value.addEventListener('input',sync,{signal});
+  }
+  load(false);
+  return ()=>active.abort();
 }

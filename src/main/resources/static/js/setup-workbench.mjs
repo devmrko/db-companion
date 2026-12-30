@@ -20,6 +20,9 @@ import {equivalent} from './change-readback.mjs';
 import {workbenchVerification,recoveryAdvice} from './workbench-verification.mjs';
 import {workbenchSteps} from './workbench-steps.mjs';
 import {reviewContext,contextRequest,matchesContext,scopeLines} from './query-context.mjs';
+import {sourceUrl,checkedSources,showSourceSetup} from './semantic-source-setup.mjs';
+import {metadataRequest} from './workbench-turn.mjs';
+import {planPreset,applyPreset,sqlPreview,metadataNotice,metadataSummary,msg as presetText} from './nl2sql-plan.mjs';
 
 const text=(key,fallback,...args)=>t('workbench.'+key,fallback,...args);
 const attributeNames={conversation:'conversation',comments:'comments',constraints:'constraints',model:'model',provider:'provider',temperature:'temperature',max_tokens:'max_tokens',object_list:'object_list',prompt:'prompt',semantic_source:'semantic_source'};
@@ -78,7 +81,7 @@ export function mountWorkbench(root,{api=assistantApi,doc=document}={}){
   let busy=false,reply=null,pending=null,syntheticEditor=null,scottPanel=null,releasePanel=null,ontologyPanel=null,page=1,termDraft=null,termOriginal=null;
   let dialogue=null,lastAssistant='',expectedInput='',queuedMessage='';
   let visible=null,queryContext=null,queryInput=null,glossaryInput=null,teamExport=null;
-  let conditionView=null,listedVersions=null;
+  let conditionView=null,listedVersions=null,sourceRetry=null;
   const el=(tag,value,css)=>{const node=doc.createElement(tag);if(value!==undefined)node.textContent=value;if(css)node.className=css;return node;};
   const selected=()=>doc.querySelector?.('[data-schema-select]')?.value??root.dataset.catalogSchema??schema;
   const sensitive=()=>t('dialogue.privateInput','비밀번호나 인증 정보가 포함되어 있습니다. 비밀값을 지운 뒤 다시 입력하세요.');
@@ -130,7 +133,7 @@ export function mountWorkbench(root,{api=assistantApi,doc=document}={}){
   function workspace(title,step='edit'){
     syntheticEditor?.destroy();syntheticEditor=null;scottPanel=null;releasePanel=null;ontologyPanel=null;
     disableApproval();
-    conditionView=null;listedVersions=null;
+    conditionView=null;listedVersions=null;sourceRetry=null;
     visible=null;queryContext=null;queryInput=null;glossaryInput=null;teamExport=null;
     pending=null;get('title').textContent=title;get('step').textContent=text(step,{edit:'입력',review:'변경안 확인',result:'결과',waiting:'요청 대기',select:'선택'}[step]||step);
     const fields=el('fieldset');get('body').replaceChildren(fields);
@@ -400,13 +403,59 @@ export function mountWorkbench(root,{api=assistantApi,doc=document}={}){
     if(value===null)ask(text('attributeQuestion','{0} 값을 입력하거나 오른쪽에서 수정하세요.',attribute),prepare);
     else await prepare(value);
   }
+  async function reviewMetadata(flags){
+    reply=null;
+    const profile=target,title=schema+'.'+profile;
+    const guard=()=>{checkScope();if(target!==profile)throw changed();};
+    const read=async url=>{guard();const form=await api(url);guard();return form;};
+    const plan=await planPreset({schema,profile,flags},read);
+    const display=verified=>{
+      const body=workspace(title,'result');
+      body.append(el('pre',metadataSummary(verified),'app-preview-value'));
+      const status=presetText('unverified','설정 재조회 일치 · 실제 호출 미검증');
+      body.append(el('p',status));
+      link(body,t('baseline.compareLink','프로필 변경 전후 비교'),'/ai-test/problems');
+      say('assistant',status);
+    };
+    if(!plan.edits.length)return display(plan);
+    const body=workspace(title,'review');
+    body.append(el('p',metadataNotice()),el('pre',metadataSummary(plan),'app-preview-value'));
+    for(const edit of plan.edits)detail(body,edit.key.attribute+' · SQL',sqlPreview(edit));
+    body.append(el('p',presetText('impact','같은 프로필을 쓰는 다른 호출에도 영향을 줍니다. 실패해도 앞서 저장된 값은 남습니다.')));
+    confirmWork(body,title,presetText('accept','선택한 대상과 변경 내용을 검토했고 DB에 적용하는 데 동의합니다.'),text('apply','적용'),async()=>{
+      const end=await applyPreset(plan,read,(url,value)=>{guard();return post(url,value);},()=>{});
+      guard();display(end);
+    });
+    say('assistant',text('reviewHelp','오른쪽 변경안을 확인한 뒤 적용하세요. 수정 요청이나 취소를 입력하면 이 변경안은 무효화됩니다.'));
+  }
   async function attachSources(){
-    reply=null;const form=await api(attributeUrl('semantic_source'));
-    const status=await api('/ai-profiles/semantic?'+new URLSearchParams({schema}));
+    checkScope();
+    const profile=target;
+    reply=null;
     const body=workspace(text('sources','업무 지식 연결'),'select');
+    const active=()=>target===profile&&get('body').querySelector('fieldset')===body;
+    const form=await api(attributeUrl('semantic_source'));
+    checkScope();
+    if(!active())return;
+    if(form.target&&(form.target.schema!==schema||form.target.profile!==profile||form.target.attribute!=='semantic_source'))throw changed();
+    let sources,problem;
+    try{
+      const status=await api(sourceUrl(schema));
+      sources=checkedSources(status).filter(s=>s.status==='ENABLED');
+    }catch(error){
+      if(error.status===401||error.status===403)throw error;
+      problem=Object.assign(new Error(redactDiagnostic(error.message)),{sourceAccess:error.sourceAccess});
+    }
+    checkScope();
+    if(!active())return;
     body.append(el('p',text('current','현재 값: {0}',form.value??'[]')));
-    const sources=(status.sources||[]).filter(s=>s.status==='ENABLED');
-    if(!status.supported||!status.editable||!sources.length){say('assistant',text('noSources','연결 가능한 활성 소스가 없습니다. Semantic Context에서 소스를 준비한 뒤 다시 요청하세요.'));link(body,text('profiles','프로필 설정'),profileUrl());return;}
+    if(!sources?.length){
+      const retry=()=>{if(sourceRetry===retry&&active())return attachSources();};
+      sourceRetry=retry;
+      const help=showSourceSetup(body,{el,profile,error:problem,retry:label=>button(label,retry)});
+      say('assistant',help.message);
+      return;
+    }
     const names=sources.map(s=>s.name);
     const choose=async name=>{
       if(!sources.some(v=>v.name===name))throw new Error(text('invalidSource','활성 상태로 조회된 소스를 선택하세요.'));
@@ -880,6 +929,7 @@ export function mountWorkbench(root,{api=assistantApi,doc=document}={}){
     const mapping=ontologyPanel?.mappingTurn(shortcut?'':question);
     if(mapping)return mapping();
     const task=shortcut||localTask(question);
+    if(sourceRetry&&!shortcut&&/^(?:준비(?:했어|됐어|했습니다)[.! ,]*)?(?:다시\s*확인|재확인)(?:해\s*(?:줘|주세요))?[.!]?$/u.test(question))return sourceRetry();
     if(task==='cancel'||scottPanel&&/^(?:SCOTT\s*)?(?:설치(?:\s*미리보기)?|미리보기)(?:를)?\s*취소(?:해\s*(?:줘|주세요))?[.!]?$/i.test(question))return cancel();
     if(!shortcut&&scottPanel?.reviewing()&&/^(?:네|예|좋아|그대로)?(?:진행|실행|승인|설치)(?:해(?:줘|주세요)?)?[.!]?$/u.test(question.replace(/\s+/g,''))){
       checkScope();
@@ -901,6 +951,8 @@ export function mountWorkbench(root,{api=assistantApi,doc=document}={}){
     }
     // A correction invalidates the old approval even if a later network call fails.
     await discardApproval();
+    const metadata=!shortcut&&!creation.active()&&!reply&&metadataRequest(question);
+    if(metadata)return withTarget(()=>reviewMetadata(metadata));
     if(ontologyAction==='missing')return say('assistant',t('ontology.query.paths.choose','연결을 선택해 주세요.'));
     const destination=!shortcut&&sidebarItem(question,doc);
     if(destination){

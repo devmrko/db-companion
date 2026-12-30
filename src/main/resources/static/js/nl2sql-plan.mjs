@@ -1,4 +1,5 @@
 import {t} from './i18n.mjs';
+import {sourceUrl,checkedSources} from './semantic-source-setup.mjs';
 import {teamAssignments,referenceName,referenceValue} from './team-fields.mjs';
 import {toolNames,structuredParameters,updateParameter,validateObjectValue} from './object-fields.mjs';
 import {validateProfileValue} from './profile-editor.mjs';
@@ -27,6 +28,15 @@ export const presets={
   restricted:['relations','restrict'],
   custom:[]
 };
+export const metadataLabels={
+  comments:msg('comments','테이블·컬럼 설명 포함'),
+  annotations:msg('annotations','업무 주석 포함 (Annotations)')
+};
+export const metadataNotice=()=>msg('metadataNotice','선택한 설명과 주석은 SQL 생성 시 모델에 전달될 수 있습니다. 민감한 내용과 DB 지원 여부를 먼저 확인하세요. 원본 설명과 주석은 변경하지 않습니다.');
+export function metadataSummary(plan){
+  return plan.checks.filter(({key})=>key.profile===plan.input.profile&&Object.hasOwn(metadataLabels,key.attribute))
+    .map(({key,value})=>metadataLabels[key.attribute]+' · '+key.attribute+' · '+(value??'—')+' → true').join('\n');
+}
 export function assignments(form){
   return teamAssignments(form.value).map(row=>({agent:referenceName(row.name),task:referenceName(row.task)}));
 }
@@ -48,13 +58,11 @@ function matches(attribute,a,b){
     const stable=v=>JSON.stringify(JSON.parse(v),(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a.localeCompare(b))):x);
     return stable(a)===stable(b);
   }
-  return ['conversation','constraints','enforce_object_list','enable_human_tool'].includes(attribute)&&a.toLowerCase()===b.toLowerCase();
+  return ['conversation','constraints','comments','annotations','enforce_object_list','enable_human_tool'].includes(attribute)&&a.toLowerCase()===b.toLowerCase();
 }
-export const sourceUrl=schema=>'/ai-profiles/semantic?'+new URLSearchParams({schema});
+export {sourceUrl};
 export async function enabledSources(api,schema){
-  const result=await api(sourceUrl(schema));
-  if(!result.supported||!result.editable)throw new Error(msg('unsupported','현재 계정에서 시맨틱 소스를 연결할 수 없습니다.'));
-  return result.sources.filter(s=>s.status==='ENABLED').map(s=>s.name);
+  return checkedSources(await api(sourceUrl(schema))).filter(s=>s.status==='ENABLED').map(s=>s.name);
 }
 async function checkSplit(inspect,api,schema,reasoning,profile){
   if(!reasoning||reasoning===profile)throw new Error(msg('distinct','추론 프로필과 조회 프로필을 서로 다르게 선택하세요.'));
@@ -108,6 +116,12 @@ export async function planPreset(input,api){
   }
   const attr=name=>inspect('PROFILE',profile,name);
   if(wants('relations'))set(await attr('constraints'),'true');
+  for(const attribute of Object.keys(metadataLabels)){
+    if(!wants(attribute))continue;
+    const form=await attr(attribute);
+    if(form.value!==null&&(typeof form.value!=='string'||!/^(true|false)$/i.test(form.value)))throw changed();
+    set(form,'true');
+  }
   if(wants('restrict')){
     const objects=JSON.parse((await attr('object_list')).value||'[]');
     if(!Array.isArray(objects)||!objects.length||objects.some(o=>!o?.name||!o.owner||/[*%]/.test(o.owner+o.name)))throw new Error(msg('objects','먼저 프로필에서 허용할 개별 테이블이나 뷰를 지정하세요.'));

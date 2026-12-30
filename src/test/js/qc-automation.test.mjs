@@ -42,10 +42,28 @@ test('spreadsheet export protects formula-like fields and quotes Korean text', (
   assert.ok(text.includes('"\'  +1"'));
 });
 
-test('preset checks isolate cancellation, stale reviews and response loss on each screen', () => {
+test('source return fixtures only read synthetic editor and workbench data',()=>{
+  const {bindings}=JSON.parse(readFileSync('qc/bindings.json','utf8'));
+  for(const [screen,kind,variant] of [
+    ['fragments-profile-editor','EDITOR','permission_missing'],
+    ['fragments-profile-editor','EDITOR','unprepared'],
+    ['setup-workbench','WORKBENCH','unprepared']
+  ]){
+    const id=screen+'-01-'+variant;
+    const matches=bindings.filter(b=>b.case_ids.includes(id));
+    assert.equal(matches.length,1);
+    const [binding]=matches;
+    assert.deepEqual(binding.case_ids,[id]);
+    assert.equal(binding.evidence_scope,'fixture');
+    assert.deepEqual(binding.command,['node','scripts/scenario/verify-source-return.mjs',kind,variant]);
+    for(const flag of ['needs_db','db_writes','paid_ai','external_writes'])assert.equal(binding[flag],false);
+  }
+});
+
+test('preset checks isolate access, preparation, cancellation, stale reviews and response loss on each screen', () => {
   const {bindings} = JSON.parse(readFileSync('qc/bindings.json','utf8'));
   for (const [flow, kind] of [['01','PROFILE'],['02','TEAM']]) {
-    for (const variant of ['cancel','failure','recovery']) {
+    for (const variant of ['ready','cancel','failure','recovery','permission_missing','unprepared']) {
       const id = 'fragments-nl2sql-presets-' + flow + '-' + variant;
       const matches = bindings.filter(b => b.case_ids.includes(id));
       assert.equal(matches.length, 1);

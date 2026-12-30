@@ -173,6 +173,24 @@
     "包含键关系",
     "キーの関係を含める"
   ],
+  "nlPreset.comments": [
+    "테이블·컬럼 설명 포함",
+    "Include table and column comments",
+    "包含表和列的注释",
+    "表と列のコメントを含める"
+  ],
+  "nlPreset.annotations": [
+    "업무 주석 포함 (Annotations)",
+    "Include business annotations",
+    "包含业务标注 (Annotations)",
+    "業務アノテーションを含める"
+  ],
+  "nlPreset.metadataNotice": [
+    "선택한 설명과 주석은 SQL 생성 시 모델에 전달될 수 있습니다. 민감한 내용과 DB 지원 여부를 먼저 확인하세요. 원본 설명과 주석은 변경하지 않습니다.",
+    "Selected comments and annotations may be sent to the model during SQL generation. Check for sensitive content and database support first. Original metadata stays unchanged.",
+    "生成 SQL 时，所选注释和标注可能会发送给模型。请先检查敏感信息和数据库支持情况。原始元数据不会更改。",
+    "選択したコメントとアノテーションは SQL 生成時にモデルに送信される場合があります。機密情報と DB の対応状況を事前に確認してください。元のメタデータは変更されません。"
+  ],
   "nlPreset.source": [
     "업무 용어 소스 연결",
     "Attach a business glossary source",

@@ -13,6 +13,7 @@ export function conditionFixture(){
   const node=name=>{if(!nodes.has(name))nodes.set(name,{value:'',textContent:'',checked:false});return nodes.get(name);};
   node('question').value='  original question  ';node('condition-free').value='group by day';
   const context={busy:false,remoteRunning:false,conditionOriginal:node('question').value,selected:'P',prepared:null,
+    reusing:false,retest:null,testOwner:'APP',
     contextToggle:{checked:false},contextRequest,matchesContext,scopeLines,reviewedContext:null,
     get:node,root:{querySelectorAll:()=>fixed,querySelector:selector=>inputValues.get(selector.match(/="([^"]+)"/)?.[1])},
     conditionError:value=>error=value,controls:()=>{},message:()=>{},t:(key,fallback,...args)=>fallback.replace(/\{(\d+)\}/g,(all,index)=>args[index]??all),evidence:{request:()=>({useOntology:false,evidenceHash:null})},

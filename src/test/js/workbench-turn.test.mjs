@@ -6,6 +6,7 @@ import {sidebarItem} from '../../main/resources/static/js/assistant-navigation.m
 import {glossaryLookup,localTask,scottRequest,releaseRequest,releaseFollowUp,ontologyQuestion,ontologyFollowUp,ontologyChoice,ontologyMeaning,conditionRequest,questionParts,manageQuestion,questionEdit,revisedQuestion,comparisonEditConflict,visibleChoice} from '../../main/resources/static/js/workbench-turn.mjs';
 import {mountWorkbench} from '../../main/resources/static/js/setup-workbench.mjs';
 import {conditionFixture} from './condition-fixture.mjs';
+import {metadataRequest} from '../../main/resources/static/js/workbench-turn.mjs';
 
 test('direct requests are separated from questions about changing a policy',()=>{
   for(const q of ['이 작업을 취소해 줘','미리보기 취소','생성안을 취소해 주세요'])assert.equal(localTask(q),'cancel');
@@ -374,6 +375,78 @@ test('owner workflow rejects an incomplete run, a different table and a changed 
   assert.ok(f.calls.every(c=>!c.data));
 });
 const panelButton=(controls,part)=>controls.body.walk().find(n=>n.tag==='button'&&n.textContent.includes(part));
+
+test('local profile metadata requests require review without model calls or unrequested changes',async()=>{
+  const q='이 프로필에서 테이블 설명과 업무 주석을 참고해서 SQL을 생성하도록 설정해 줘.';
+  assert.deepEqual(metadataRequest(q),['comments','annotations']);
+  assert.deepEqual(metadataRequest('업무 주석만 사용하지 마'),null);
+  assert.deepEqual(metadataRequest('테이블 설명 포함하는 방법 알려 줘'),null);
+  assert.deepEqual(metadataRequest('업무 주석 켜 줘'),['annotations']);
+  const f=fixture('FIRST'),values={comments:'false',annotations:null},writes=[];
+  f.server.sequence=(url,data)=>{
+    assert.ok(url.startsWith('/ai-profiles/attribute'));
+    if(data){
+      assert.equal(data.version,String(writes.length));
+      writes.push(data.attribute);values[data.attribute]=data.value;return {verified:true};
+    }
+    const target=Object.fromEntries(new URL(url,'http://local').searchParams);
+    assert.equal(target.profile,'FIRST');
+    return {target,value:values[target.attribute],version:String(writes.length)};
+  };
+  await f.workbench.receive(q);
+  assert.deepEqual(writes,[]);assert.match(f.shown(),/SET_ATTRIBUTE/);
+  const old=approve(f.controls);
+  await f.workbench.receive('취소해 줘');await old.events.click();
+  assert.deepEqual(writes,[]);
+  await f.workbench.receive(q);await approve(f.controls).events.click();
+  assert.deepEqual(writes,['comments','annotations']);
+  await f.workbench.receive(q);
+  assert.equal(f.controls.body.querySelector('[data-wb-confirm-action]'),undefined);
+  assert.equal(writes.length,2);
+});
+
+test('source setup returns to the current profile with fresh values and a new approval',async()=>{
+  const f=fixture('FIRST');
+  let reads=0;
+  f.server.sequence=(url,data)=>{
+    assert.equal(data,undefined);
+    if(url.startsWith('/ai-profiles/attribute?')){
+      assert.equal(new URL(url,'http://local').searchParams.get('profile'),'FIRST');
+      return {value:reads?'["EXISTING"]':'[]',version:'v'+reads};
+    }
+    assert.equal(url,'/ai-profiles/semantic?schema=DEMO');
+    return {supported:true,editable:true,sources:++reads===1?[]:[{name:'TERMS',status:'ENABLED'}]};
+  };
+  await f.workbench.receive('이 프로필에 업무 용어를 연결해 줘.');
+  const link=f.controls.body.querySelector('a'),retry=panelButton(f.controls,'다시 확인');
+  assert.equal(link.href,'/ai-profiles/detail?profile=FIRST#semantic-context');
+  assert.equal(link.rel,'noopener noreferrer');
+  assert.ok(retry);
+  await f.workbench.receive('준비했어. 다시 확인해 줘');
+  assert.equal(reads,2);
+  await f.workbench.receive('1번');
+  assert.match(f.shown(),/\["EXISTING","TERMS"\]/);
+  assert.ok(f.controls.body.querySelector('[data-wb-confirm-action]').disabled);
+  const prior=f.calls.length;
+  await retry.events.click();
+  assert.equal(f.calls.length,prior);
+  assert.ok(f.calls.every(c=>!c.data));
+});
+
+test('uncertain package support in chat points to ADMIN help and cannot be mistaken for no sources',async()=>{
+  const f=fixture('FIRST');
+  f.server.sequence=url=>url.startsWith('/ai-profiles/attribute?')?{value:'[]',version:'1'}:
+    {supported:false,editable:true,reason:'api',sources:[]};
+  await f.workbench.receive('이 프로필에 업무 용어를 연결해 줘.');
+  assert.match(f.shown(),/DBMS_AI_SEM/);
+  assert.doesNotMatch(f.shown(),/활성 소스가 없습니다/);
+  assert.equal(f.controls.body.querySelector('a').href,'/db/admin-help#semantic-access');
+  const retry=panelButton(f.controls,'다시 확인');
+  f.server.sequence=()=>{throw Object.assign(new Error('PRIVATE_RESPONSE'),{status:403});};
+  await retry.events.click();
+  assert.doesNotMatch(f.shown(),/PRIVATE_RESPONSE|FIRST|DBMS_AI_SEM/);
+  assert.equal(panelButton(f.controls,'다시 확인'),undefined);
+});
 test('the assistant shows both risks before separate consent and cancels a modified SQL view',async()=>{
   const {workbench,calls,server,controls,shown}=fixture('FIRST');
   server.sql='SELECT SUM(p.n), SUM(DISTINCT p.n) FROM p JOIN d ON p.id=d.id';

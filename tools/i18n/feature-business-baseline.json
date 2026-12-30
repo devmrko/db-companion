@@ -39,6 +39,7 @@
   "baseline.skipped": ["건너뜀","Skipped","已跳过","スキップ"],
   "baseline.retest": ["이 질문 다시 시험","Retest this question","重新测试此问题","この質問を再テスト"],
   "baseline.retestHelp": ["저장한 질문만 불러왔습니다. 같은 프로필을 선택하고 용어와 근거를 확인한 뒤 SQL을 새로 만드세요.","Only the saved question was loaded. Select the same profile and review terms and evidence before generating new SQL.","仅加载了已保存的问题。请选择相同的配置文件，核对术语和依据后重新生成 SQL。","保存した質問のみを読み込みました。同じプロファイルを選び、用語と根拠を確認してから SQL を再生成してください。"],
+  "baseline.reuseConditions": ["저장한 조건 불러오기","Load saved conditions","加载已保存的条件","保存した条件を読み込む"],
   "baseline.retestChanged": ["저장된 질문과 프로필이 일치해야 재시험할 수 있습니다.","The question and profile must match the saved record.","问题和配置文件必须与保存的记录一致。","質問とプロファイルを保存した記録に合わせてください。"],
   "baseline.retestCompare": ["보관한 결과와 이번 조회 비교","Compare the saved and current results","比较已保存的结果和本次查询结果","保存した結果と今回の結果を比較"],
   "baseline.title": [

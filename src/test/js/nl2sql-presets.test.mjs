@@ -243,6 +243,98 @@ test('question fix is optional and saves only the reviewed task before choosing 
   assert.equal(find('button','호출 SQL 내보내기'),undefined);
   assert.match(elements.status.textContent,/실제 호출 미검증/);
 });
+for (const [condition, response, hint, destination] of [
+  ['access denied', {status:403}, 'DBMS_AI_SEM', '/db/admin-help#semantic-access'],
+  ['package not confirmed', {supported:false, reason:'api', editable:true}, 'API', '/db/admin-help#semantic-access'],
+  ['cannot inspect', {supported:false, reason:'unavailable', editable:true}, '확인하지 못', null],
+  ['unsupported version', {supported:false, reason:'version', editable:true}, '버전', null],
+  ['another owner', {supported:true, editable:false, sources:[]}, '소유자', null],
+  ['read failed', {status:503}, 'Synthetic error', null],
+  ['malformed', {supported:true, editable:true}, '확인하지 못', null],
+  ['no active source', {supported:true, editable:true, sources:[{name:'OFF',status:'DISABLED'}]},
+    '활성 소스가 없습니다', '/ai-profiles/detail?profile=ORDERS#semantic-context'],
+]) {
+  test('source setup distinguishes ' + condition + ' and rechecks without writing', async () => {
+    const f=fixture();
+    let reads=0;
+    const api=async (url,options)=>{
+      if(url.startsWith('/ai-profiles/semantic?') && ++reads===1){
+        if(response.status) throw Object.assign(new Error('Synthetic error'),response);
+        return response;
+      }
+      return f.api(url,options);
+    };
+    const {elements,find}=panel('PROFILE',api);
+    elements.target.value='ORDERS';await elements.target.fire('change');
+    const preset=find('select'), preview=find('button','변경 내용과 SQL 미리보기');
+    await preview.fire('click');
+    assert.ok(find('button','검토한 변경 적용'));
+    preset.value='knowledge';await preset.fire('change');
+    assert.equal(find('button','검토한 변경 적용'),undefined);
+    assert.equal(preview.disabled,true);
+    const text=elements.choices.walk().map(n=>n.textContent).join(' ');
+    assert.ok(text.includes(hint), text);
+    if(condition!=='no active source')assert.doesNotMatch(text,/활성 소스가 없습니다/);
+    assert.equal(find('a')?.href??null,destination);
+    if(destination)assert.equal(find('a').rel,'noopener noreferrer');
+    assert.equal(reads,1);
+    await find('button','다시 확인').fire('click');
+    assert.equal(reads,2);
+    assert.equal(find('a'),undefined);
+    assert.equal(elements.target.value,'ORDERS');
+    assert.equal(preview.disabled,true);
+    const source=elements.choices.walk().filter(n=>n.tag==='select')[1];
+    source.value='METRICS';await source.fire('change');
+    assert.equal(preview.disabled,false);
+    await preview.fire('click');
+    assert.ok(find('button','검토한 변경 적용').disabled);
+    assert.equal(f.writes.length,0);
+  });
+}
+for(const kind of ['PROFILE','TEAM'])test(kind+' metadata is opt-in, invalidates consent and only updates the selected SQL profile',async()=>{
+  const f=fixture(),{elements,find}=panel(kind,f.api);
+  Object.assign(f.data.PROFILE,{comments:null,annotations:'FALSE',constraints:'true'});
+  f.data.TASK.tools='["GET_DATA"]';f.data.TOOL.tool_params='{"profile_name":"ORDERS"}';
+  elements.target.value=kind==='PROFILE'?'ORDERS':'SALES';await elements.target.fire('change');
+  const choose=async(i,value)=>{
+    const select=elements.choices.walk().filter(n=>n.tag==='select')[i];
+    select.value=value;await select.fire('change');
+  };
+  if(kind==='TEAM'){await choose(0,'0');await choose(1,'GET_DATA');await choose(2,'ORDERS');}
+  const box=title=>elements.choices.walk().find(n=>n.tag==='label'&&n.walk().some(v=>v.textContent?.includes(title))).children[0];
+  const comments=box('테이블·컬럼 설명'),annotations=box('업무 주석');
+  assert.equal(comments.checked,false);assert.equal(annotations.checked,false);
+  await choose(kind==='TEAM'?3:0,'custom');
+  const preview=find('button','변경 내용과 SQL 미리보기');
+  comments.checked=true;await comments.fire('change');await preview.fire('click');
+  assert.ok(find('summary','PROFILE · ORDERS · comments'));
+  assert.equal(find('summary','PROFILE · ORDERS · annotations'),undefined);
+  const old=find('input');old.checked=true;await old.fire('change');
+  const oldApply=find('button','검토한 변경 적용');
+  annotations.checked=true;await annotations.fire('change');await oldApply.fire('click');
+  assert.deepEqual(f.writes,[]);await preview.fire('click');
+  assert.ok(elements.review.walk().some(n=>n.textContent?.includes('모델에 전달')));
+  assert.ok(find('summary','PROFILE · ORDERS · annotations'));
+  assert.equal(find('button','검토한 변경 적용').disabled,true);
+  const consent=find('input');consent.checked=true;await consent.fire('change');
+  await find('button','검토한 변경 적용').fire('click');
+  assert.deepEqual(f.writes.map(w=>[w.profile,w.attribute,w.value]),[['ORDERS','comments','true'],['ORDERS','annotations','true']]);
+  assert.match(elements.status.textContent,/실제 호출 미검증/);
+});
+
+test('metadata skips enabled settings and rejects stale or unknown states',async()=>{
+  const f=fixture(),data=f.data.PROFILE,request={schema:'APP',profile:'ORDERS',flags:['comments','annotations']};
+  Object.assign(data,{comments:'TRUE',annotations:'false'});
+  const plan=await planPreset(request,f.api);
+  assert.deepEqual(plan.edits.map(e=>e.key.attribute),['annotations']);
+  data.comments='false';
+  await assert.rejects(applyPreset(plan,f.api,f.save,()=>{}));
+  for(const v of [undefined,'unknown',42]){
+    data.comments=v;await assert.rejects(planPreset(request,f.api));
+  }
+  assert.deepEqual(f.writes,[]);
+});
+
 test('basic includes aggregation guidance by default and unchecking removes the proposed edit only',async()=>{
   const f=fixture(),{elements,find}=panel('PROFILE',f.api);
   elements.target.value='ORDERS';await elements.target.fire('change');
