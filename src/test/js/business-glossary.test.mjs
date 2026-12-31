@@ -68,8 +68,11 @@ test('renders search expressions definitions reasons and raw text safely, with n
   globalThis.document={createElement:tag=>new Node(tag)};
   try{const host=new Node('main'),value={...search,hits:[{...search.hits[0],term:{...term,definition:'<img src=x onerror=alert(1)>'}}]};renderSearch(host,value,[],()=>{});assert.ok(texts(host).includes('<img src=x onerror=alert(1)>'));assert.ok(texts(host).some(t=>t.includes('Sales')));assert.ok(texts(host).includes('검색된 용어 정의'));const all=n=>[n,...n.children.flatMap(all)];assert.equal(all(host).find(n=>n.tag==='input').checked,false);}finally{delete globalThis.document;}
 });
-test('empty result differs from Text failure and filters never silently trigger AI',()=>{
- const js=readFileSync('src/main/resources/static/js/business-glossary.mjs','utf8');assert.ok(js.includes('catch(ex){search=null;'));assert.ok(js.includes('current!==sequence'));assert.ok(js.includes('unknownWrite=true'));assert.ok(!js.includes('innerHTML'));assert.ok(!js.includes("post('generate'"));
+test('glossary keeps uncertain writes separate and never silently triggers AI',()=>{
+ const js=readFileSync('src/main/resources/static/js/business-glossary.mjs','utf8');
+ assert.ok(js.includes('unknownWrite=true'));
+ assert.ok(!js.includes('innerHTML'));
+ assert.ok(!js.includes("post('generate'"));
 });
 test('forms preserve labels and use wrap-safe shared styles',()=>{
  const html=readFileSync('src/main/resources/templates/business-glossary.html','utf8'),css=readFileSync('src/main/resources/static/css/common.css','utf8');for(const attr of ['data-glossary-definition','data-glossary-criteria','data-glossary-setup-consent','data-glossary-save-consent'])assert.ok(html.includes(attr));assert.ok(css.includes('.app-glossary-toolbar, .app-glossary-actions { display: flex; flex-wrap: wrap;'));assert.ok(css.includes('flex: 0 0 auto; white-space: normal; word-break: keep-all;'));

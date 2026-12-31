@@ -1,11 +1,25 @@
 # DB Companion
 
-**Version: 0.1.0-alpha.27** · Java 21+ · Spring Boot · MIT
+**Version: 0.1.0-alpha.28** · Java 21+ · Spring Boot · MIT
 
 DB Companion helps AI developers and database administrators configure Oracle
 Database for an AI application and check what each user can retrieve. Prepare
 test data, inspect Select AI settings and compare query results against expected
 answers. Your application can use the configured services after you close DB Companion.
+
+To check how a business definition affects SQL, select a profile in **Select AI Test**,
+enter a question and enable the business glossary. If Oracle Text returns no
+matches, choose **Retry with exact terms and aliases**. Review the definitions,
+then open the A/B comparison and compare the selected terms. Check both prompts
+before approving the two model calls. A uses the existing profile, and B adds the
+matched definitions and SQL criteria. Both retain the profile's semantic sources
+and feedback. Check query results against an independent answer before drawing
+conclusions about accuracy.
+
+For a comparison without model calls, open a saved problem question and choose
+two archived results. Enable comparison across profile versions only when the
+model, data and access scope are comparable. A profile version alone cannot
+identify which catalog or glossary change affected a result.
 
 For an external MCP integration, your client handles authentication and tool calls.
 Import a redacted summary to compare expected and observed access. The comparison
@@ -30,7 +44,7 @@ vendor support commitment. Product names identify the systems with which it work
 ## Download and run
 
 Download the executable JAR and `.env.example` from
-[v0.1.0-alpha.27](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.27),
+[v0.1.0-alpha.28](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.28),
 or use the ZIP containing both files and the startup instructions. Running the
 release requires Java 21+; Maven and Node.js are only needed for source builds
 and development checks.
@@ -40,7 +54,7 @@ the individually downloaded asset `default.env.example`) and set
 `ORACLE_WALLET_PATH` to your extracted Wallet directory. Then run:
 
 ```sh
-java -jar db-manage-companion-0.1.0-alpha.27.jar
+java -jar db-manage-companion-0.1.0-alpha.28.jar
 ```
 
 Open `http://127.0.0.1:8080/login`. The server binds to loopback by default.
@@ -181,7 +195,7 @@ No database credentials, Wallet, customer dataset, or private documentation are 
 
 ### Release validation scope
 
-Alpha.27 distinguishes MCP authentication denials from HTTP denials and failed calls. The [validation notes](docs/validation.md#010-alpha27) separate local checks from work that still needs an isolated Oracle database and a configured model.
+Alpha.28 supports comparisons using the internal business glossary and saved query results. See the [validation notes](docs/validation.md#010-alpha28) for the checks performed and their limits.
 
 Earlier scenario counts apply to their original builds. Check your own user identities, data and access policies before relying on a result.
 
@@ -230,7 +244,7 @@ and the app's **DB administrator instructions** (`/db/admin-help`) for feature-s
 
 First-use guide: [English](docs/GETTING-STARTED.md) · [한국어](docs/GETTING-STARTED.ko.md) · [简体中文](docs/GETTING-STARTED.zh-CN.md) · [日本語](docs/GETTING-STARTED.ja.md).
 
-The [changelog](CHANGELOG.md) lists the MCP comparison changes in alpha.27. The optional [semantic-query Agent example](demos/semantic-query-agent/README.md)
+The [changelog](CHANGELOG.md) lists the glossary and archived-result comparisons in alpha.28. The optional [semantic-query Agent example](demos/semantic-query-agent/README.md)
 provides APEX result-recovery components; it requires explicit installation and app
 integration. [Reporting and threshold alerts](docs/explanation/reporting-and-alerts.md)
 describes a deployment-neutral integration pattern, not an installed scheduler job.
@@ -340,7 +354,7 @@ An optional runtime integration suite starts and stops isolated app instances on
 ports (never your already running app):
 
 ```sh
-RUNTIME_TEST_JAR=target/db-manage-companion-0.1.0-alpha.27.jar node --test src/test/js/app-runtime.test.mjs
+RUNTIME_TEST_JAR=target/db-manage-companion-0.1.0-alpha.28.jar node --test src/test/js/app-runtime.test.mjs
 ```
 
 Translation sources are public development assets under `tools/i18n`, not private

@@ -216,25 +216,106 @@ public class SelectAiTestService {
                 ai.profile(new AiAssistant.Selection(session.metadata().info().username(),profile)),question,
                 UiMessages.supported(locale).getLanguage(),dictionary,Instant.now()));
     }
-    public SelectAiTest.Outcome comparisonGenerate(PoolSession session,String token,boolean consent){
+    public Outcome comparisonGenerate(PoolSession session, String token, boolean consent) {
         liveComparison(session);
-        var state=session.metadata().aiComparison();var preview=state.consume(token,consent,Instant.now());var started=Instant.now();long nanos=System.nanoTime();boolean[] called={false};SelectAiTest.Outcome result;
-        try{if(preview.glossary()!=null)Objects.requireNonNull(glossary).verify(session,preview.glossary());String text=query(session,true,()->{if(!preview.profile().equals(ai.profile(preview.profile().selection())))throw AiAssistant.stale();called[0]=true;return ai.generate(packages.packageOwner(preview.profile().selection().owner()),preview.profile().selection().name(),preview.source(),SelectAiTest.Action.SQL,executionSettings.generateTimeoutSeconds());});boolean rejected=!SelectAiReview.sqlResponse(text);result=new SelectAiTest.Outcome(UUID.randomUUID().toString(),SelectAiTest.Action.SQL,preview.profile(),state.plan().question(),started,elapsed(nanos),text,rejected?UiMessages.text("aitest.notSql","SQL 생성 응답이 실행 가능한 SQL이 아닙니다. 원문을 확인해 주세요."):null,rejected?SelectAiReview.responseCode(text):null,rejected?"sql-response":"complete");}
-        catch(RuntimeException ex){result=new SelectAiTest.Outcome(UUID.randomUUID().toString(),SelectAiTest.Action.SQL,preview.profile(),state.plan().question(),started,elapsed(nanos),null,error(!called[0]&&ex instanceof AiAssistant.Failure?ex.getMessage():UiMessages.text(called[0]?"aitest.callError":"aitest.preflightError",called[0]?"응답을 확인하지 못했습니다. 자동 재시도하지 않았습니다.":"호출 전 프로필 확인 단계에서 중단했습니다."),called[0]?"comparison request":"comparison preflight",ex),code(ex),called[0]?"generate":"preflight");}
-        result=result.withGlossary(preview.glossary());state.finish(token,result);return result;
+        var state = session.metadata().aiComparison();
+        var preview = state.consume(token, consent, Instant.now());
+        var result = runComparison(session, preview, Action.SQL, state.plan().question());
+        state.finish(token, result);
+        return result;
     }
-    public SelectAiComparison.ShowPromptPlan comparisonShowPromptPreview(PoolSession session,Locale locale){return session.metadata().aiComparison().prepareShowPrompt(UiMessages.supported(locale).getLanguage(),Instant.now());}
-    public SelectAiTest.Outcome comparisonShowPrompt(PoolSession session,String token,boolean consent){
+
+    public SelectAiComparison.ShowPromptPlan comparisonShowPromptPreview(PoolSession session, Locale locale) {
+        return session.metadata().aiComparison().prepareShowPrompt(
+                UiMessages.supported(locale).getLanguage(), Instant.now());
+    }
+
+    public Outcome comparisonShowPrompt(PoolSession session, String token, boolean consent) {
         liveComparison(session);
-        var state=session.metadata().aiComparison();var preview=state.consumePrompt(token,consent,Instant.now());var started=Instant.now();long nanos=System.nanoTime();boolean[] called={false};SelectAiTest.Outcome result;
-        try{if(preview.glossary()!=null)Objects.requireNonNull(glossary).verify(session,preview.glossary());String text=query(session,true,()->{if(!preview.profile().equals(ai.profile(preview.profile().selection())))throw AiAssistant.stale();called[0]=true;return ai.generate(packages.packageOwner(preview.profile().selection().owner()),preview.profile().selection().name(),preview.source(),SelectAiTest.Action.PROMPT,executionSettings.generateTimeoutSeconds());});result=new SelectAiTest.Outcome(UUID.randomUUID().toString(),SelectAiTest.Action.PROMPT,preview.profile(),state.plan().question(),started,elapsed(nanos),text,null,null,"showprompt");}
-        catch(RuntimeException ex){result=new SelectAiTest.Outcome(UUID.randomUUID().toString(),SelectAiTest.Action.PROMPT,preview.profile(),state.plan().question(),started,elapsed(nanos),null,error(!called[0]&&ex instanceof AiAssistant.Failure?ex.getMessage():UiMessages.text(called[0]?"aitest.callError":"aitest.preflightError",called[0]?"응답을 확인하지 못했습니다. 자동 재시도하지 않았습니다.":"호출 전 프로필 확인 단계에서 중단했습니다."),called[0]?"comparison request":"comparison preflight",ex),code(ex),called[0]?"showprompt":"preflight");}
-        result=result.withGlossary(preview.glossary());state.finishPrompt(token,result);return result;
+        var state = session.metadata().aiComparison();
+        var preview = state.consumePrompt(token, consent, Instant.now());
+        var result = runComparison(session, preview, Action.PROMPT, state.plan().question());
+        state.finishPrompt(token, result);
+        return result;
     }
-    public SelectAiComparison.Result comparisonResult(PoolSession session){return session.metadata().aiComparison().result();}
-    public SelectAiInspection.Snapshot comparisonInspection(PoolSession session,String side){var state=session.metadata().aiComparison();var request=state.beginInspection(side,null);try{var snapshot=inspections.loadDetached(session,request.profile(),request.question());state.finishInspection(request.generation(),side,snapshot);return snapshot;}catch(RuntimeException ex){state.failInspection(request.generation(),side);throw ex;}}
-    public SelectAiInspection.Snapshot comparisonTable(PoolSession session,String side,String id,String owner,String name){var state=session.metadata().aiComparison();var request=state.beginInspection(side,id);try{var snapshot=inspections.tableDetached(session,request.snapshot(),owner,name);state.finishInspection(request.generation(),side,snapshot);return snapshot;}catch(RuntimeException ex){state.failInspection(request.generation(),side);throw ex;}}
-    public SelectAiInspection.Snapshot comparisonFeedbackDetail(PoolSession session,String side,String id,String rowId){var state=session.metadata().aiComparison();var request=state.beginInspection(side,id);try{var snapshot=inspections.feedbackDetailDetached(session,request.snapshot(),rowId);state.finishInspection(request.generation(),side,snapshot);return snapshot;}catch(RuntimeException ex){state.failInspection(request.generation(),side);throw ex;}}
+
+    private Outcome runComparison(PoolSession session, SelectAiComparison.Preview preview,
+                                  Action action, String question) {
+        var started = Instant.now();
+        long nanos = System.nanoTime();
+        var profile = preview.profile();
+        var selection = profile.selection();
+        // Once the provider request starts, any failure may represent a billable call.
+        var called = new java.util.concurrent.atomic.AtomicBoolean();
+        Outcome outcome;
+        try {
+            if (preview.glossary() != null) {
+                Objects.requireNonNull(glossary).verify(session, preview.glossary());
+            }
+            String text = query(session, true, () -> {
+                if (!profile.equals(ai.profile(selection))) throw AiAssistant.stale();
+                called.set(true);
+                return ai.generate(packages.packageOwner(selection.owner()), selection.name(),
+                        preview.source(), action, executionSettings.generateTimeoutSeconds());
+            });
+            boolean rejected = action == Action.SQL && !SelectAiReview.sqlResponse(text);
+            String phase = action == Action.PROMPT ? "showprompt" : rejected ? "sql-response" : "complete";
+            outcome = new Outcome(UUID.randomUUID().toString(), action, profile, question, started,
+                    elapsed(nanos), text, rejected ? UiMessages.text("aitest.notSql",
+                    "SQL 생성 응답이 실행 가능한 SQL이 아닙니다. 원문을 확인해 주세요.") : null,
+                    rejected ? SelectAiReview.responseCode(text) : null, phase);
+        } catch (RuntimeException ex) {
+            String phase = !called.get() ? "preflight" : action == Action.SQL ? "generate" : "showprompt";
+            outcome = new Outcome(UUID.randomUUID().toString(), action, profile, question, started,
+                    elapsed(nanos), null, comparisonError(ex, called.get()), code(ex), phase);
+        }
+        return outcome.withGlossary(preview.glossary());
+    }
+
+    private static String comparisonError(RuntimeException ex, boolean called) {
+        if (called) {
+            return error(UiMessages.text("aitest.callError",
+                    "응답을 확인하지 못했습니다. 자동 재시도하지 않았습니다."), "comparison request", ex);
+        }
+        String message = ex instanceof AiAssistant.Failure ? ex.getMessage()
+                : UiMessages.text("aitest.preflightError", "호출 전 프로필 확인 단계에서 중단했습니다.");
+        return error(message, "comparison preflight", ex);
+    }
+
+    public SelectAiComparison.Result comparisonResult(PoolSession session) {
+        return session.metadata().aiComparison().result();
+    }
+
+    public SelectAiInspection.Snapshot comparisonInspection(PoolSession session, String side) {
+        return inspectComparison(session, side, null,
+                request -> inspections.loadDetached(session, request.profile(), request.question()));
+    }
+
+    public SelectAiInspection.Snapshot comparisonTable(PoolSession session, String side, String id,
+                                                      String owner, String name) {
+        return inspectComparison(session, side, id,
+                request -> inspections.tableDetached(session, request.snapshot(), owner, name));
+    }
+
+    public SelectAiInspection.Snapshot comparisonFeedbackDetail(PoolSession session, String side,
+                                                               String id, String rowId) {
+        return inspectComparison(session, side, id,
+                request -> inspections.feedbackDetailDetached(session, request.snapshot(), rowId));
+    }
+
+    private SelectAiInspection.Snapshot inspectComparison(PoolSession session, String side, String id,
+            java.util.function.Function<SelectAiComparison.InspectionRequest, SelectAiInspection.Snapshot> load) {
+        var state = session.metadata().aiComparison();
+        var request = state.beginInspection(side, id);
+        try {
+            var snapshot = load.apply(request);
+            state.finishInspection(request.generation(), side, snapshot);
+            return snapshot;
+        } catch (RuntimeException ex) {
+            state.failInspection(request.generation(), side);
+            throw ex;
+        }
+    }
     public SelectAiComparison.AiPreview comparisonAiPreview(PoolSession session,Set<String> fields){var selected=session.metadata().assistant().selected();if(selected==null)throw new AiAssistant.Failure(409,"assistant.chooseFirst","AI 도우미 설정에서 프로필을 먼저 선택해 주세요.");return query(session,false,()->session.metadata().aiComparison().prepareAi(ai.profile(selected),fields,Instant.now()));}
     public String comparisonAi(PoolSession session,String token,boolean consent){var state=session.metadata().aiComparison();var preview=state.consumeAi(token,consent,Instant.now());try{String text=query(session,true,()->{if(!preview.profile().equals(ai.profile(preview.profile().selection())))throw AiAssistant.stale();return ai.explain(packages.packageOwner(preview.profile().selection().owner()),preview.profile().selection().name(),preview.source(),executionSettings.generateTimeoutSeconds());});state.finishAi(preview.generation(),preview.token(),text);return text;}catch(RuntimeException ex){String error=ex instanceof AiAssistant.Failure?ex.getMessage():UiMessages.text("aitest.callError","응답을 확인하지 못했습니다. 자동 재시도하지 않았습니다.");state.finishAi(preview.generation(),preview.token(),error);return error;}}
     public SelectAiComparison.SavePreview comparisonSavePreview(PoolSession session,String generation,String side,String resultId){return session.metadata().aiComparison().prepareSave(generation,side,resultId,Instant.now());}

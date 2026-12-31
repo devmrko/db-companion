@@ -59,6 +59,57 @@ test('glossary toggle searches and attaches all hits without per-definition sele
   assert.ok(calls.every(c=>c.url==='/business-glossary/search'));
 }));
 
+test('empty Text search offers one explicit exact retry for the same identifier and profile',async()=>dom(async()=>{
+  const root=new Node(),host=root.querySelector('[data-business-glossary]');
+  const get=name=>host.querySelector(`[data-glossary-${name}]`);
+  const q='SHIP_RATE_01 값은?',calls=[];
+  let busy=false;
+  globalThis.fetch=async(url,options)=>{
+    if(url.endsWith('/status'))return response({table:'READY',text:'READY'});
+    const data=JSON.parse(options.body);
+    calls.push({url,...data});
+    return response({id:'s',question:q,profile:'P',mode:data.useText?'ORACLE_TEXT':'EXACT_ALIAS',
+      targets:[],tokens:[],hits:data.useText?[]:[term(3)],expires:'2099-01-01',more:false});
+  };
+  const component=mountBusinessGlossary(root,{csrf:{dataset:{csrfHeader:'X-CSRF'},value:'test'},
+    question:()=>q,profile:()=>'P',busy:()=>busy,setBusy:v=>{busy=v;},changed:()=>{},message:()=>{}});
+  await component.load();
+  get('enabled').checked=true;
+  await get('enabled').fire('change');
+  assert.equal(calls.length,1);
+  const [retry]=get('results').querySelectorAll('button');
+  await retry.fire('click');
+  await retry.fire('click');
+  assert.deepEqual(calls,[true,false].map(useText=>({url:'/business-glossary/search',question:q,profile:'P',useText})));
+  assert.equal(get('mode').value,'EXACT');
+  assert.deepEqual(component.request().glossary.termIds,['3']);
+  assert.equal(get('results').querySelectorAll('button').length,0);
+}));
+
+test('late search failure cannot replace the prompt to search the new question',async()=>dom(async()=>{
+  const root=new Node(),host=root.querySelector('[data-business-glossary]');
+  const get=name=>host.querySelector(`[data-glossary-${name}]`);
+  const warnings=[];
+  let release,q='old',busy=false;
+  globalThis.fetch=async url=>url.endsWith('/status')?response({table:'READY',text:'READY'}):
+    new Promise(resolve=>{release=()=>resolve(response({error:'stale lookup'},503));});
+  const component=mountBusinessGlossary(root,{
+    csrf:{dataset:{csrfHeader:'X-CSRF'},value:'synthetic'},question:()=>q,profile:()=> 'P',
+    busy:()=>busy,setBusy:v=>{busy=v;},changed(){},message:value=>warnings.push(value)
+  });
+  await component.load();
+  get('enabled').checked=true;
+  const pending=get('enabled').fire('change');
+  q='new';component.invalidate();
+  const prompt=get('note').textContent;
+  release();await pending;
+  assert.equal(get('note').textContent,prompt);
+  assert.deepEqual(warnings,[]);
+  assert.equal(component.current(),null);
+  assert.equal(component.ready(),false);
+  assert.equal(busy,false);
+}));
+
 test('late glossary response cannot revive definitions for a changed question',async()=>dom(async()=>{
   const root=new Node(),host=root.querySelector('[data-business-glossary]'),get=n=>host.querySelector(`[data-glossary-${n}]`);
   let q='old',busy=false,component,release;

@@ -95,7 +95,10 @@ if(typeof document!=='undefined')document.querySelectorAll('[data-ai-test]').for
   get('comparison-preview').before(glossaryCompare);
   glossaryCompare.addEventListener('click',async()=>{
     if(busy||remoteRunning)return;
-    if(!glossary.enabled()||!glossary.ready()){message(t('followup.chooseTerms','업무 용어 참고를 켜고 검색할 용어를 선택하세요.'),true);return;}
+    if(!glossary.enabled()||!glossary.ready()||!glossary.current()?.hits?.length){
+      message(t('followup.chooseTerms','업무 용어 참고를 켜고 검색할 용어를 선택하세요.'),true);
+      return;
+    }
     if(evidence.request().useOntology){message(t('aitest.comparison.evidenceUnsupported','온톨로지 근거 비교는 A/B에서 아직 지원하지 않습니다.'),true);return;}
     busy=true;comparison=null;observedComparison=null;get('comparison-result').replaceChildren();controls();glossaryCompare.disabled=true;
     try{

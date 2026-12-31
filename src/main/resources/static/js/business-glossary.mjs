@@ -82,18 +82,106 @@ export function renderGlossarySnapshot(host,snapshot){
 export function mountBusinessGlossary(root,{csrf,question,profile,busy,setBusy,changed,message}){
   const host=root.querySelector('[data-business-glossary]');if(!host)return {load:async()=>{},controls:()=>{},invalidate:()=>{},ready:()=>true,request:()=>({}),matches:s=>!s,enabled:()=>false};
   let search=null,ids=[],status=null,sequence=0;
-  const toggle=host.querySelector('[data-glossary-enabled]'),panel=host.querySelector('[data-glossary-panel]'),mode=host.querySelector('[data-glossary-mode]'),find=host.querySelector('[data-glossary-find]'),result=host.querySelector('[data-glossary-results]'),note=host.querySelector('[data-glossary-note]'),count=host.querySelector('[data-glossary-count]');
+  const field=name=>host.querySelector(`[data-glossary-${name}]`);
+  const toggle=field('enabled'),panel=field('panel'),mode=field('mode'),find=field('find');
+  const result=field('results'),note=field('note'),count=field('count');
   const enabled=()=>toggle.checked;
   const ready=()=>!enabled()||validSelection(search,ids,question(),profile());
-  function controls(){toggle.disabled=busy()||status?.table!=='READY';mode.disabled=busy();find.disabled=busy()||!question().trim()||!profile();for(const input of result.querySelectorAll('input'))input.disabled=busy();count.textContent=label('selected','자동 첨부 정의 {0} / {1}개',ids.length,MAX_GLOSSARY_DEFINITIONS);}
-  function invalidate(){sequence++;search=null;ids=[];result.replaceChildren();note.textContent=enabled()?label('searchAgain','현재 질문·프로필로 다시 검색해 주세요. 검색된 정의는 자동 첨부됩니다.'):'';changed();}
-  toggle.addEventListener('change',async()=>{panel.hidden=!enabled();invalidate();if(enabled()&&question().trim()&&profile())await findDefinitions();});
-  mode.addEventListener('change',async()=>{invalidate();if(enabled()&&question().trim()&&profile())await findDefinitions();});
-  async function load(){const current=++sequence;try{const value=await assistantApi('/business-glossary/status');if(current!==sequence)return;status=value;toggle.checked=false;panel.hidden=true;mode.querySelector('[value="TEXT"]').disabled=value.text!=='READY';mode.value=value.text==='READY'?'TEXT':'EXACT';note.textContent=value.table==='MISSING'?label('missing','업무 용어 사전이 없습니다. 사전 관리에서 생성해 주세요.'):value.table!=='READY'?label('mismatch','사전 구조 확인이 필요합니다. 기존 객체는 자동 변경하지 않습니다.'):value.text!=='READY'?label('textMissing','정확·별칭 검색 가능 · 형태소 검색은 사전 관리에서 별도 설정하세요.'):label('available','등록 용어·별칭과 Oracle 형태소 검색을 사용할 수 있습니다.');}catch(ex){status=null;toggle.checked=false;panel.hidden=true;note.textContent=ex.message;}finally{controls();}}
+
+  function controls(){
+    toggle.disabled=busy()||status?.table!=='READY';
+    mode.disabled=busy();
+    find.disabled=busy()||!question().trim()||!profile();
+    for(const input of result.querySelectorAll('input,button'))input.disabled=busy();
+    count.textContent=label('selected','자동 첨부 정의 {0} / {1}개',ids.length,MAX_GLOSSARY_DEFINITIONS);
+  }
+
+  function clearSearch(){
+    search=null;
+    ids=[];
+    result.replaceChildren();
+  }
+
+  function invalidate(){
+    sequence++;
+    clearSearch();
+    note.textContent=enabled()?label('searchAgain','현재 질문·프로필로 다시 검색해 주세요. 검색된 정의는 자동 첨부됩니다.'):'';
+    changed();
+  }
+
+  async function refreshSelection(){
+    panel.hidden=!enabled();
+    invalidate();
+    if(enabled()&&question().trim()&&profile())await findDefinitions();
+  }
+  toggle.addEventListener('change',refreshSelection);
+  mode.addEventListener('change',refreshSelection);
+
+  function statusText(value){
+    if(value.table==='MISSING')return label('missing','업무 용어 사전이 없습니다. 사전 관리에서 생성해 주세요.');
+    if(value.table!=='READY')return label('mismatch','사전 구조 확인이 필요합니다. 기존 객체는 자동 변경하지 않습니다.');
+    if(value.text!=='READY')return label('textMissing','정확·별칭 검색 가능 · 형태소 검색은 사전 관리에서 별도 설정하세요.');
+    return label('available','등록 용어·별칭과 Oracle 형태소 검색을 사용할 수 있습니다.');
+  }
+
+  async function load(){
+    const current=++sequence;
+    status=null;
+    clearSearch();
+    toggle.checked=false;
+    panel.hidden=true;
+    controls();
+    try{
+      const value=await assistantApi('/business-glossary/status');
+      if(current!==sequence)return;
+      status=value;
+      mode.querySelector('[value="TEXT"]').disabled=value.text!=='READY';
+      mode.value=value.text==='READY'?'TEXT':'EXACT';
+      note.textContent=statusText(value);
+    }catch(ex){
+      if(current===sequence)note.textContent=ex.message;
+    }finally{controls();}
+  }
+
+  function selectionText(matched){
+    if(matched===null)return label('autoLimit','검색된 정의가 전송 한도를 초과했습니다. 일부만 첨부하지 않습니다. 질문 범위를 좁혀 다시 검색해 주세요.');
+    if(!matched.length)return label('autoEmpty','일치하는 정의가 없어 용어 참고정보 없이 진행합니다.');
+    return label('autoAttached','검색된 정의 {0}개를 자동 첨부합니다. 아래 내용을 확인해 주세요.',matched.length);
+  }
+
   async function findDefinitions(){
-    if(busy())return;search=null;ids=[];result.replaceChildren();const current=++sequence,q=question(),p=profile();setBusy(true);note.textContent=label('searching','사전 검색 중… AI는 호출하지 않습니다.');
-    try{const value=await assistantApi('/business-glossary/search',assistantPost(csrf,{question:q,profile:p,useText:mode.value==='TEXT'}));if(current!==sequence||q!==question()||p!==profile())return;search=value;const matched=automaticSelection(search);ids=matched??[];renderSearch(result,search);note.textContent=matched===null?label('autoLimit','검색된 정의가 전송 한도를 초과했습니다. 일부만 첨부하지 않습니다. 질문 범위를 좁혀 다시 검색해 주세요.'):ids.length?label('autoAttached','검색된 정의 {0}개를 자동 첨부합니다. 아래 내용을 확인해 주세요.',ids.length):label('autoEmpty','일치하는 정의가 없어 용어 참고정보 없이 진행합니다.');}
-    catch(ex){search=null;note.textContent=ex.message;message(ex.message,true);}finally{setBusy(false);changed();controls();}
+    if(busy())return;
+    clearSearch();
+    const current=++sequence,q=question(),p=profile();
+    const stillCurrent=()=>current===sequence&&q===question()&&p===profile()&&enabled();
+    setBusy(true);
+    note.textContent=label('searching','사전 검색 중… AI는 호출하지 않습니다.');
+    try{
+      const request=assistantPost(csrf,{question:q,profile:p,useText:mode.value==='TEXT'});
+      const value=await assistantApi('/business-glossary/search',request);
+      if(!stillCurrent())return;
+      const matched=automaticSelection(value);
+      renderSearch(result,value);
+      if(value.mode==='ORACLE_TEXT'&&matched?.length===0){
+        result.append(button(label('retryExact','등록 용어·별칭으로 다시 찾기'),()=>{
+          if(busy()||!stillCurrent())return;
+          mode.value='EXACT';
+          return refreshSelection();
+        }));
+      }
+      search=value;
+      ids=matched??[];
+      note.textContent=selectionText(matched);
+    }catch(ex){
+      if(!stillCurrent())return;
+      clearSearch();
+      note.textContent=ex.message;
+      message(ex.message,true);
+    }finally{
+      setBusy(false);
+      changed();
+      controls();
+    }
   }
   find.addEventListener('click',findDefinitions);
   function adopt(value){

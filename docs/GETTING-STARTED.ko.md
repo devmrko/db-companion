@@ -6,17 +6,26 @@
 
 ## 실행 파일로 시작
 
-[alpha.27 릴리스](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.27)에서 ZIP을 내려받아 압축을 풉니다. Java 21 이상이 필요하며, 실행 파일을 사용할 때 Maven·Node.js 설치는 필요하지 않습니다.
+[alpha.28 릴리스](https://github.com/devmrko/db-companion/releases/tag/v0.1.0-alpha.28)에서 ZIP을 내려받아 압축을 풉니다. Java 21 이상이 필요하며, 실행 파일을 사용할 때 Maven·Node.js 설치는 필요하지 않습니다.
 
 `.env.example`을 `.env`로 복사하고 `ORACLE_WALLET_PATH`에 압축을 푼 본인 Wallet 폴더를 지정합니다. 해당 폴더에서 다음 명령으로 실행하세요.
 
 ```sh
-java -jar db-manage-companion-0.1.0-alpha.27.jar
+java -jar db-manage-companion-0.1.0-alpha.28.jar
 ```
 
 브라우저에서 `http://127.0.0.1:8080/login`을 엽니다. 기존 소스 설치를 사용한다면 [빌드·실행 안내](../README.md#build-and-run)를 따르세요.
 
-외부 연동을 실습할 때는 [alpha.27 검증 결과](validation.md#010-alpha27)에서 필요한 조건을 확인하세요. SQL 보관이 목적이라면 소유자 계정에서 [보존 기간 설정과 만료 행 삭제](sql-cache-archive.md#retention-and-limitations)를 진행합니다.
+외부 연동을 실습할 때는 [alpha.28 검증 결과](validation.md#010-alpha28)에서 필요한 조건을 확인하세요. SQL 보관이 목적이라면 소유자 계정에서 [보존 기간 설정과 만료 행 삭제](sql-cache-archive.md#retention-and-limitations)를 진행합니다.
+
+## 업무 용어를 적용한 SQL 비교
+
+1. **Select AI 테스트**에서 조회 프로필을 선택하고 질문을 입력합니다.
+2. **업무 용어 사전 참고**를 켜고 검색된 정의와 SQL 기준을 확인합니다. 일치하는 용어가 없으면 사전 관리에서 대표 용어와 별칭을 확인합니다.
+3. **프로필 A/B SQL 비교 → 선택 용어 첨부 전후 비교**에서 두 요청을 검토합니다. A는 기존 프로필을 사용하고 B에는 검색된 정의를 추가합니다. 두 요청 모두 기존 시맨틱 소스와 피드백을 유지합니다.
+4. 실행에 동의하면 A와 B를 각각 호출할 수 있습니다. 모델 호출 비용이 발생할 수 있습니다. 결과의 정확도는 미리 확인한 기준값으로 판단합니다.
+
+이미 결과를 보관했다면 **문제 질문 → 변경 전후 기준값 비교**에서 두 기록을 선택합니다. 프로필 버전이 다르면 **같은 프로필의 서로 다른 두 버전 비교**를 켜세요. 같은 데이터와 권한으로 실행했는지 확인한 뒤 기준값을 입력하면 모델을 다시 호출하지 않고 비교할 수 있습니다.
 
 ## 1. 접속 대상 확인
 

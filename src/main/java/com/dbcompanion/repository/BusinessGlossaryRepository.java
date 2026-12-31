@@ -102,55 +102,99 @@ public class BusinessGlossaryRepository {
         var term=new Term(r.getString("TERM_ID"),r.getLong("REVISION"),r.getString("TERM_TEXT"),aliases(r),clob(r,"DEFINITION_TEXT",4000),clob(r,"SQL_CRITERIA",4000),"Y".equals(r.getString("ENABLED_YN")),r.getString("UPDATED_AT"));
         term.draft();if(term.revision()<1)throw BusinessGlossary.invalid();return term;
     }
-    public Page page(String owner,String filter,int offset){
-        String pattern="%"+filter.toUpperCase(Locale.ROOT).replace("!","!!").replace("%","!%").replace("_","!_")+"%";
-        var rows=jdbc.query("SELECT * FROM "+table(owner)+" WHERE UPPER(TERM_TEXT) LIKE ? ESCAPE '!' ORDER BY TERM_TEXT,TERM_ID OFFSET ? ROWS FETCH NEXT 21 ROWS ONLY",(r,n)->term(r),pattern,offset);
-        return new Page(enrich(owner,rows.stream().limit(20).toList()),rows.size()>20,offset);
+    public Page page(String owner, String filter, int offset) {
+        String escaped = filter.toUpperCase(Locale.ROOT)
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        var rows = jdbc.query(GlossaryTermSql.page(owner), (r, n) -> term(r), "%" + escaped + "%", offset);
+        return new Page(enrich(owner, rows.stream().limit(20).toList()), rows.size() > 20, offset);
     }
+
     public List<Term> transferTerms(String owner) {
-        var rows=jdbc.query("SELECT * FROM "+table(owner)+" ORDER BY TERM_TEXT,TERM_ID FETCH FIRST 2001 ROWS ONLY",(r,n)->term(r));
-        if(rows.size()>BusinessGlossary.MAX_TERMS)throw BusinessGlossary.failure(413,"사전 내보내기·가져오기 검토 한도는 2,000개입니다. 일부만 처리하지 않습니다.");
-        return enrich(owner,rows);
+        var rows = jdbc.query(GlossaryTermSql.all(owner), (r, n) -> term(r));
+        if (rows.size() > BusinessGlossary.MAX_TERMS) {
+            throw BusinessGlossary.failure(413, "사전 내보내기·가져오기 검토 한도는 2,000개입니다. 일부만 처리하지 않습니다.");
+        }
+        return enrich(owner, rows);
     }
+
     /** Batch release capture avoids repeating history-store introspection per term. */
-    public List<Term> releaseTerms(String owner){
-        var rows=jdbc.query("SELECT * FROM "+table(owner)+" WHERE ENABLED_YN='Y' ORDER BY TERM_TEXT,TERM_ID FETCH FIRST 2001 ROWS ONLY",(r,n)->term(r));
-        if(rows.size()>BusinessGlossary.MAX_TERMS)throw BusinessGlossary.failure(413,"활성 용어가 배포 버전 한도 2,000개를 초과합니다.");return enrich(owner,rows);
+    public List<Term> releaseTerms(String owner) {
+        var rows = jdbc.query(GlossaryTermSql.active(owner), (r, n) -> term(r));
+        if (rows.size() > BusinessGlossary.MAX_TERMS) {
+            throw BusinessGlossary.failure(413, "활성 용어가 배포 버전 한도 2,000개를 초과합니다.");
+        }
+        return enrich(owner, rows);
     }
-    /** Serialize import name checks against concurrent INSERT/UPDATE transactions; no DDL/commit. */
+
+    /** Serialize import name checks against concurrent INSERT/UPDATE transactions. */
     public void lockTransfer(String owner) {
-        jdbc.execute("LOCK TABLE "+table(owner)+" IN SHARE ROW EXCLUSIVE MODE WAIT 5");
+        jdbc.execute("LOCK TABLE " + table(owner) + " IN SHARE ROW EXCLUSIVE MODE WAIT 5");
     }
-    private Term storedTerm(String owner,String id){var rows=jdbc.query("SELECT * FROM "+table(owner)+" WHERE TERM_ID=?",(r,n)->term(r),BusinessGlossary.id(id));if(rows.size()!=1)throw BusinessGlossary.stale();return rows.getFirst();}
-    public Term find(String owner,String id){return enrich(owner,storedTerm(owner,id));}
-    public Term revision(String owner,String id,long revision){
-        var current=find(owner,id);if(current.revision()==revision)return current;
-        if(history==null)throw BusinessGlossary.stale();return history.revision(owner,id,revision);
+
+    private Term storedTerm(String owner, String id) {
+        var rows = jdbc.query(GlossaryTermSql.find(owner), (r, n) -> term(r), BusinessGlossary.id(id));
+        if (rows.size() != 1) throw BusinessGlossary.stale();
+        return rows.getFirst();
     }
-    public Term save(String owner,String id,long revision,Draft d){
-        return storedTerm(owner,writeTerm(owner,id,revision,d)).withRdf(d.rdf());
+
+    public Term find(String owner, String id) {
+        return enrich(owner, storedTerm(owner, id));
     }
+
+    public Term revision(String owner, String id, long revision) {
+        var current = find(owner, id);
+        if (current.revision() == revision) return current;
+        if (history == null) throw BusinessGlossary.stale();
+        return history.revision(owner, id, revision);
+    }
+
+    public Term save(String owner, String id, long revision, Draft draft) {
+        return storedTerm(owner, writeTerm(owner, id, revision, draft)).withRdf(draft.rdf());
+    }
+
     /** Import writes are read back together before their history records are appended. */
-    public String writeTerm(String owner,String id,long revision,Draft d){
-        String aliases=json.writeValueAsString(d.aliases()),search=d.term()+"\n"+String.join("\n",d.aliases())+"\n"+d.definition();
-        boolean insert=id==null||id.isBlank();String termId=insert?UUID.randomUUID().toString():BusinessGlossary.id(id);
-        if(insert&&revision!=0||!insert&&revision<1)throw BusinessGlossary.invalid();
-        String sql=insert?"INSERT INTO "+table(owner)+" (TERM_TEXT,ALIASES_JSON,DEFINITION_TEXT,SQL_CRITERIA,ENABLED_YN,SEARCH_TEXT,TERM_ID,REVISION) VALUES (?,?,?,COALESCE(TO_CLOB(?),EMPTY_CLOB()),?,?,?,1)":
-            "UPDATE "+table(owner)+" SET TERM_TEXT=?,ALIASES_JSON=?,DEFINITION_TEXT=?,SQL_CRITERIA=COALESCE(TO_CLOB(?),EMPTY_CLOB()),ENABLED_YN=?,SEARCH_TEXT=?,REVISION=REVISION+1,UPDATED_AT=SYSTIMESTAMP WHERE TERM_ID=? AND REVISION=?";
-        int changed=jdbc.update(sql,s->{s.setString(1,d.term());s.setCharacterStream(2,new StringReader(aliases),aliases.length());s.setCharacterStream(3,new StringReader(d.definition()),d.definition().length());s.setString(4,d.criteria());s.setString(5,d.enabled()?"Y":"N");s.setCharacterStream(6,new StringReader(search),search.length());s.setString(7,termId);if(!insert)s.setLong(8,revision);});
-        // The new revision has not been appended to history yet. Reading history here
-        // repeats metadata validation for every imported term without adding evidence.
-        if(changed!=1)throw BusinessGlossary.stale();return termId;
+    public String writeTerm(String owner, String id, long revision, Draft draft) {
+        boolean insert = id == null || id.isBlank();
+        String termId = insert ? UUID.randomUUID().toString() : BusinessGlossary.id(id);
+        if (insert ? revision != 0 : revision < 1) throw BusinessGlossary.invalid();
+        String sql = insert ? GlossaryTermSql.insert(owner) : GlossaryTermSql.update(owner);
+        int changed = jdbc.update(sql, statement -> {
+            bindTerm(statement, draft, termId);
+            if (!insert) statement.setLong(8, revision);
+        });
+        if (changed != 1) throw BusinessGlossary.stale();
+        return termId;
     }
-    public List<Term> writtenTerms(String owner,List<String> ids){
-        if(ids.isEmpty()||ids.size()>500||new HashSet<>(ids).size()!=ids.size())throw BusinessGlossary.invalid();
+
+    private void bindTerm(PreparedStatement statement, Draft draft, String termId) throws SQLException {
+        String aliases = json.writeValueAsString(draft.aliases());
+        String search = draft.term() + "\n" + String.join("\n", draft.aliases()) + "\n" + draft.definition();
+        statement.setString(1, draft.term());
+        statement.setCharacterStream(2, new StringReader(aliases), aliases.length());
+        statement.setCharacterStream(3, new StringReader(draft.definition()), draft.definition().length());
+        statement.setString(4, draft.criteria());
+        statement.setString(5, draft.enabled() ? "Y" : "N");
+        statement.setCharacterStream(6, new StringReader(search), search.length());
+        statement.setString(7, termId);
+    }
+
+    public List<Term> writtenTerms(String owner, List<String> ids) {
+        if (ids.isEmpty() || ids.size() > 500 || new HashSet<>(ids).size() != ids.size()) {
+            throw BusinessGlossary.invalid();
+        }
         ids.forEach(BusinessGlossary::id);
-        var rows=jdbc.query("SELECT * FROM "+table(owner)+" WHERE TERM_ID IN ("+String.join(",",Collections.nCopies(ids.size(),"?"))+")",(r,n)->term(r),ids.toArray());
-        if(rows.size()!=ids.size())throw BusinessGlossary.stale();return rows;
+        var rows = jdbc.query(GlossaryTermSql.written(owner, ids.size()), (r, n) -> term(r), ids.toArray());
+        if (rows.size() != ids.size()) throw BusinessGlossary.stale();
+        return rows;
     }
-    public List<Key> keys(String owner){
-        var rows=jdbc.query("SELECT TERM_ID,REVISION,TERM_TEXT,ALIASES_JSON FROM "+table(owner)+" WHERE ENABLED_YN='Y' ORDER BY TERM_TEXT,TERM_ID FETCH FIRST 2001 ROWS ONLY",(r,n)->new Key(r.getString(1),r.getLong(2),r.getString(3),aliases(r)));
-        if(rows.size()>BusinessGlossary.MAX_TERMS)throw BusinessGlossary.failure(413,"활성 용어가 검색 한도 2,000개를 초과합니다. 일부만 분석하지 않았습니다.");return rows;
+
+    public List<Key> keys(String owner) {
+        var rows = jdbc.query(GlossaryTermSql.keys(owner),
+                (r, n) -> new Key(r.getString(1), r.getLong(2), r.getString(3), aliases(r)));
+        if (rows.size() > BusinessGlossary.MAX_TERMS) {
+            throw BusinessGlossary.failure(413, "활성 용어가 검색 한도 2,000개를 초과합니다. 일부만 분석하지 않았습니다.");
+        }
+        return rows;
     }
     /** DB-native registered-phrase matching; Java only binds values and decodes the result. */
     public List<Target> phraseTargets(String owner,String question,String query){
@@ -178,18 +222,7 @@ public class BusinessGlossaryRepository {
     }
     public List<Token> tokens(String question){
         return jdbc.execute((ConnectionCallback<List<Token>>)c->{
-            String sql="""
-                DECLARE t CTX_DOC.TOKEN_TAB; a JSON_ARRAY_T:=JSON_ARRAY_T(); o JSON_OBJECT_T; n BINARY_INTEGER;
-                BEGIN
-                  CTX_DOC.POLICY_TOKENS(policy_name=>'DBC_BT_KO_POLICY',document=>?,restab=>t,format=>'TEXT');
-                  IF t.COUNT>256 THEN RAISE_APPLICATION_ERROR(-20001,'Token limit'); END IF;
-                  n:=t.FIRST;
-                  WHILE n IS NOT NULL LOOP
-                    o:=JSON_OBJECT_T();o.put('token',t(n).token);o.put('offset',t(n).offset);o.put('length',t(n).length);a.append(o);n:=t.NEXT(n);
-                  END LOOP;
-                  ?:=a.to_clob();
-                END;
-                """;
+            String sql = policyTokens();
             try(CallableStatement s=c.prepareCall(sql)){
                 s.setQueryTimeout(30);s.setString(1,question);s.registerOutParameter(2,Types.CLOB);s.execute();Clob value=s.getClob(2);
                 try{if(value.length()>100000)throw BusinessGlossary.failure(413,"형태소 분석 결과가 너무 큽니다.");var rows=json.readTree(value.getSubString(1,(int)value.length()));var result=new ArrayList<Token>();for(var item:rows)result.add(new Token(item.path("token").asString(),item.path("offset").asInt(),item.path("length").asInt()));return List.copyOf(result);}finally{value.free();}

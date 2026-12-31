@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-alpha.28
+
+- Review the SQL generated with and without selected business terms. Ignore late search errors after a question changes and block glossary comparisons without matching terms.
+- Compare two archived results across versions of the same profile. Check the SQL, model and reference values without sending another generation request.
+- Inspect accessible OCI Data Catalog instances and registration status. Configure Alation and Informatica sources separately in Select AI Semantic Context.
+- Reuse confirmed filters in problem retests, inspect selected metadata, and review SQL traces for stored Agent results.
+- Separate glossary SQL from JDBC bindings and share preflight and error handling for SQL and prompt comparisons.
+- Add optional QC contract checks, browser diagnostics and tests for glossary selection, catalog setup and archived results.
+- See [validation results and limits](docs/validation.md#010-alpha28).
+
 ## 0.1.0-alpha.27
 
 - In custom MCP access comparisons, select JSON-RPC `-32001` when the server defines it as an authentication denial. HTTP 401 and 403 remain separate criteria.

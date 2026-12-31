@@ -13,9 +13,12 @@ public final class BusinessGlossarySql {
         return phraseAsset("phrase-search.sql").replace("{{TABLE}}",table(owner)).replace("{{SURFACE_MATCH}}",surfaceMatch(false));
     }
     public static String legacyPhraseSearch(String owner){return phraseAsset("phrase-search-v1.sql").replace("{{TABLE}}",table(owner));}
+    public static String policyTokens() {
+        return phraseAsset("policy-tokens.sql");
+    }
     private static String phraseAsset(String name){
         try{return new ClassPathResource("db/glossary/"+name).getContentAsString(StandardCharsets.UTF_8);}
-        catch(java.io.IOException ex){throw new IllegalStateException("Dictionary phrase SQL asset is missing",ex);}
+        catch(java.io.IOException ex){throw new IllegalStateException("Missing dictionary SQL asset " + name,ex);}
     }
     static String surfaceMatch(boolean installed){
         return phraseAsset("phrase-surface-match.sql")

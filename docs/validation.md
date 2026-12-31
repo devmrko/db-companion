@@ -1,5 +1,27 @@
 # Release validation
 
+## 0.1.0-alpha.28
+
+The build passed PMD and 1,783 Java tests. The JavaScript suite passed
+1,092 tests and skipped the packaged runtime check. A separate run using
+the JAR extracted from the release ZIP passed all three runtime tests,
+including startup, duplicate startup protection, restart and shutdown.
+Four frontend checks and ten Python tests passed.
+
+An isolated Oracle session verified the login, current database, user,
+schema and logout. In the first trial, three questions containing a registered
+identifier returned no glossary matches. The comparison stopped before any
+model call. The selector now offers an explicit exact term and alias search
+after an empty Oracle Text result. A JavaScript test verified that the retry
+preserves the question and profile and clears the previous selection.
+This trial provides no evidence of an improvement in generated SQL.
+
+The scenario suite remains incomplete. Two offline browser cases covered
+selection invalidation and a missing glossary. Five more stopped at an
+incorrect Playwright locator call. The call was corrected, but those cases
+still need a browser rerun. No schema, privilege or profile changes were
+tested on the live database.
+
 ## 0.1.0-alpha.27
 
 The release build passed 1,777 Java tests and PMD. The JavaScript suite

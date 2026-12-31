@@ -269,6 +269,12 @@
     "原文中没有匹配的已登记术语或别名。",
     "原文に一致する登録用語・別名はありません。"
   ],
+  "businessGlossary.retryExact": [
+    "등록 용어·별칭으로 다시 찾기",
+    "Retry with exact terms and aliases",
+    "按已登记的术语和别名重新查找",
+    "登録用語・別名で再検索"
+  ],
   "businessGlossary.tokens": [
     "Oracle 형태소 분석 토큰",
     "Oracle morphological tokens",
